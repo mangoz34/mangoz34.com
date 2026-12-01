@@ -1,6 +1,6 @@
 # mangoz34.com V2 — Refactor Plan
 
-Status: Proposed; implementation pending.
+Status: Initial foundation implemented on refactor/v2; validation pending.
 
 ## Vision
 
@@ -64,15 +64,15 @@ Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; ext
 ## Roadmap
 
 ### Phase 0 — Preparation (30–60 min)
-- [ ] Create refactor/v2 from main.
+- [x] Create refactor/v2 from main.
 - [ ] Record baseline build/lint and verify Node compatibility.
 - [ ] Upgrade dependencies safely; replace next lint with ESLint CLI.
 
 ### Phase 1 — Foundation (2–3 h)
-- [ ] Define design tokens and typography.
+- [x] Define design tokens and typography.
 - [ ] Implement light/dark/system themes without hydration flashes.
-- [ ] Build responsive Header, Footer, layout and App Router navigation.
-- [ ] Build home skeleton.
+- [x] Build responsive Header, Footer, layout and App Router navigation.
+- [x] Build home skeleton.
 
 ### Phase 2 — Core pages (3–5 h)
 - [ ] Extract typed profile, experience, education, skills and project data.
@@ -111,3 +111,7 @@ Direct URLs and browser navigation work; themes persist; responsive layouts have
 ## Open decisions
 
 Positioning and Minimal Editorial with light/dark themes are confirmed. Exact colors, fonts, route names, copy, projects, framework upgrade and hosting remain proposed defaults. No implementation or deployment is implied by this document.
+
+## Implementation log
+
+Initial foundation: new layout, CSS tokens, native theme selector with localStorage and system preference, Home/Work/About routes, shared portfolio data. Existing dependencies and legacy components retained pending build verification and migration. Theme flash, responsiveness, accessibility and build remain unverified. Life and Writing are intentionally not linked yet; résumé and richer content pending.
