@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import { experience, projects } from "../../data/portfolio";
+export const metadata: Metadata = { title: "Work" };
+export default function Work(){return <><section className="hero"><p className="eyebrow">Portfolio</p><h1>Work.</h1><p className="lead">Experience and selected engineering projects.</p></section><section className="section"><h2>Experience</h2>{experience.map(e=><div className="entry" key={e.company}><div><h3>{e.company}</h3><p className="muted">{e.role}</p></div><span className="date">{e.date}</span></div>)}</section><section className="section"><h2>Projects</h2><div className="projects">{projects.map(p=><article className="project" key={p.title}><h3>{p.title}</h3><p>{p.description}</p><span className="tags">{p.tags}</span></article>)}</div></section></>}
