@@ -14,21 +14,29 @@ export default function Home() {
         <a href="mailto:jerryh.chung@outlook.com" aria-label="Email"><FiMail size={20}/></a>
       </div>
     </section>
-    <section className="interest-grid" aria-label="Explore my interests">
-      <Link href="/coding" className="interest-card">
-        <div className="interest-visual code-visual" aria-hidden="true">
-          <span className="visual-caption">~/curiosity</span>
+    <section className="editorial-interests" aria-label="Explore my interests">
+      <Link href="/coding" className="editorial-interest">
+        <div className="editorial-copy">
+          <p className="eyebrow">01 / Creating</p>
+          <h2>Coding.</h2>
+          <p className="muted">Things I build and problems I solve.</p>
+          <span className="editorial-cta">Explore my work <FiArrowUpRight aria-hidden="true"/></span>
+        </div>
+        <div className="editorial-visual editorial-code" aria-hidden="true">
           <pre><span className="syntax-keyword">while</span>{" (curious) {\n  learn();\n  build();\n  explore();\n}"}</pre>
         </div>
-        <div className="interest-copy"><h2>Coding <FiArrowUpRight aria-hidden="true"/></h2><p>Things I build and problems I solve.</p></div>
       </Link>
-      <Link href="/photography" className="interest-card">
-        <div className="interest-visual photo-visual" aria-hidden="true">
-          <span className="visual-caption">Through my lens</span>
+      <Link href="/photography" className="editorial-interest editorial-reverse">
+        <div className="editorial-copy">
+          <p className="eyebrow">02 / Observing</p>
+          <h2>Photography.</h2>
+          <p className="muted">The world through my lens.</p>
+          <span className="editorial-cta">Explore my gallery <FiArrowUpRight aria-hidden="true"/></span>
+        </div>
+        <div className="editorial-visual editorial-photo" aria-hidden="true">
           <div className="viewfinder"><FiCamera size={42}/></div>
           <span className="photo-caption">A different perspective.</span>
         </div>
-        <div className="interest-copy"><h2>Photography <FiArrowUpRight aria-hidden="true"/></h2><p>The world through my lens.</p></div>
       </Link>
     </section>
     <section className="section personal-note"><p className="muted">A space for the things I enjoy, both on and off the screen.</p><Link href="/about">A little more about me ↗</Link></section>
