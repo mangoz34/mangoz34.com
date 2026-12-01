@@ -4,7 +4,7 @@ Status: Initial foundation implemented on refactor/v2; validation pending.
 
 ## Vision
 
-A long-lived personal website balancing software engineering portfolio and personal interests. Minimal Editorial design with light, dark and system themes. Prioritize accessibility, performance and low maintenance; no database or custom backend initially.
+A personal editorial website centered on coding and photography, with professional experience secondary to personal interests. Minimal Editorial design with light, dark and system themes. Prioritize accessibility, performance and low maintenance; no database or custom backend initially.
 
 ## Current-state audit
 
@@ -27,15 +27,16 @@ Geist / Geist Mono; 960–1120px content width; generous whitespace; 6–12px ra
 
 | Route | Content | Priority |
 |---|---|---|
-| / | Hero, experience, selected projects, life preview | P0 |
-| /work | Experience and projects | P0 |
+| / | Personal introduction, Coding and Photography entrances | P0 |
+| /coding | Projects, technical interests and experience | P0 |
+| /work | Compatibility redirect to /coding | P0 |
 | /about | Biography, education, skills, résumé, contact | P0 |
-| /work/[slug] | Project case studies | P1 |
-| /life | Photography and travel | P1 |
-| /writing | Technical and personal articles | P2 |
+| /coding/[slug] | Optional project case studies | P1 |
+| /photography | Original photography and albums | P0 |
+| Writing | Not planned unless the owner requests it | Deferred |
 | Custom 404 | Existing cat artwork | P1 |
 
-Home: responsive header, theme control, introduction (draft tagline: Building systems. Exploring the world.), work CTA, social links, chronological experience rows, two-column project grid (one on mobile), original travel photos and footer. Hide unfinished routes. Contact via direct links.
+Home: responsive header, theme control, personal introduction, tagline Building things, capturing moments., social links and two interest cards. Add original photography preview when assets are available. Keep experience and projects off the homepage.
 
 Content candidates: TSMC internship, Micron capstone, CAST Lab research, CUDA optimization and Discord music bot. Verify dates, results and permission to publish employer-related details. Case studies cover problem, approach, implementation and results. Use original photos and accurate metrics.
 
@@ -45,13 +46,14 @@ Proposed Next.js 16 upgrade after compatibility checks, TypeScript, Tailwind 4, 
 
 ```text
 .github/workflows/ci.yml
-public/images/{profile,projects,life}/
+public/images/{profile,projects,photography}/
 public/resume.pdf
-content/{projects,writing}/
+content/projects/
 src/app/{layout.tsx,page.tsx,globals.css,not-found.tsx,sitemap.ts,robots.ts}
-src/app/work/{page.tsx,[slug]/page.tsx}
+src/app/coding/{page.tsx,[slug]/page.tsx}
+src/app/work/page.tsx # redirect
 src/app/about/page.tsx
-src/app/life/page.tsx
+src/app/photography/page.tsx
 src/components/{layout,home,work,ui}/
 src/data/{profile,experience,education,projects,skills}.ts
 src/lib/
@@ -59,7 +61,7 @@ src/lib/
 
 ## Migration
 
-Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; extract About/Resume/Timeline data; replace Skills carousel with grouped text; remove Services, ContactForm and Map; replace Photo with Life; retire obsolete CSS Modules and dependencies after checking references. Preserve selected cat artwork, update PDF résumé, retire redundant résumé image and update README.
+Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; extract About/Resume/Timeline data; replace Skills carousel with grouped text; remove Services, ContactForm and Map; replace Photo with Photography; retire obsolete CSS Modules and dependencies after checking references. Preserve selected cat artwork, update PDF résumé, retire redundant résumé image and update README.
 
 ## Roadmap
 
@@ -76,15 +78,16 @@ Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; ext
 
 ### Phase 2 — Core pages (3–5 h)
 - [ ] Extract typed profile, experience, education, skills and project data.
-- [ ] Complete Home, Work and About.
+- [ ] Complete Home, Coding, Photography and About.
 - [ ] Add project cards and updated résumé download.
 - [ ] Verify public-safe content.
 
 ### Phase 3 — Personal content (2–4 h)
 - [ ] Restore scroll-triggered reveal animations from the original site (see interaction backlog below).
-- [ ] Build Life gallery with original photos and alt text.
+- [ ] Build Photography gallery with original photos and alt text.
+- [ ] Add responsive photo grid, album grouping, accessible lightbox and image optimization.
 - [ ] Add project case studies and custom 404.
-- [ ] Defer Writing until articles are ready.
+- Writing is out of scope unless explicitly requested.
 
 ### Phase 4 — Production (1–2 h)
 - [ ] Add metadata, Open Graph, sitemap and robots.
@@ -119,7 +122,7 @@ Initial foundation: new layout, CSS tokens, native theme selector with localStor
 
 ## Interaction backlog — Scroll reveal
 
-- [ ] Restore viewport-triggered fade-in with subtle upward movement for Home, Work, About and future Life sections.
+- [ ] Restore viewport-triggered fade-in with subtle upward movement for Home, Coding, About and Photography sections.
 - [ ] Reference the original main branch components About.tsx, Resume.tsx, Photo.tsx and Contact.tsx, which use react-awesome-reveal Fade, triggerOnce and staggered delays.
 - [ ] Evaluate existing react-awesome-reveal versus a lightweight IntersectionObserver implementation before choosing; no new dependency required by default.
 - [ ] Prefer one-time reveals, 300–500 ms duration and short staggered delays; avoid delaying above-the-fold content.
@@ -127,3 +130,7 @@ Initial foundation: new layout, CSS tokens, native theme selector with localStor
 - [ ] Verify mobile and desktop scrolling before marking complete.
 
 Theme control and hover micro-interactions have been implemented separately; browser validation remains pending. Scroll reveal is deferred, not implemented.
+
+## Direction update — Coding & Photography
+
+Confirmed personal-first direction. The branch already contains the new homepage, Coding and Photography routes, and legacy Work redirect. Photography currently uses a camera illustration and empty gallery; replace with owner-supplied photographs, never stock images presented as the owner's work. Keep existing theme and hover interactions. Writing is not required. Gallery, album design, lightbox and actual content remain pending. Build and browser validation remain pending.
