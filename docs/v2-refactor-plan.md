@@ -1,0 +1,113 @@
+# mangoz34.com V2 — Refactor Plan
+
+Status: Proposed; implementation pending.
+
+## Vision
+
+A long-lived personal website balancing software engineering portfolio and personal interests. Minimal Editorial design with light, dark and system themes. Prioritize accessibility, performance and low maintenance; no database or custom backend initially.
+
+## Current-state audit
+
+Next.js 15.4.6, React 19, TypeScript, CSS Modules and Tailwind 4. Replace client-side tab state with App Router routes, extract hard-coded content, remove duplicated carousels and nonfunctional contact form, update résumé and metadata. Source audit only; build and live rendering not verified.
+
+## Design system
+
+| Token | Light | Dark |
+|---|---|---|
+| Background | #FAFAF9 | #111113 |
+| Surface | #FFFFFF | #1C1C1F |
+| Border | #E4E4E7 | #27272A |
+| Text | #18181B | #F4F4F5 |
+| Secondary | #71717A | #A1A1AA |
+| Mango accent | #D97706 | #FBBF24 |
+
+Geist / Geist Mono; 960–1120px content width; generous whitespace; 6–12px radii; minimal shadows; 150–250ms transitions; reduced motion and verified contrast.
+
+## Information architecture
+
+| Route | Content | Priority |
+|---|---|---|
+| / | Hero, experience, selected projects, life preview | P0 |
+| /work | Experience and projects | P0 |
+| /about | Biography, education, skills, résumé, contact | P0 |
+| /work/[slug] | Project case studies | P1 |
+| /life | Photography and travel | P1 |
+| /writing | Technical and personal articles | P2 |
+| Custom 404 | Existing cat artwork | P1 |
+
+Home: responsive header, theme control, introduction (draft tagline: Building systems. Exploring the world.), work CTA, social links, chronological experience rows, two-column project grid (one on mobile), original travel photos and footer. Hide unfinished routes. Contact via direct links.
+
+Content candidates: TSMC internship, Micron capstone, CAST Lab research, CUDA optimization and Discord music bot. Verify dates, results and permission to publish employer-related details. Case studies cover problem, approach, implementation and results. Use original photos and accurate metrics.
+
+## Architecture
+
+Proposed Next.js 16 upgrade after compatibility checks, TypeScript, Tailwind 4, next-themes, Lucide React, next/font, npm, Server Components and static generation. CSS transitions first; Motion only if needed. Typed content initially; MDX when justified. GitHub Actions CI. Hosting decision pending; retain current deployment until verified.
+
+```text
+.github/workflows/ci.yml
+public/images/{profile,projects,life}/
+public/resume.pdf
+content/{projects,writing}/
+src/app/{layout.tsx,page.tsx,globals.css,not-found.tsx,sitemap.ts,robots.ts}
+src/app/work/{page.tsx,[slug]/page.tsx}
+src/app/about/page.tsx
+src/app/life/page.tsx
+src/components/{layout,home,work,ui}/
+src/data/{profile,experience,education,projects,skills}.ts
+src/lib/
+```
+
+## Migration
+
+Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; extract About/Resume/Timeline data; replace Skills carousel with grouped text; remove Services, ContactForm and Map; replace Photo with Life; retire obsolete CSS Modules and dependencies after checking references. Preserve selected cat artwork, update PDF résumé, retire redundant résumé image and update README.
+
+## Roadmap
+
+### Phase 0 — Preparation (30–60 min)
+- [ ] Create refactor/v2 from main.
+- [ ] Record baseline build/lint and verify Node compatibility.
+- [ ] Upgrade dependencies safely; replace next lint with ESLint CLI.
+
+### Phase 1 — Foundation (2–3 h)
+- [ ] Define design tokens and typography.
+- [ ] Implement light/dark/system themes without hydration flashes.
+- [ ] Build responsive Header, Footer, layout and App Router navigation.
+- [ ] Build home skeleton.
+
+### Phase 2 — Core pages (3–5 h)
+- [ ] Extract typed profile, experience, education, skills and project data.
+- [ ] Complete Home, Work and About.
+- [ ] Add project cards and updated résumé download.
+- [ ] Verify public-safe content.
+
+### Phase 3 — Personal content (2–4 h)
+- [ ] Build Life gallery with original photos and alt text.
+- [ ] Add project case studies and custom 404.
+- [ ] Defer Writing until articles are ready.
+
+### Phase 4 — Production (1–2 h)
+- [ ] Add metadata, Open Graph, sitemap and robots.
+- [ ] Test mobile/desktop, keyboard navigation, contrast and reduced motion.
+- [ ] Check Lighthouse, links and hydration errors.
+- [ ] CI: npm ci, lint, typecheck, build.
+- [ ] Update README, review PR and deploy after approval.
+
+Estimated 9–15 hours excluding content preparation and unexpected migration issues.
+
+## Git workflow
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c refactor/v2
+```
+
+Use small Conventional Commits (chore: upgrade dependencies for v2; refactor: rebuild application layout; feat: add light and dark theme; feat: redesign home page; ci: add build and lint workflow). Open PR after validation; preserve production until approved.
+
+## Definition of done
+
+Direct URLs and browser navigation work; themes persist; responsive layouts have no unintended overflow; keyboard focus and reduced motion supported; résumé and external links work; no fake submissions or unfinished public pages; build/lint/typecheck pass; content approved; deployment and rollback documented.
+
+## Open decisions
+
+Positioning and Minimal Editorial with light/dark themes are confirmed. Exact colors, fonts, route names, copy, projects, framework upgrade and hosting remain proposed defaults. No implementation or deployment is implied by this document.
