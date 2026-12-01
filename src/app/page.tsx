@@ -1,10 +1,36 @@
 import Link from "next/link";
-import { experience, projects } from "../data/portfolio";
+import { FiArrowUpRight, FiCamera, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
+
 export default function Home() {
   return <>
-    <section className="hero"><p className="eyebrow">Software engineering · Personal website</p><h1>Hey, I&apos;m Jerry.</h1><p className="lead">Building systems. Exploring the world.</p><p className="muted">I enjoy building reliable software, learning how things work, and exploring new places.</p><Link className="cta" href="/work">View my work ↗</Link></section>
-    <section className="section"><div className="section-head"><h2>Experience</h2><Link href="/work">View all ↗</Link></div>{experience.map(e=><div className="entry" key={e.company}><div><h3>{e.company}</h3><p className="muted">{e.role}</p></div><span className="date">{e.date}</span></div>)}</section>
-    <section className="section"><h2>Selected projects</h2><div className="projects">{projects.map(p=><article className="project" key={p.title}><h3>{p.title}</h3><p>{p.description}</p><span className="tags">{p.tags}</span></article>)}</div></section>
-    <section className="section"><h2>Beyond the screen</h2><p className="muted">I enjoy travel, photography, and discovering new perspectives.</p><Link href="/about">More about me ↗</Link></section>
+    <section className="hero personal-hero">
+      <p className="eyebrow">My little corner of the internet</p>
+      <h1>Hey, I&apos;m Jerry.</h1>
+      <p className="lead">Building things, capturing moments.</p>
+      <p className="muted">I enjoy writing code, taking photographs, and exploring the world around me.</p>
+      <div className="social-links">
+        <a href="https://github.com/mangoz34" aria-label="GitHub"><FiGithub size={20}/></a>
+        <a href="https://www.linkedin.com/in/jchung34/" aria-label="LinkedIn"><FiLinkedin size={20}/></a>
+        <a href="mailto:jerryh.chung@outlook.com" aria-label="Email"><FiMail size={20}/></a>
+      </div>
+    </section>
+    <section className="interest-grid" aria-label="Explore my interests">
+      <Link href="/coding" className="interest-card">
+        <div className="interest-visual code-visual" aria-hidden="true">
+          <span className="visual-caption">~/curiosity</span>
+          <pre><span className="syntax-keyword">while</span>{" (curious) {\n  learn();\n  build();\n  explore();\n}"}</pre>
+        </div>
+        <div className="interest-copy"><h2>Coding <FiArrowUpRight aria-hidden="true"/></h2><p>Things I build and problems I solve.</p></div>
+      </Link>
+      <Link href="/photography" className="interest-card">
+        <div className="interest-visual photo-visual" aria-hidden="true">
+          <span className="visual-caption">Through my lens</span>
+          <div className="viewfinder"><FiCamera size={42}/></div>
+          <span className="photo-caption">A different perspective.</span>
+        </div>
+        <div className="interest-copy"><h2>Photography <FiArrowUpRight aria-hidden="true"/></h2><p>The world through my lens.</p></div>
+      </Link>
+    </section>
+    <section className="section personal-note"><p className="muted">A space for the things I enjoy, both on and off the screen.</p><Link href="/about">A little more about me ↗</Link></section>
   </>;
 }
