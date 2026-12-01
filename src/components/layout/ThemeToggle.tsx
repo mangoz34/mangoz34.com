@@ -1,6 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { FiSun, FiMonitor, FiMoon } from "react-icons/fi";
 type Theme = "system" | "light" | "dark";
+const options = [
+  { value: "light", label: "Light", Icon: FiSun },
+  { value: "system", label: "System", Icon: FiMonitor },
+  { value: "dark", label: "Dark", Icon: FiMoon },
+] as const;
+
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("system");
   useEffect(() => {
@@ -13,5 +20,15 @@ export default function ThemeToggle() {
     else document.documentElement.dataset.theme = value;
     try { localStorage.setItem("theme", value); } catch {}
   }
-  return <select aria-label="Color theme" value={theme} onChange={e => change(e.target.value as Theme)}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>;
+  return (
+    <div className="theme-switch" role="group" aria-label="Color theme" data-selection={theme}>
+      <span className="theme-thumb" aria-hidden="true" />
+      {options.map(({ value, label, Icon }) => (
+        <button key={value} type="button" aria-label={label + " theme"} aria-pressed={theme === value}
+          title={label} onClick={() => change(value)}>
+          <Icon aria-hidden="true" size={16} />
+        </button>
+      ))}
+    </div>
+  );
 }
