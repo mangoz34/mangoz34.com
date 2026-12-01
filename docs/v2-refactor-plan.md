@@ -81,6 +81,7 @@ Rebuild page, layout and globals; replace Sidebar/Navbar with Header/Footer; ext
 - [ ] Verify public-safe content.
 
 ### Phase 3 — Personal content (2–4 h)
+- [ ] Restore scroll-triggered reveal animations from the original site (see interaction backlog below).
 - [ ] Build Life gallery with original photos and alt text.
 - [ ] Add project case studies and custom 404.
 - [ ] Defer Writing until articles are ready.
@@ -115,3 +116,14 @@ Positioning and Minimal Editorial with light/dark themes are confirmed. Exact co
 ## Implementation log
 
 Initial foundation: new layout, CSS tokens, native theme selector with localStorage and system preference, Home/Work/About routes, shared portfolio data. Existing dependencies and legacy components retained pending build verification and migration. Theme flash, responsiveness, accessibility and build remain unverified. Life and Writing are intentionally not linked yet; résumé and richer content pending.
+
+## Interaction backlog — Scroll reveal
+
+- [ ] Restore viewport-triggered fade-in with subtle upward movement for Home, Work, About and future Life sections.
+- [ ] Reference the original main branch components About.tsx, Resume.tsx, Photo.tsx and Contact.tsx, which use react-awesome-reveal Fade, triggerOnce and staggered delays.
+- [ ] Evaluate existing react-awesome-reveal versus a lightweight IntersectionObserver implementation before choosing; no new dependency required by default.
+- [ ] Prefer one-time reveals, 300–500 ms duration and short staggered delays; avoid delaying above-the-fold content.
+- [ ] Respect prefers-reduced-motion, keep content accessible without animation or JavaScript, and avoid layout shifts. This is visual reveal, not lazy DOM rendering.
+- [ ] Verify mobile and desktop scrolling before marking complete.
+
+Theme control and hover micro-interactions have been implemented separately; browser validation remains pending. Scroll reveal is deferred, not implemented.
