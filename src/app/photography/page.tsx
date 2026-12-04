@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PhotoGallery from "../../components/photography/PhotoGallery";
 import Reveal from "../../components/ui/Reveal";
-import { albums, photos } from "../../data/photos";
+import { albums, photos, photoPlaces } from "../../data/photos";
 
 export const metadata: Metadata = {
   title: "Photography",
   description: "The world through my lens — places, moments, and details worth remembering.",
 };
 
-export default function Photography() {
+export default async function Photography({ searchParams }: { searchParams: Promise<{ place?: string | string[] }> }) {
+  const { place } = await searchParams;
+  const initialPlaceId = typeof place === "string" && photoPlaces.some(p => p.id === place && photos.some(photo => photo.placeId === p.id)) ? place : undefined;
   return (
     <>
       <Reveal immediate>
@@ -33,7 +35,7 @@ export default function Photography() {
               </span>
             )}
           </div>
-          <PhotoGallery photos={photos} albums={albums} />
+          <PhotoGallery key={initialPlaceId ?? "all"} photos={photos} albums={albums} places={photoPlaces} initialPlaceId={initialPlaceId} />
         </section>
       </Reveal>
 
