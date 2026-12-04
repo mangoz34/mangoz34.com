@@ -9,11 +9,24 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: {
     default: `${siteConfig.owner} | ${siteConfig.brand}`,
     template: `%s | ${siteConfig.owner}`,
   },
   description: siteConfig.description,
+  openGraph: {
+    type: "website",
+    url: siteConfig.url,
+    siteName: siteConfig.brand,
+    title: `${siteConfig.owner} | ${siteConfig.brand}`,
+    description: siteConfig.description,
+  },
+  twitter: {
+    card: "summary",
+    title: `${siteConfig.owner} | ${siteConfig.brand}`,
+    description: siteConfig.description,
+  },
 };
 
 const themeScript =

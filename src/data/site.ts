@@ -12,6 +12,7 @@ export interface NavItem {
 export const siteConfig = {
   brand: "mangoz34",
   owner: "Jerry Chung",
+  url: "https://mangoz34.com",
   email: "jerryh.chung@outlook.com",
   tagline: "Building things, capturing moments.",
   description: "A personal space for coding, photography, and curiosity.",
