@@ -1,3 +1,79 @@
 import type { Metadata } from "next";
-export const metadata: Metadata = { title: "About" };
-export default function About(){return <><section className="hero"><p className="eyebrow">A little about me</p><h1>About.</h1><p className="lead">Curious about technology and the world around me.</p><p>I have a background in computer science and electrical engineering, with academic experiences in Taiwan, Japan and the United States.</p></section><section className="section"><h2>Education</h2><div className="entry"><div><h3>University of Washington</h3><p className="muted">Electrical &amp; Computer Engineering</p></div></div><div className="entry"><div><h3>National Central University</h3><p className="muted">Computer Science</p></div></div></section><section className="section"><h2>Get in touch</h2><a href="mailto:jerryh.chung@outlook.com">jerryh.chung@outlook.com ↗</a></section></>}
+import Link from "next/link";
+import { education } from "../../data/portfolio";
+import { siteConfig, socialLinks } from "../../data/site";
+
+export const metadata: Metadata = {
+  title: "About",
+  description: "Background, interests, education, and how to get in touch.",
+};
+
+export default function About() {
+  return (
+    <>
+      <section className="hero page-hero">
+        <p className="eyebrow">A little about me</p>
+        <h1>About.</h1>
+        <p className="lead">Curious about technology and the world around me.</p>
+        <p className="prose">
+          I have a background in computer science and electrical engineering,
+          with academic experiences in Taiwan, Japan, and the United States.
+          Outside of writing code, I spend time walking with a camera and
+          paying attention to everyday light and places.
+        </p>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Education</h2>
+        </div>
+        {education.map((item) => (
+          <div className="entry" key={item.school}>
+            <div>
+              <h3>{item.school}</h3>
+              <p className="muted">{item.program}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Elsewhere &amp; Contact</h2>
+        </div>
+        <div className="about-contact">
+          <p className="muted prose">
+            Feel free to reach out if you want to chat about engineering,
+            photography, or anything interesting.
+          </p>
+          <div className="about-links">
+            <a href={`mailto:${siteConfig.email}`}>{siteConfig.email} ↗</a>
+            {socialLinks
+              .filter((link) => link.external)
+              .map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {link.label} ↗
+                </a>
+              ))}
+            <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+              Résumé (PDF) ↗
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="section personal-note">
+        <p className="muted">Back to what I spend my time on.</p>
+        <div className="links">
+          <Link href="/coding">Coding ↗</Link>
+          <Link href="/photography">Photography ↗</Link>
+        </div>
+      </section>
+    </>
+  );
+}
