@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FiArrowUpRight, FiCamera, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
 import Reveal from "../components/ui/Reveal";
+import PhotoMap from "../components/photography/PhotoMap";
 
 export default function Home() {
   return <>
@@ -46,6 +47,7 @@ export default function Home() {
         </Link>
       </Reveal>
     </section>
+    <Reveal delay={120}><PhotoMap /></Reveal>
     <Reveal delay={180}>
       <section className="section personal-note"><p className="muted">A space for the things I enjoy, both on and off the screen.</p><Link href="/about">A little more about me ↗</Link></section>
     </Reveal>
