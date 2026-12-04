@@ -4,19 +4,21 @@ import Reveal from "../components/ui/Reveal";
 
 export default function Home() {
   return <>
-    <section className="hero personal-hero">
-      <p className="eyebrow">My little corner of the internet</p>
-      <h1>Hey, I&apos;m Jerry.</h1>
-      <p className="lead">Building things, capturing moments.</p>
-      <p className="muted">I enjoy writing code, taking photographs, and exploring the world around me.</p>
-      <div className="social-links">
-        <a href="https://github.com/mangoz34" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><FiGithub size={20}/></a>
-        <a href="https://www.linkedin.com/in/jchung34/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><FiLinkedin size={20}/></a>
-        <a href="mailto:jerryh.chung@outlook.com" aria-label="Email"><FiMail size={20}/></a>
-      </div>
-    </section>
+    <Reveal immediate>
+      <section className="hero personal-hero">
+        <p className="eyebrow">My little corner of the internet</p>
+        <h1>Hey, I&apos;m Jerry.</h1>
+        <p className="lead">Building things, capturing moments.</p>
+        <p className="muted">I enjoy writing code, taking photographs, and exploring the world around me.</p>
+        <div className="social-links">
+          <a href="https://github.com/mangoz34" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><FiGithub size={20}/></a>
+          <a href="https://www.linkedin.com/in/jchung34/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><FiLinkedin size={20}/></a>
+          <a href="mailto:jerryh.chung@outlook.com" aria-label="Email"><FiMail size={20}/></a>
+        </div>
+      </section>
+    </Reveal>
     <section className="editorial-interests" aria-label="Explore my interests">
-      <Reveal>
+      <Reveal delay={120}>
         <Link href="/coding" className="editorial-interest">
           <div className="editorial-copy">
             <p className="eyebrow">01 / Creating</p>
@@ -29,7 +31,7 @@ export default function Home() {
           </div>
         </Link>
       </Reveal>
-      <Reveal delay={80}>
+      <Reveal delay={220}>
         <Link href="/photography" className="editorial-interest editorial-reverse">
           <div className="editorial-copy">
             <p className="eyebrow">02 / Observing</p>
@@ -44,7 +46,7 @@ export default function Home() {
         </Link>
       </Reveal>
     </section>
-    <Reveal>
+    <Reveal delay={120}>
       <section className="section personal-note"><p className="muted">A space for the things I enjoy, both on and off the screen.</p><Link href="/about">A little more about me ↗</Link></section>
     </Reveal>
   </>;

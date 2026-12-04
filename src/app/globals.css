@@ -180,12 +180,18 @@ h3 { font-size:18px; font-weight:600; } p { margin:12px 0; } .lead { font-size:c
 }
 @media(prefers-reduced-motion:no-preference) {
   .photo-image,.editorial-row,.editorial-row-body h3,.inline-arrow,.album-tab,.lightbox-btn { transition:transform 220ms ease,color 180ms ease,background-color 200ms ease,border-color 180ms ease; }
-  .reveal[data-reveal="hidden"] { opacity:0; transform:translateY(12px); }
-  .reveal[data-reveal="visible"] { opacity:1; transform:translateY(0); transition:opacity 420ms cubic-bezier(.2,.8,.2,1) var(--reveal-delay,0ms),transform 420ms cubic-bezier(.2,.8,.2,1) var(--reveal-delay,0ms); }
+  .reveal[data-reveal="enter"] { animation:revealUp 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms) both; }
+  .reveal[data-reveal="hidden"] { opacity:0; transform:translateY(18px); }
+  .reveal[data-reveal="visible"] { opacity:1; transform:translateY(0); transition:opacity 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms),transform 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms); }
   @media(hover:hover) and (pointer:fine) {
     .photo-trigger:hover .photo-image { transform:scale(1.02); }
     .editorial-row-link:hover .inline-arrow { transform:translate(2px,-2px); }
   }
+}
+
+@keyframes revealUp {
+  from { opacity:0; transform:translateY(18px); }
+  to { opacity:1; transform:translateY(0); }
 }
 
 /* Custom 404 */

@@ -5,13 +5,20 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 interface RevealProps {
   children: ReactNode;
   delay?: number;
+  immediate?: boolean;
   className?: string;
 }
 
-export default function Reveal({ children, delay = 0, className }: RevealProps) {
+export default function Reveal({
+  children,
+  delay = 0,
+  immediate = false,
+  className,
+}: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (immediate) return;
     const el = ref.current;
     if (!el) return;
 
@@ -23,7 +30,8 @@ export default function Reveal({ children, delay = 0, className }: RevealProps) 
     }
 
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.94) {
+    if (rect.top < window.innerHeight * 0.96) {
+      el.dataset.reveal = "enter";
       return;
     }
 
@@ -48,13 +56,18 @@ export default function Reveal({ children, delay = 0, className }: RevealProps) 
       observer.disconnect();
       delete el.dataset.reveal;
     };
-  }, []);
+  }, [immediate]);
 
   const style: CSSProperties | undefined =
     delay > 0 ? ({ "--reveal-delay": `${delay}ms` } as CSSProperties) : undefined;
 
   return (
-    <div ref={ref} className={className ? `reveal ${className}` : "reveal"} style={style}>
+    <div
+      ref={ref}
+      className={className ? `reveal ${className}` : "reveal"}
+      data-reveal={immediate ? "enter" : undefined}
+      style={style}
+    >
       {children}
     </div>
   );

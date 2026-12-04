@@ -12,28 +12,32 @@ export const metadata: Metadata = {
 export default function Photography() {
   return (
     <>
-      <section className="hero page-hero">
-        <p className="eyebrow">02 / Observing</p>
-        <h1>Photography.</h1>
-        <p className="lead">Finding beauty in the everyday.</p>
-        <p className="muted prose">
-          Places, moments, and quiet details worth remembering.
-        </p>
-      </section>
+      <Reveal immediate>
+        <section className="hero page-hero">
+          <p className="eyebrow">02 / Observing</p>
+          <h1>Photography.</h1>
+          <p className="lead">Finding beauty in the everyday.</p>
+          <p className="muted prose">
+            Places, moments, and quiet details worth remembering.
+          </p>
+        </section>
+      </Reveal>
 
-      <section className="section" aria-label="Photograph gallery">
-        <div className="section-head">
-          <h2>Gallery</h2>
-          {photos.length > 0 && (
-            <span className="date">
-              {photos.length} {photos.length === 1 ? "frame" : "frames"}
-            </span>
-          )}
-        </div>
-        <PhotoGallery photos={photos} albums={albums} />
-      </section>
+      <Reveal delay={120}>
+        <section className="section" aria-label="Photograph gallery">
+          <div className="section-head">
+            <h2>Gallery</h2>
+            {photos.length > 0 && (
+              <span className="date">
+                {photos.length} {photos.length === 1 ? "frame" : "frames"}
+              </span>
+            )}
+          </div>
+          <PhotoGallery photos={photos} albums={albums} />
+        </section>
+      </Reveal>
 
-      <Reveal>
+      <Reveal delay={200}>
         <section className="section personal-note">
           <p className="muted">Looking for the engineering side?</p>
           <Link href="/coding">Explore coding ↗</Link>

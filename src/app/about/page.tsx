@@ -12,33 +12,37 @@ export const metadata: Metadata = {
 export default function About() {
   return (
     <>
-      <section className="hero page-hero">
-        <p className="eyebrow">A little about me</p>
-        <h1>About.</h1>
-        <p className="lead">Curious about technology and the world around me.</p>
-        <p className="prose">
-          I have a background in computer science and electrical engineering,
-          with academic experiences in Taiwan, Japan, and the United States.
-          Outside of writing code, I spend time walking with a camera and
-          paying attention to everyday light and places.
-        </p>
-      </section>
+      <Reveal immediate>
+        <section className="hero page-hero">
+          <p className="eyebrow">A little about me</p>
+          <h1>About.</h1>
+          <p className="lead">Curious about technology and the world around me.</p>
+          <p className="prose">
+            I have a background in computer science and electrical engineering,
+            with academic experiences in Taiwan, Japan, and the United States.
+            Outside of writing code, I spend time walking with a camera and
+            paying attention to everyday light and places.
+          </p>
+        </section>
+      </Reveal>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Education</h2>
-        </div>
-        {education.map((item) => (
-          <div className="entry" key={item.school}>
-            <div>
-              <h3>{item.school}</h3>
-              <p className="muted">{item.program}</p>
-            </div>
+      <Reveal delay={120}>
+        <section className="section">
+          <div className="section-head">
+            <h2>Education</h2>
           </div>
-        ))}
-      </section>
+          {education.map((item) => (
+            <div className="entry" key={item.school}>
+              <div>
+                <h3>{item.school}</h3>
+                <p className="muted">{item.program}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      </Reveal>
 
-      <Reveal>
+      <Reveal delay={220}>
         <section className="section">
           <div className="section-head">
             <h2>Elsewhere &amp; Contact</h2>
@@ -70,7 +74,7 @@ export default function About() {
         </section>
       </Reveal>
 
-      <Reveal>
+      <Reveal delay={120}>
         <section className="section personal-note">
           <p className="muted">Back to what I spend my time on.</p>
           <div className="links">
