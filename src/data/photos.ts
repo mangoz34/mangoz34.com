@@ -19,6 +19,8 @@ export interface PhotoItem {
   takenAt?: string;
   albumId?: string;
   exif?: PhotoExif;
+  tags?: string[];
+  placeId?: string;
 }
 
 export interface PhotoAlbum {
@@ -47,4 +49,22 @@ export function filterPhotosByAlbum(
 ): PhotoItem[] {
   if (!albumId) return [...items];
   return items.filter((photo) => photo.albumId === albumId);
+}
+
+/** Public, city-level coordinates only. Do not publish private GPS metadata. */
+export interface PhotoPlace {
+  id: string;
+  name: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+}
+
+export const photoPlaces: PhotoPlace[] = [];
+
+export function getPhotoPlaceGroups(items: readonly PhotoItem[], places: readonly PhotoPlace[]) {
+  return places.map(place => ({
+    ...place,
+    count: items.filter(photo => photo.placeId === place.id).length,
+  })).filter(place => place.count > 0);
 }
