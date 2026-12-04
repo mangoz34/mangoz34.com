@@ -9,7 +9,7 @@ export default function Home() {
         <p className="eyebrow">My little corner of the internet</p>
         <h1>Hey, I&apos;m Jerry.</h1>
         <p className="lead">Building things, capturing moments.</p>
-        <p className="muted">I enjoy writing code, taking photographs, and exploring the world around me.</p>
+        <p className="muted">Writing code, taking photos, exploring the world.</p>
         <div className="social-links">
           <a href="https://github.com/mangoz34" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><FiGithub size={20}/></a>
           <a href="https://www.linkedin.com/in/jchung34/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><FiLinkedin size={20}/></a>
@@ -34,7 +34,7 @@ export default function Home() {
       <Reveal delay={220}>
         <Link href="/photography" className="editorial-interest editorial-reverse">
           <div className="editorial-copy">
-            <p className="eyebrow">02 / Observing</p>
+            <p className="eyebrow">02 / Exploring</p>
             <h2>Photography.</h2>
             <p className="muted">The world through my lens.</p>
             <span className="editorial-cta">Explore my gallery <FiArrowUpRight aria-hidden="true"/></span>

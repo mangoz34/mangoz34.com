@@ -14,7 +14,7 @@ export default function Photography() {
     <>
       <Reveal immediate>
         <section className="hero page-hero">
-          <p className="eyebrow">02 / Observing</p>
+          <p className="eyebrow">02 / Exploring</p>
           <h1>Photography.</h1>
           <p className="lead">Finding beauty in the everyday.</p>
           <p className="muted prose">
