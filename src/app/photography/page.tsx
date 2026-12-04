@@ -1,9 +1,41 @@
 import type { Metadata } from "next";
-import { FiCamera } from "react-icons/fi";
-export const metadata: Metadata = { title: "Photography", description: "The world through my lens." };
+import Link from "next/link";
+import PhotoGallery from "../../components/photography/PhotoGallery";
+import { albums, photos } from "../../data/photos";
+
+export const metadata: Metadata = {
+  title: "Photography",
+  description: "The world through my lens — places, moments, and details worth remembering.",
+};
+
 export default function Photography() {
-  return <>
-    <section className="hero"><p className="eyebrow">Through my lens</p><h1>Photography.</h1><p className="lead">Finding beauty in the everyday.</p><p className="muted">Places, moments, and details worth remembering.</p></section>
-    <section className="section"><h2>Gallery</h2><div className="gallery-empty"><FiCamera size={32} aria-hidden="true"/><p>Photographs coming soon.</p></div></section>
-  </>;
+  return (
+    <>
+      <section className="hero page-hero">
+        <p className="eyebrow">02 / Observing</p>
+        <h1>Photography.</h1>
+        <p className="lead">Finding beauty in the everyday.</p>
+        <p className="muted prose">
+          Places, moments, and quiet details worth remembering.
+        </p>
+      </section>
+
+      <section className="section" aria-label="Photograph gallery">
+        <div className="section-head">
+          <h2>Gallery</h2>
+          {photos.length > 0 && (
+            <span className="date">
+              {photos.length} {photos.length === 1 ? "frame" : "frames"}
+            </span>
+          )}
+        </div>
+        <PhotoGallery photos={photos} albums={albums} />
+      </section>
+
+      <section className="section personal-note">
+        <p className="muted">Looking for the engineering side?</p>
+        <Link href="/coding">Explore coding ↗</Link>
+      </section>
+    </>
+  );
 }
