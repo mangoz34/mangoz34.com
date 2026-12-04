@@ -23,7 +23,7 @@ export default function Photography() {
         </section>
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal immediate delay={220}>
         <section className="section" aria-label="Photograph gallery">
           <div className="section-head">
             <h2>Gallery</h2>
@@ -37,7 +37,7 @@ export default function Photography() {
         </section>
       </Reveal>
 
-      <Reveal delay={200}>
+      <Reveal immediate delay={420}>
         <section className="section personal-note">
           <p className="muted">Looking for the engineering side?</p>
           <Link href="/coding">Explore coding ↗</Link>

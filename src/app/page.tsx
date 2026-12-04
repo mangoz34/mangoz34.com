@@ -18,7 +18,7 @@ export default function Home() {
       </section>
     </Reveal>
     <section className="editorial-interests" aria-label="Explore my interests">
-      <Reveal delay={120}>
+      <Reveal immediate delay={220}>
         <Link href="/coding" className="editorial-interest">
           <div className="editorial-copy">
             <p className="eyebrow">01 / Creating</p>
@@ -31,7 +31,7 @@ export default function Home() {
           </div>
         </Link>
       </Reveal>
-      <Reveal delay={220}>
+      <Reveal delay={400}>
         <Link href="/photography" className="editorial-interest editorial-reverse">
           <div className="editorial-copy">
             <p className="eyebrow">02 / Exploring</p>
@@ -46,7 +46,7 @@ export default function Home() {
         </Link>
       </Reveal>
     </section>
-    <Reveal delay={120}>
+    <Reveal delay={180}>
       <section className="section personal-note"><p className="muted">A space for the things I enjoy, both on and off the screen.</p><Link href="/about">A little more about me ↗</Link></section>
     </Reveal>
   </>;

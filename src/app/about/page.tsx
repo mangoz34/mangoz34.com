@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import Reveal from "../../components/ui/Reveal";
 import { education } from "../../data/portfolio";
@@ -13,20 +14,33 @@ export default function About() {
   return (
     <>
       <Reveal immediate>
-        <section className="hero page-hero">
-          <p className="eyebrow">A little about me</p>
-          <h1>About.</h1>
-          <p className="lead">Curious about technology and the world around me.</p>
-          <p className="prose">
-            I have a background in computer science and electrical engineering,
-            with academic experiences in Taiwan, Japan, and the United States.
-            Outside of writing code, I spend time walking with a camera and
-            paying attention to everyday light and places.
-          </p>
+        <section className="hero page-hero about-hero">
+          <div className="about-hero-copy">
+            <p className="eyebrow">A little about me</p>
+            <h1>About.</h1>
+            <p className="lead">Curious about technology and the world around me.</p>
+            <p className="prose">
+              I have a background in computer science and electrical engineering,
+              with academic experiences in Taiwan, Japan, and the United States.
+              Outside of writing code, I spend time walking with a camera and
+              paying attention to everyday light and places.
+            </p>
+          </div>
+          <div className="about-portrait">
+            <Image
+              src="/images/profile/profile.jpg"
+              alt={`Portrait of ${siteConfig.owner}`}
+              width={799}
+              height={800}
+              priority
+              sizes="(max-width: 650px) 220px, 280px"
+              className="about-portrait-image"
+            />
+          </div>
         </section>
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal immediate delay={220}>
         <section className="section">
           <div className="section-head">
             <h2>Education</h2>
@@ -42,7 +56,7 @@ export default function About() {
         </section>
       </Reveal>
 
-      <Reveal delay={220}>
+      <Reveal delay={400}>
         <section className="section">
           <div className="section-head">
             <h2>Elsewhere &amp; Contact</h2>
@@ -74,7 +88,7 @@ export default function About() {
         </section>
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal delay={540}>
         <section className="section personal-note">
           <p className="muted">Back to what I spend my time on.</p>
           <div className="links">

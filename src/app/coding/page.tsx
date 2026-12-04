@@ -26,7 +26,7 @@ export default function Coding() {
         </section>
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal immediate delay={220}>
         <section className="section">
           <div className="section-head">
             <h2>Selected Projects</h2>
@@ -82,7 +82,7 @@ export default function Coding() {
         </section>
       </Reveal>
 
-      <Reveal delay={220}>
+      <Reveal delay={400}>
         <section className="section">
           <div className="section-head">
             <h2>Experience</h2>
@@ -99,7 +99,7 @@ export default function Coding() {
         </section>
       </Reveal>
 
-      <Reveal delay={100}>
+      <Reveal delay={160}>
         <section className="section" aria-labelledby="technical-interests">
           <h2 id="technical-interests">Technical Interests</h2>
           <div className="coding-interests">
@@ -119,7 +119,7 @@ export default function Coding() {
         </section>
       </Reveal>
 
-      <Reveal delay={100}>
+      <Reveal delay={160}>
         <section className="section" aria-labelledby="coding-tools">
           <h2 id="coding-tools">Tools I Work With</h2>
           <div className="coding-tools">
@@ -139,7 +139,7 @@ export default function Coding() {
         </section>
       </Reveal>
 
-      <Reveal delay={120}>
+      <Reveal delay={160}>
         <section className="section personal-note">
           <p className="muted">Step away from the keyboard for a moment.</p>
           <Link href="/photography">Explore photography ↗</Link>

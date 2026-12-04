@@ -116,6 +116,9 @@ h3 { font-size:18px; font-weight:600; } p { margin:12px 0; } .lead { font-size:c
 .editorial-row-link:hover { color:var(--fg); }
 
 /* About — understated contact & links */
+.about-hero { max-width:none; display:grid; grid-template-columns:minmax(0,1fr) clamp(200px,26vw,280px); align-items:center; gap:clamp(28px,6vw,72px); }
+.about-portrait { overflow:hidden; border-radius:8px; border:1px solid var(--line); aspect-ratio:1/1; background:color-mix(in srgb,var(--fg) 4%,var(--bg)); }
+.about-portrait-image { display:block; width:100%; height:100%; object-fit:cover; }
 .about-contact { display:flex; flex-direction:column; gap:20px; }
 .about-contact p { margin:0; }
 .about-links { display:flex; flex-wrap:wrap; gap:12px 28px; font-size:15px; }
@@ -164,6 +167,8 @@ h3 { font-size:18px; font-weight:600; } p { margin:12px 0; } .lead { font-size:c
 .lightbox-btn:focus-visible { outline:2px solid #fbbf24; outline-offset:3px; }
 
 @media(max-width:650px) {
+  .about-hero { grid-template-columns:1fr; gap:28px; }
+  .about-portrait { max-width:220px; }
   .editorial-row { grid-template-columns:32px minmax(0,1fr); gap:8px 14px; }
   .editorial-row .tags { grid-column:2; }
   .photo-grid { grid-template-columns:1fr; }
@@ -180,9 +185,9 @@ h3 { font-size:18px; font-weight:600; } p { margin:12px 0; } .lead { font-size:c
 }
 @media(prefers-reduced-motion:no-preference) {
   .photo-image,.editorial-row,.editorial-row-body h3,.inline-arrow,.album-tab,.lightbox-btn { transition:transform 220ms ease,color 180ms ease,background-color 200ms ease,border-color 180ms ease; }
-  .reveal[data-reveal="enter"] { animation:revealUp 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms) both; }
-  .reveal[data-reveal="hidden"] { opacity:0; transform:translateY(18px); }
-  .reveal[data-reveal="visible"] { opacity:1; transform:translateY(0); transition:opacity 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms),transform 520ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms); }
+  .reveal[data-reveal="enter"] { animation:revealUp 780ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms) both; }
+  .reveal[data-reveal="hidden"] { opacity:0; transform:translateY(22px); }
+  .reveal[data-reveal="visible"] { opacity:1; transform:translateY(0); transition:opacity 780ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms),transform 780ms cubic-bezier(.22,1,.36,1) var(--reveal-delay,0ms); }
   @media(hover:hover) and (pointer:fine) {
     .photo-trigger:hover .photo-image { transform:scale(1.02); }
     .editorial-row-link:hover .inline-arrow { transform:translate(2px,-2px); }
@@ -190,7 +195,7 @@ h3 { font-size:18px; font-weight:600; } p { margin:12px 0; } .lead { font-size:c
 }
 
 @keyframes revealUp {
-  from { opacity:0; transform:translateY(18px); }
+  from { opacity:0; transform:translateY(22px); }
   to { opacity:1; transform:translateY(0); }
 }
 
