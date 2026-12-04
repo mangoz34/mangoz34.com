@@ -9,6 +9,7 @@ export interface ProjectItem {
   description: string;
   tags: string[];
   href?: string;
+  icon?: "cpu" | "music" | "layers" | "globe";
 }
 
 export interface EducationItem {
@@ -18,14 +19,29 @@ export interface EducationItem {
 
 export const projects: ProjectItem[] = [
   {
-    title: "CUDA Optimization",
-    description: "Exploring GPU acceleration for deep learning inference.",
+    title: "ResNet-18 CUDA Optimization",
+    icon: "cpu",
+    description: "Exploring GPU inference performance through custom CUDA kernels and memory optimization.",
     tags: ["CUDA", "C++", "GPU"],
   },
   {
     title: "Discord Music Bot",
-    description: "A cloud-hosted music bot for Discord.",
+    icon: "music",
+    description: "A cloud-hosted Discord music bot built with Node.js and deployed on AWS.",
     tags: ["Node.js", "AWS", "API"],
+  },
+  {
+    title: "ReRAM Computing-in-Memory",
+    icon: "layers",
+    description: "Research into computing-in-memory architectures for efficient data processing.",
+    tags: ["Computer Architecture", "Research"],
+  },
+  {
+    title: "mangoz34.com",
+    icon: "globe",
+    description: "My own little corner of the internet, bringing code and photography together.",
+    tags: ["Next.js", "TypeScript", "React"],
+    href: "https://github.com/mangoz34/mangoz34.com",
   },
 ];
 
@@ -44,4 +60,17 @@ export const education: EducationItem[] = [
     school: "National Central University",
     program: "Computer Science",
   },
+];
+
+export const technicalInterests = [
+  { title: "Backend & Distributed Systems", description: "Building reliable services and exploring how systems communicate." },
+  { title: "Cloud Infrastructure & DevOps", description: "Deployment, automation, and the infrastructure behind software." },
+  { title: "High Performance Computing", description: "Understanding performance through parallelism and memory behavior." },
+  { title: "Computer Architecture", description: "Exploring the relationship between hardware and software." },
+];
+
+export const toolGroups = [
+  { title: "Languages", tools: ["Python", "C++", "TypeScript", "Java"] },
+  { title: "Infrastructure", tools: ["Docker", "Kubernetes", "AWS", "Azure", "Linux"] },
+  { title: "Development", tools: ["React", "Next.js", "Node.js", "Git", "CUDA"] },
 ];
