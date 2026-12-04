@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FiArrowUpRight } from "react-icons/fi";
+import Reveal from "../../components/ui/Reveal";
 import { experience, projects } from "../../data/portfolio";
 
 export const metadata: Metadata = {
@@ -75,25 +76,29 @@ export default function Coding() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Experience</h2>
-        </div>
-        {experience.map((item) => (
-          <div className="entry" key={item.company}>
-            <div>
-              <h3>{item.company}</h3>
-              <p className="muted">{item.role}</p>
-            </div>
-            <span className="date">{item.date}</span>
+      <Reveal>
+        <section className="section">
+          <div className="section-head">
+            <h2>Experience</h2>
           </div>
-        ))}
-      </section>
+          {experience.map((item) => (
+            <div className="entry" key={item.company}>
+              <div>
+                <h3>{item.company}</h3>
+                <p className="muted">{item.role}</p>
+              </div>
+              <span className="date">{item.date}</span>
+            </div>
+          ))}
+        </section>
+      </Reveal>
 
-      <section className="section personal-note">
-        <p className="muted">Step away from the keyboard for a moment.</p>
-        <Link href="/photography">Explore photography ↗</Link>
-      </section>
+      <Reveal>
+        <section className="section personal-note">
+          <p className="muted">Step away from the keyboard for a moment.</p>
+          <Link href="/photography">Explore photography ↗</Link>
+        </section>
+      </Reveal>
     </>
   );
 }

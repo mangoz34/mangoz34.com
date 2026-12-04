@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Reveal from "../../components/ui/Reveal";
 import { education } from "../../data/portfolio";
 import { siteConfig, socialLinks } from "../../data/site";
 
@@ -37,43 +38,47 @@ export default function About() {
         ))}
       </section>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Elsewhere &amp; Contact</h2>
-        </div>
-        <div className="about-contact">
-          <p className="muted prose">
-            Feel free to reach out if you want to chat about engineering,
-            photography, or anything interesting.
-          </p>
-          <div className="about-links">
-            <a href={`mailto:${siteConfig.email}`}>{siteConfig.email} ↗</a>
-            {socialLinks
-              .filter((link) => link.external)
-              .map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {link.label} ↗
-                </a>
-              ))}
-            <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
-              Résumé (PDF) ↗
-            </a>
+      <Reveal>
+        <section className="section">
+          <div className="section-head">
+            <h2>Elsewhere &amp; Contact</h2>
           </div>
-        </div>
-      </section>
+          <div className="about-contact">
+            <p className="muted prose">
+              Feel free to reach out if you want to chat about engineering,
+              photography, or anything interesting.
+            </p>
+            <div className="about-links">
+              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email} ↗</a>
+              {socialLinks
+                .filter((link) => link.external)
+                .map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {link.label} ↗
+                  </a>
+                ))}
+              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+                Résumé (PDF) ↗
+              </a>
+            </div>
+          </div>
+        </section>
+      </Reveal>
 
-      <section className="section personal-note">
-        <p className="muted">Back to what I spend my time on.</p>
-        <div className="links">
-          <Link href="/coding">Coding ↗</Link>
-          <Link href="/photography">Photography ↗</Link>
-        </div>
-      </section>
+      <Reveal>
+        <section className="section personal-note">
+          <p className="muted">Back to what I spend my time on.</p>
+          <div className="links">
+            <Link href="/coding">Coding ↗</Link>
+            <Link href="/photography">Photography ↗</Link>
+          </div>
+        </section>
+      </Reveal>
     </>
   );
 }

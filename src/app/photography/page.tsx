@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import PhotoGallery from "../../components/photography/PhotoGallery";
+import Reveal from "../../components/ui/Reveal";
 import { albums, photos } from "../../data/photos";
 
 export const metadata: Metadata = {
@@ -32,10 +33,12 @@ export default function Photography() {
         <PhotoGallery photos={photos} albums={albums} />
       </section>
 
-      <section className="section personal-note">
-        <p className="muted">Looking for the engineering side?</p>
-        <Link href="/coding">Explore coding ↗</Link>
-      </section>
+      <Reveal>
+        <section className="section personal-note">
+          <p className="muted">Looking for the engineering side?</p>
+          <Link href="/coding">Explore coding ↗</Link>
+        </section>
+      </Reveal>
     </>
   );
 }
