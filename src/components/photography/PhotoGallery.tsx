@@ -10,6 +10,7 @@ import {
   type PhotoPlace,
 } from "../../data/photos";
 import PhotoLightbox from "./PhotoLightbox";
+import SegmentedControl from "../ui/SegmentedControl";
 
 interface PhotoGalleryProps {
   photos: readonly PhotoItem[];
@@ -69,10 +70,10 @@ export default function PhotoGallery({
     return (
       <div className="gallery-container">
       <div className="gallery-toolbar">
-        <div className="gallery-view-switch" role="group" aria-label="Gallery layout">
-          <button type="button" aria-pressed={layout === "masonry"} onClick={() => setLayout("masonry")}><FiColumns aria-hidden="true" /> Masonry</button>
-          <button type="button" aria-pressed={layout === "contact"} onClick={() => setLayout("contact")}><FiGrid aria-hidden="true" /> Contact sheet</button>
-        </div>
+        <SegmentedControl<"masonry" | "contact"> label="Gallery layout" value={layout} onChange={setLayout} options={[
+          { value: "masonry", label: "Masonry", icon: <FiColumns aria-hidden="true" /> },
+          { value: "contact", label: "Contact sheet", icon: <FiGrid aria-hidden="true" /> },
+        ]} />
         <div className="gallery-filters">
           {places.some(p => photos.some(photo => photo.placeId === p.id)) && <label>Place <select value={selectedPlace} onChange={e => {setSelectedPlace(e.target.value); setActiveIndex(null);}}><option value="">All places</option>{places.filter(p => photos.some(photo => photo.placeId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
           {photos.some(photo => photo.tags?.length) && <label>Tag <select value={selectedTag} onChange={e => {setSelectedTag(e.target.value); setActiveIndex(null);}}><option value="">All tags</option>{Array.from(new Set(photos.flatMap(photo => photo.tags ?? []))).sort().map(tag => <option key={tag}>{tag}</option>)}</select></label>}
@@ -94,10 +95,10 @@ export default function PhotoGallery({
   return (
     <div className="gallery-container">
       <div className="gallery-toolbar">
-        <div className="gallery-view-switch" role="group" aria-label="Gallery layout">
-          <button type="button" aria-pressed={layout === "masonry"} onClick={() => setLayout("masonry")}><FiColumns aria-hidden="true" /> Masonry</button>
-          <button type="button" aria-pressed={layout === "contact"} onClick={() => setLayout("contact")}><FiGrid aria-hidden="true" /> Contact sheet</button>
-        </div>
+        <SegmentedControl<"masonry" | "contact"> label="Gallery layout" value={layout} onChange={setLayout} options={[
+          { value: "masonry", label: "Masonry", icon: <FiColumns aria-hidden="true" /> },
+          { value: "contact", label: "Contact sheet", icon: <FiGrid aria-hidden="true" /> },
+        ]} />
         <div className="gallery-filters">
           {places.some(p => photos.some(photo => photo.placeId === p.id)) && <label>Place <select value={selectedPlace} onChange={e => {setSelectedPlace(e.target.value); setActiveIndex(null);}}><option value="">All places</option>{places.filter(p => photos.some(photo => photo.placeId === p.id)).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
           {photos.some(photo => photo.tags?.length) && <label>Tag <select value={selectedTag} onChange={e => {setSelectedTag(e.target.value); setActiveIndex(null);}}><option value="">All tags</option>{Array.from(new Set(photos.flatMap(photo => photo.tags ?? []))).sort().map(tag => <option key={tag}>{tag}</option>)}</select></label>}
