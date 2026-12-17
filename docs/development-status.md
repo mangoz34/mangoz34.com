@@ -35,3 +35,22 @@ Supersedes the Kanto preview. Verified no Photo Map on Home, Photography placeme
 ## Published Sites v18 · 2026-12-17
 
 Sites source `f4f84cdca2ceb0dd299a5a7527b80aef1cd658c4`. Verified the map on https://mangoz34.com/photography/#photo-map with four public photos and three cities. Selecting Tokyo returned two photos. The public gallery response matched the pre-release snapshot byte-for-byte. The anonymous admin route returned 404 as designed. No changes to storage or identity settings. Owner upload testing remains pending.
+
+## Mango UI review branch · 2026-12-17
+
+Based on Sites v18 sync `50611f3`. Extracted the first shared foundations;
+reused one segmented control in theme and photo modes; added a development-only
+`/design/` lab and a Worker smoke suite. No dependencies, production data,
+hosting settings or release workflows changed.
+
+- Node 24.24.0: production Next/Worker build, TypeScript, lint, three
+  photo-place tests and three Worker smoke tests passed. The built Worker
+  returns 404 for the design lab and does not expose anonymous owner routes.
+- Chromium: compared Home, Photography, Coding and About against `50611f3`
+  at 375, 768 and 1440px in both schemes with reduced motion. All 24
+  full-page image pairs matched pixel-for-pixel (local fixtures, not live
+  data). Checked the development route, theme persistence and system
+  changes, empty/single/mixed gallery, album keyboard selection, layout
+  pointer drag, lightbox arrow handling, Escape and focus restoration.
+- Not run: Node 22 CI, physical touch/assistive-technology checks,
+  authenticated uploads, storage writes, or live deployment.

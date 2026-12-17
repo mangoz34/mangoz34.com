@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import SegmentedControl from "../ui/SegmentedControl";
 import { FiSun, FiMonitor, FiMoon } from "react-icons/fi";
 type Theme = "system" | "light" | "dark";
 const options = [
@@ -21,14 +22,19 @@ export default function ThemeToggle() {
     try { localStorage.setItem("theme", value); } catch {}
   }
   return (
-    <div className="theme-switch" role="group" aria-label="Color theme" data-selection={theme}>
-      <span className="theme-thumb" aria-hidden="true" />
-      {options.map(({ value, label, Icon }) => (
-        <button key={value} type="button" aria-label={label + " theme"} aria-pressed={theme === value}
-          title={label} onClick={() => change(value)}>
-          <Icon aria-hidden="true" size={16} />
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className="theme-switch"
+      label="Color theme"
+      data-selection={theme}
+      value={theme}
+      onChange={change}
+      indicator={<span className="theme-thumb" aria-hidden="true" />}
+      options={options.map(({ value, label, Icon }) => ({
+        value,
+        label: label + " theme",
+        title: label,
+        content: <Icon aria-hidden="true" size={16} />,
+      }))}
+    />
   );
 }

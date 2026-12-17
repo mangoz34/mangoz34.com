@@ -28,3 +28,30 @@ The map sits below the Photography gallery at `/photography/#photo-map`. Fit all
 The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. Tiles are requested directly by the browser and expose the viewed area to the provider. No photos or location strings are sent to an external geocoder.
 
 Use [Leaflet](https://leafletjs.com/) with [OpenStreetMap attribution and tile policy](https://operations.osmfoundation.org/policies/tiles/). The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.
+
+## Mango UI · Astryx-inspired pilot
+
+[Astryx](https://github.com/meta/astryx) is a reference for organization and
+component contracts, not a runtime dependency. The site keeps its Minimal
+Editorial styling. No Astryx code was copied.
+
+- **Foundations:** `src/styles/tokens.css` owns the semantic palette, shell
+  sizing, shared focus ring and fast motion duration. Keep existing variable
+  names stable. Both system and explicit theme selectors resolve to the same
+  palette. Page and feature styling remains in `globals.css`.
+- **Components:** `SegmentedControl` in `src/components/ui/` renders labeled
+  native buttons with a single pressed value. Tab visits native buttons;
+  Enter/Space activates; Left/Right selects the adjacent option; Home/End
+  selects an endpoint. Select a component variant with the existing CSS
+  class in the caller. Use this for switching modes, not for tabs with panels
+  or for arbitrary multi-select filters.
+- **Patterns:** the site theme, gallery layout and lightbox display share the
+  control. Each retains its own selection and appearance. The photo adapter
+  owns drag behavior; dragging on the stage still changes the photo. Escape
+  returns focus to the original thumbnail.
+
+Run `npm run dev` and open `/design/` to try the actual theme and gallery
+components against empty, single and mixed synthetic fixtures. The route is
+not part of production static export. It needs no account, storage or real
+photographs. A local release check is
+`npm run build && node --test scripts/worker-smoke.test.mjs`.

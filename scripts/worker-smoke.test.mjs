@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import worker from "../dist/server/index.js";
+
+// Run against the bundled Worker after npm run build. No identity or storage
+// bindings are supplied: these routes must work without touching production.
+const request = (path) => worker.fetch(new Request(`https://preview.example${path}`), {});
+
+test("the built Worker serves portfolio HTML and a referenced static asset", async () => {
+  for (const path of ["/", "/photography/", "/coding/", "/about/"]) {
+    const response = await request(path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
+  }
+  const html = await (await request("/")).text();
+  const css = html.match(/href="(\/_next\/static\/css\/[^"]+\.css)"/)?.[1];
+  assert.ok(css, "Home must reference built CSS");
+  const asset = await request(css);
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get("Content-Type") ?? "", /^text\/css/);
+});
+
+test("unknown paths and the local design preview are not published", async () => {
+  for (const path of ["/mango-ui-missing/", "/design", "/design/", "/design/index.html"]) {
+    assert.equal((await request(path)).status, 404, path);
+  }
+});
+
+test("anonymous requests cannot open the admin UI or list owner photos", async () => {
+  const session = await request("/api/photo-admin/session");
+  assert.equal(session.status, 200);
+  assert.deepEqual(await session.json(), { canManage: false });
+  assert.equal((await request("/photo-admin/")).status, 404);
+  assert.equal((await request("/api/photo-admin/photos")).status, 403);
+});
