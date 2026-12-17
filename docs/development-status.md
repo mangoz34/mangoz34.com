@@ -134,3 +134,16 @@ in both WebP and forced JPEG output modes, accepted a no-EXIF WebP with missing
 MIME, and rejected a 101 MiB file before encoding. Simulated oversized encoder
 results triggered lower quality and then smaller dimensions. Physical Safari
 and hosted upload checks remain pending. No production data was changed.
+
+## Gallery capture order and masonry · 2026-12-17
+
+The public gallery sorts by capture date after filtering. Contact Sheet and
+the lightbox use that same list. Masonry computes positions from source
+dimensions and measured grid width, preserving DOM order. The owner list,
+photo records and cover selection are unchanged.
+
+Node 24 passed the production build, typecheck, lint and 18 tests including
+rollback against v19. Checked placement calculations for the four published
+frames and mixed ratios at one, two and three columns. The managed preview
+passed an unsupported --host argument to Next.js. Visual checks for resizing,
+album selection and lightbox focus remain pending.

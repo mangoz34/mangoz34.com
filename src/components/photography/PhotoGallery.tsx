@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiCamera } from "react-icons/fi";
 import {
   filterPhotosByAlbum,
   type PhotoAlbum,
   type PhotoItem,
 } from "../../data/photos";
+import { byCaptureDate, packPhotos } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
 
 interface PhotoGalleryProps {
@@ -35,9 +36,39 @@ export default function PhotoGallery({
   );
 
   const visiblePhotos = useMemo(
-    () => filterPhotosByAlbum(photos, selectedAlbumId),
+    () => byCaptureDate(filterPhotosByAlbum(photos, selectedAlbumId)),
     [photos, selectedAlbumId],
   );
+
+  const grid = useRef<HTMLDivElement>(null);
+  const [metrics, setMetrics] = useState<{ width: number; columns: number; gap: number }>();
+  const masonry = layout === "masonry" && visiblePhotos.length > 1;
+  useLayoutEffect(() => {
+    const node = grid.current;
+    if (!masonry || !node) return;
+    function measure() {
+      if (!node) return;
+      const width = node.getBoundingClientRect().width;
+      const style = getComputedStyle(node);
+      const columns = Number(style.getPropertyValue("--columns"));
+      const gap = parseFloat(style.columnGap);
+      setMetrics(old => old?.width === width && old.columns === columns && old.gap === gap
+        ? old : { width, columns, gap });
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [masonry]);
+
+  // Keep DOM, keyboard and lightbox order intact while positioning the frames.
+  const packed = useMemo(() => masonry && metrics && metrics.columns > 1 && metrics.width > 0
+    ? packPhotos(visiblePhotos, metrics.width, metrics.columns, metrics.gap)
+    : null, [masonry, metrics, visiblePhotos]);
 
   const selectedAlbum = useMemo(
     () => visibleAlbums.find((album) => album.id === selectedAlbumId) ?? null,
@@ -118,13 +149,16 @@ export default function PhotoGallery({
       )}
 
       <div
+        ref={grid}
         className="photo-grid"
+        data-packed={packed ? "true" : undefined}
+        style={packed ? { height: packed.height } : undefined}
         data-layout={layout}
         data-count={visiblePhotos.length === 1 ? "single" : "multiple"}
       >
-        {visiblePhotos.map((photo) => {
+        {visiblePhotos.map((photo, index) => {
           return (
-            <figure key={photo.id} className="photo-item">
+            <figure key={photo.id} className="photo-item" style={packed?.positions[index]}>
               <button
                 ref={(node) => {
                   if (node) triggerRefs.current.set(photo.id, node);
