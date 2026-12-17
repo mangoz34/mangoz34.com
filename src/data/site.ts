@@ -20,8 +20,8 @@ export const siteConfig = {
 
 export const navItems: NavItem[] = [
   { label: "mangoz34.", href: "/" },
-  { label: "Coding", href: "/coding" },
   { label: "Photography", href: "/photography" },
+  { label: "Coding", href: "/coding" },
   { label: "About", href: "/about" },
 ];
 

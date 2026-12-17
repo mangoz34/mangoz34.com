@@ -106,6 +106,12 @@ export default function PhotoLightbox({
     ? [currentPhoto.location, currentPhoto.takenAt].filter(Boolean)
     : [];
 
+  const exif = currentPhoto?.exif;
+  const captureDetails = exif
+    ? [exif.camera, exif.lens, exif.focalLength, exif.aperture, exif.shutter, exif.iso && `ISO ${exif.iso}`]
+      .filter(Boolean)
+    : [];
+
   return (
     <dialog
       ref={dialogRef}
@@ -163,7 +169,7 @@ export default function PhotoLightbox({
                 priority
                 className="lightbox-image"
               />
-              {(currentPhoto.title || currentPhoto.caption || metaParts.length > 0) && (
+              {(currentPhoto.title || currentPhoto.caption || metaParts.length > 0 || captureDetails.length > 0) && (
                 <figcaption className="lightbox-caption">
                   <div>
                     {currentPhoto.title && (
@@ -171,6 +177,9 @@ export default function PhotoLightbox({
                     )}
                     {currentPhoto.caption && (
                       <p className="muted">{currentPhoto.caption}</p>
+                    )}
+                    {captureDetails.length > 0 && (
+                      <p className="muted">{captureDetails.join(" · ")}</p>
                     )}
                   </div>
                   {metaParts.length > 0 && (

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import Footer from "../components/layout/Footer";
 import Header from "../components/layout/Header";
 import { siteConfig } from "../data/site";
 import "./globals.css";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
+const geist = localFont({ src: "./fonts/geist-latin.woff2", weight: "100 900", variable: "--font-geist" });
+const mono = localFont({ src: "./fonts/geist-mono-latin.woff2", weight: "100 900", variable: "--font-mono", adjustFontFallback: false });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),

@@ -1,0 +1,399 @@
+const fields = {
+  title: 120, alt: 240, caption: 1000, location: 120, album: 80, takenAt: 30,
+  camera: 100, lens: 120, focalLength: 40, aperture: 40, shutter: 40, iso: 40,
+};
+const exifFields = ["camera", "lens", "focalLength", "aperture", "shutter", "iso"];
+const idPattern = "[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}";
+const mediaPath = new RegExp(`^/photo-media/(${idPattern})/(thumb|display)(?:\\.webp)?$`);
+const editPath = new RegExp(`^/api/photo-admin/photos/(${idPattern})$`);
+const albumPath = /^\/api\/photo-admin\/albums\/([0-9a-f-]{32,36})$/;
+const noCache = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+const maxBody = 5 * 1024 * 1024;
+
+class RequestError extends Error {
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(data, status = 200) {
+  return Response.json(data, { status, headers: noCache });
+}
+
+function isOwner(request, env) {
+  const owner = env.PHOTO_ADMIN_EMAIL?.trim().toLowerCase();
+  const email = request.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
+  return Boolean(owner && email === owner && request.headers.get("oai-authenticated-user-id"));
+}
+
+function details(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new RequestError("Invalid photo details.");
+  }
+  const result = {};
+  for (const [name, limit] of Object.entries(fields)) {
+    const value = input[name];
+    if (value == null) continue;
+    if (typeof value !== "string" || value.trim().length > limit) {
+      throw new RequestError(`Invalid ${name}.`);
+    }
+    if (value.trim()) result[name] = value.trim();
+  }
+  return result;
+}
+
+function dto(row, admin = false) {
+  const info = JSON.parse(row.details);
+  const { album, title, alt, caption, location, takenAt } = info;
+  const exif = Object.fromEntries(exifFields.filter((name) => info[name]).map((name) => [name, info[name]]));
+  const base = `/photo-media/${row.id}`;
+  const photo = {
+    id: row.id, width: row.width, height: row.height, alt: alt || title || (location ? `Photograph in ${location}` : "Photograph"),
+    src: `${base}/display`, thumbnailSrc: `${base}/thumb`,
+    albumId: row.album_name ?? album, title, caption, location, takenAt, exif,
+  };
+  return admin ? { ...photo, details: info, albumKey: row.album_id ?? null, createdAt: row.created_at, published: row.published === 1 } : photo;
+}
+
+async function listPhotos(env, admin) {
+  const where = admin ? "" : "WHERE p.published = 1";
+  const { results } = await env.DB.prepare(
+    `SELECT p.*, a.name AS album_name FROM photographs p LEFT JOIN albums a ON a.id = p.album_id ${where} ORDER BY p.created_at DESC, p.id DESC`,
+  ).all();
+  return json({ photos: results.map((row) => dto(row, admin)) });
+}
+
+async function bodyJson(request, limit = 8192) {
+  assertSize(request, limit);
+  let input;
+  try {
+    const text = await request.text();
+    if (text.length > limit) throw new RequestError("Request is too large.", 413);
+    input = JSON.parse(text);
+  } catch (error) {
+    if (error instanceof RequestError) throw error;
+    throw new RequestError("Invalid request.");
+  }
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new RequestError("Invalid request.");
+  return input;
+}
+
+async function albumFor(env, key) {
+  if (key == null || key === "") return null;
+  if (typeof key !== "string" || !/^[0-9a-f-]{32,36}$/.test(key)) throw new RequestError("Invalid album.");
+  const album = await env.DB.prepare("SELECT id, name FROM albums WHERE id = ?").bind(key).first();
+  if (!album) throw new RequestError("Album not found.", 404);
+  return album;
+}
+
+function albumName(value) {
+  if (typeof value !== "string" || !value.trim() || value.trim().length > 80) throw new RequestError("Enter an album name (1–80 characters).");
+  return value.trim();
+}
+
+async function listAlbums(env) {
+  const { results } = await env.DB.prepare("SELECT id, name FROM albums ORDER BY name COLLATE NOCASE, id").all();
+  return json({ albums: results });
+}
+
+// Idempotent data backfill, explicitly executed only by the owner after the schema migration.
+// Existing metadata and visibility remain intact, including photographs without albums.
+async function importLegacyAlbums(env) {
+  await env.DB.batch([
+    env.DB.prepare(`INSERT OR IGNORE INTO albums (id, name)
+      SELECT lower(hex(randomblob(16))), trim(json_extract(details, '$.album'))
+      FROM photographs WHERE album_id IS NULL AND typeof(json_extract(details, '$.album')) = 'text'
+      AND length(trim(json_extract(details, '$.album'))) > 0 GROUP BY trim(json_extract(details, '$.album'))`),
+    env.DB.prepare(`UPDATE photographs SET album_id = (SELECT id FROM albums WHERE name = trim(json_extract(photographs.details, '$.album')))
+      WHERE album_id IS NULL AND typeof(json_extract(details, '$.album')) = 'text'
+      AND length(trim(json_extract(details, '$.album'))) > 0`),
+  ]);
+  return listAlbums(env);
+}
+
+async function writeAlbum(request, env, id = null) {
+  const { name: value } = await bodyJson(request);
+  const name = albumName(value);
+  const duplicate = await env.DB.prepare("SELECT id FROM albums WHERE name = ? COLLATE NOCASE").bind(name).first();
+  if (duplicate && duplicate.id !== id) throw new RequestError("An album with this name already exists.", 409);
+  const row = id
+    ? await env.DB.prepare("UPDATE albums SET name = ? WHERE id = ? RETURNING id, name").bind(name, id).first()
+    : await env.DB.prepare("INSERT INTO albums (id, name) VALUES (?, ?) RETURNING id, name").bind(crypto.randomUUID(), name).first();
+  if (!row) throw new RequestError("Album not found.", 404);
+  return json(row, id ? 200 : 201);
+}
+
+async function coverPhoto(env, admin = false) {
+  const row = await env.DB.prepare(
+    "SELECT p.*, a.name AS album_name FROM photo_settings s JOIN photographs p ON p.id = s.cover_photo_id LEFT JOIN albums a ON a.id = p.album_id WHERE s.id = 1" + (admin ? "" : " AND p.published = 1"),
+  ).first();
+  if (!row) return json({ photo: null });
+  const photo = dto(row, admin);
+  return json({ photo: admin ? photo : { id: photo.id, src: photo.src, alt: photo.alt } });
+}
+
+async function setCoverPhoto(request, env) {
+  const { photoId } = await bodyJson(request);
+  if (photoId === null) {
+    await env.DB.prepare("DELETE FROM photo_settings WHERE id = 1").run();
+    return json({ photo: null });
+  }
+  if (typeof photoId !== "string" || !new RegExp(`^${idPattern}$`).test(photoId)) throw new RequestError("Invalid photograph.");
+  // Only a currently public photograph may be chosen, with the check in the write itself.
+  const row = await env.DB.prepare(
+    "INSERT INTO photo_settings (id, cover_photo_id) SELECT 1, id FROM photographs WHERE id = ? AND published = 1 ON CONFLICT(id) DO UPDATE SET cover_photo_id = excluded.cover_photo_id RETURNING cover_photo_id",
+  ).bind(photoId).first();
+  if (!row) throw new RequestError("Choose a public photograph for the homepage cover.");
+  return coverPhoto(env, true);
+}
+
+async function bulkPhotos(request, env) {
+  const input = await bodyJson(request);
+  const { action, ids } = input;
+  if (!Array.isArray(ids) || !ids.length || ids.length > 50 || ids.some(id => typeof id !== "string" || !new RegExp(`^${idPattern}$`).test(id))) {
+    throw new RequestError("Select 1–50 valid photographs.");
+  }
+  const unique = [...new Set(ids)];
+  let statement;
+  if (action === "move") {
+    const album = await albumFor(env, input.albumKey);
+    statement = id => env.DB.prepare("UPDATE photographs SET album_id = ?, details = json_remove(details, '$.album') WHERE id = ?").bind(album?.id ?? null, id);
+  } else if (action === "visibility") {
+    if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
+    statement = id => env.DB.prepare("UPDATE photographs SET published = ? WHERE id = ?").bind(Number(input.published), id);
+  } else if (action === "location") {
+    const location = details({ location: input.location }).location;
+    statement = id => location
+      ? env.DB.prepare("UPDATE photographs SET details = json_set(details, '$.location', ?) WHERE id = ?").bind(location, id)
+      : env.DB.prepare("UPDATE photographs SET details = json_remove(details, '$.location') WHERE id = ?").bind(id);
+  } else if (action === "delete") {
+    const results = await env.DB.batch(unique.map(id => env.DB.prepare("DELETE FROM photographs WHERE id = ? RETURNING id").bind(id)));
+    const deleted = results.flatMap(result => (result.results ?? []).map(row => row.id));
+    if (deleted.length) {
+      try { await env.BUCKET.delete(deleted.flatMap(id => [`${id}/display`, `${id}/thumb`])); }
+      catch (error) { console.error("Deleted photo object cleanup failed", error); }
+    }
+    return json({ changed: deleted.length });
+  } else {
+    throw new RequestError("Invalid operation.");
+  }
+  const results = await env.DB.batch(unique.map(statement));
+  return json({ changed: results.reduce((sum, result) => sum + Number(result.meta?.changes ?? 0), 0) });
+}
+
+async function readImage(file, limit) {
+  if (!(file instanceof File) || !["image/webp", "image/jpeg"].includes(file.type) ||
+      !file.size || file.size > limit) {
+    throw new RequestError("Could not process the image. Try a smaller file.");
+  }
+  const buffer = await file.arrayBuffer();
+  if (file.type === "image/webp") validateWebp(buffer);
+  else validateJpeg(buffer);
+  return { buffer, type: file.type };
+}
+
+function validateWebp(buffer) {
+  const view = new DataView(buffer);
+  if (view.byteLength < 20 || view.getUint32(0) !== 0x52494646 ||
+      view.getUint32(8) !== 0x57454250 || view.getUint32(4, true) !== view.byteLength - 8) {
+    throw new RequestError("Invalid WebP image.");
+  }
+  let hasImage = false;
+  for (let offset = 12; offset < view.byteLength;) {
+    if (offset + 8 > view.byteLength) throw new RequestError("Invalid WebP image.");
+    const type = view.getUint32(offset);
+    // Static image chunks only. Reject EXIF, XMP and other auxiliary chunks.
+    if (![0x56503820, 0x5650384c, 0x56503858, 0x414c5048, 0x49434350].includes(type)) {
+      throw new RequestError("Image contains unsupported metadata.");
+    }
+    if (type === 0x56503820 || type === 0x5650384c) hasImage = true;
+    const size = view.getUint32(offset + 4, true);
+    offset += 8 + size + (size % 2);
+    if (offset > view.byteLength) throw new RequestError("Invalid WebP image.");
+  }
+  if (!hasImage) throw new RequestError("Invalid WebP image.");
+}
+
+function validateJpeg(buffer) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new RequestError("Invalid JPEG image.");
+  const view = new DataView(buffer);
+  let offset = 2;
+  let inScan = false;
+  let sawScan = false;
+  while (offset < bytes.length) {
+    if (inScan) offset = bytes.indexOf(0xff, offset);
+    if (offset < 0 || bytes[offset++] !== 0xff) break;
+    while (bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (inScan && (marker === 0 || (marker >= 0xd0 && marker <= 0xd7))) continue;
+    if (marker === 0xd9 && sawScan && offset === bytes.length) return;
+    if (marker === 0xfe || (marker >= 0xe0 && marker <= 0xef && ![0xe0, 0xe2, 0xee].includes(marker))) {
+      throw new RequestError("Image contains unsupported metadata.");
+    }
+    if (marker < 0xc0 || marker >= 0xff || offset + 2 > bytes.length) break;
+    const length = view.getUint16(offset);
+    if (length < 2 || offset + length > bytes.length) break;
+    inScan = marker === 0xda;
+    sawScan ||= inScan;
+    offset += length;
+  }
+  throw new RequestError("Invalid JPEG image.");
+}
+
+function assertSize(request, limit) {
+  const length = Number(request.headers.get("content-length"));
+  if (length > limit) throw new RequestError("Upload is too large.", 413);
+}
+
+async function createPhoto(request, env) {
+  assertSize(request, maxBody);
+  let form;
+  let input;
+  try {
+    form = await request.formData();
+    input = JSON.parse(form.get("details"));
+  } catch {
+    throw new RequestError("Invalid upload.");
+  }
+  const info = details(input);
+  const album = await albumFor(env, input.albumKey);
+  delete info.album;
+  if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
+  const width = Number(form.get("width"));
+  const height = Number(form.get("height"));
+  if (![width, height].every((value) => Number.isInteger(value) && value > 0 && value <= 2000)) {
+    throw new RequestError("Invalid image dimensions.");
+  }
+  const [display, thumb] = await Promise.all([
+    readImage(form.get("display"), 4 * 1024 * 1024),
+    readImage(form.get("thumb"), 512 * 1024),
+  ]);
+  const id = crypto.randomUUID();
+  const keys = [`${id}/display`, `${id}/thumb`];
+  const writes = await Promise.allSettled([
+    env.BUCKET.put(keys[0], display.buffer, { httpMetadata: { contentType: display.type } }),
+    env.BUCKET.put(keys[1], thumb.buffer, { httpMetadata: { contentType: thumb.type } }),
+  ]);
+  const failure = writes.find((result) => result.status === "rejected");
+  if (failure) {
+    await env.BUCKET.delete(keys);
+    throw failure.reason;
+  }
+  // The gallery reads through D1, so a partially uploaded object is never visible.
+  const row = await env.DB.prepare(
+    "INSERT INTO photographs (id, details, width, height, published, album_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+  ).bind(id, JSON.stringify(info), width, height, Number(input.published), album?.id ?? null).first();
+  return json(dto({ ...row, album_name: album?.name }, true), 201);
+}
+
+async function updatePhoto(request, env, id) {
+  const input = await bodyJson(request);
+  const info = details(input);
+  if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
+  const old = await env.DB.prepare("SELECT details, album_id FROM photographs WHERE id = ?").bind(id).first();
+  if (!old) return json({ error: "Photo not found." }, 404);
+  const oldInfo = JSON.parse(old.details);
+  // Hidden metadata is not lost when the new inspector saves editable fields.
+  for (const key of ["alt", "caption"]) if (oldInfo[key] && !info[key]) info[key] = oldInfo[key];
+  const album = await albumFor(env, Object.hasOwn(input, "albumKey") ? input.albumKey : old.album_id);
+  delete info.album;
+  const row = await env.DB.prepare(
+    "UPDATE photographs SET details = ?, published = ?, album_id = ? WHERE id = ? RETURNING *",
+  ).bind(JSON.stringify(info), Number(input.published), album?.id ?? null, id).first();
+  return row ? json(dto({ ...row, album_name: album?.name }, true)) : json({ error: "Photo not found." }, 404);
+}
+
+async function servePhoto(env, id, variant, owner, head) {
+  const row = await env.DB.prepare("SELECT published FROM photographs WHERE id = ?").bind(id).first();
+  if (!row || (row.published !== 1 && !owner)) return new Response(null, { status: 404, headers: noCache });
+  const key = `${id}/${variant}`;
+  const item = await (head ? env.BUCKET.head(key) : env.BUCKET.get(key));
+  if (!item) return new Response(null, { status: 404, headers: noCache });
+  return new Response(head ? null : item.body, {
+    headers: { ...noCache, "Content-Type": item.httpMetadata?.contentType ?? "image/webp", "Content-Length": String(item.size) },
+  });
+}
+
+function sendAsset(path, head, headers = {}, status = 200) {
+  const [type, encoded] = assets[path];
+  return new Response(head ? null : Uint8Array.from(atob(encoded), (char) => char.charCodeAt(0)), {
+    status,
+    headers: { ...headers, "Content-Type": type, "X-Content-Type-Options": "nosniff" },
+  });
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (url.hostname === "www.mangoz34.com") {
+    url.protocol = "https:";
+    url.hostname = "mangoz34.com";
+    url.port = "";
+    return Response.redirect(url, 308);
+  }
+  const { pathname: path, origin } = url;
+  const head = request.method === "HEAD";
+  const get = request.method === "GET" || head;
+  const owner = isOwner(request, env);
+
+  if (path === "/api/photo-admin/session" && get) return json({ canManage: owner });
+  if (path === "/photo-admin" || path.startsWith("/photo-admin/")) {
+    if (!owner || !get) return new Response(null, { status: 404, headers: noCache });
+    const file = ["/photo-admin", "/photo-admin/"].includes(path) ? "/photo-admin/index.html" : path;
+    if (!Object.hasOwn(assets, file)) return new Response(null, { status: 404, headers: noCache });
+    return sendAsset(file, head, {
+      ...noCache,
+      "X-Robots-Tag": "noindex",
+      "Content-Security-Policy": "default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com",
+    });
+  }
+  if (path.startsWith("/api/photo-admin/")) {
+    if (!owner) return json({ error: "Photo management is restricted to the site owner." }, 403);
+    const sender = request.headers.get("Origin");
+    if (!get && ((sender && sender !== origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
+      return json({ error: "Request must come from this site." }, 403);
+    }
+    if (path === "/api/photo-admin/photos") {
+      if (request.method === "GET") return listPhotos(env, true);
+      if (request.method === "POST") return createPhoto(request, env);
+    }
+    if (path === "/api/photo-admin/albums") {
+      if (request.method === "GET") return listAlbums(env);
+      if (request.method === "POST") return writeAlbum(request, env);
+    }
+    if (path === "/api/photo-admin/albums/import" && request.method === "POST") return importLegacyAlbums(env);
+    const album = path.match(albumPath);
+    if (album && request.method === "PATCH") return writeAlbum(request, env, album[1]);
+    if (path === "/api/photo-admin/cover") {
+      if (request.method === "GET") return coverPhoto(env, true);
+      if (request.method === "PUT") return setCoverPhoto(request, env);
+    }
+    if (path === "/api/photo-admin/bulk" && request.method === "POST") return bulkPhotos(request, env);
+    const edit = path.match(editPath);
+    if (edit && request.method === "PATCH") return updatePhoto(request, env, edit[1]);
+    return json({ error: "Not found." }, 404);
+  }
+  if (path === "/api/gallery" && request.method === "GET") return listPhotos(env, false);
+  if (path === "/api/home-cover" && request.method === "GET") return coverPhoto(env);
+  const image = path.match(mediaPath);
+  if (image && get) return servePhoto(env, image[1], image[2], owner, head);
+
+  if (!get) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
+  const filename = [path, `${path.replace(/\/$/, "")}/index.html`].find((name) => Object.hasOwn(assets, name));
+  if (!filename) return sendAsset("/404.html", head, {}, 404);
+  const cache = filename.startsWith("/_next/static/") ? "private, max-age=31536000, immutable" : "private, no-cache";
+  return sendAsset(filename, head, { "Cache-Control": cache });
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await handle(request, env);
+    } catch (error) {
+      if (error instanceof RequestError) return json({ error: error.message }, error.status);
+      console.error("Photography request failed", error);
+      return json({ error: "The site could not complete this request. Try again." }, 500);
+    }
+  },
+};

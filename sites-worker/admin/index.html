@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Photo Library | mangoz34</title>
+  <link rel="stylesheet" href="/photo-admin/admin.css">
+  <script type="module" src="/photo-admin/admin.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><a class="back" href="/photography/">← 返回攝影集</a><h1>Photo Library<span>.</span></h1></div>
+    <button id="upload-open" class="primary" type="button">＋ 上傳照片</button>
+  </header>
+  <p id="status" role="status" aria-live="polite"></p>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="相簿導覽">
+      <p class="section-label">LIBRARY</p>
+      <nav id="library" aria-label="照片總覽"></nav>
+      <div class="album-header"><p class="section-label">ALBUMS</p><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div>
+      <nav id="albums" aria-label="相簿列表"></nav>
+      <div class="cover-panel">
+        <p class="section-label">HOMEPAGE COVER</p>
+        <img id="current-cover" alt="目前的首頁封面" hidden>
+        <p id="cover-status" class="muted">尚未設定封面。</p>
+        <button id="cover-clear" type="button" class="subtle" hidden>移除封面</button>
+      </div>
+      <p class="sidebar-note">將照片拖曳到相簿，即可移動照片。</p>
+    </aside>
+    <section class="collection" aria-labelledby="collection-title">
+      <div class="collection-header">
+        <div><h2 id="collection-title">所有照片</h2><p id="collection-count" class="muted"></p></div>
+        <button id="album-rename" class="subtle" type="button" hidden>更改相簿名稱</button>
+      </div>
+      <div class="toolbar">
+        <button id="select-all" type="button">全選</button>
+        <button id="clear-selection" type="button" hidden>取消選取</button>
+        <label class="sr-only" for="visibility-filter">可見性篩選</label>
+        <select id="visibility-filter"><option value="all">全部狀態</option><option value="public">Public</option><option value="private">Private</option></select>
+        <label class="sr-only" for="sort">排序</label>
+        <select id="sort"><option value="new">最近上傳</option><option value="old">最早上傳</option><option value="taken">拍攝日期</option></select>
+      </div>
+      <section id="bulk" class="bulk" aria-label="批次管理" hidden>
+        <strong id="selection-count"></strong>
+        <div class="bulk-actions">
+          <button id="make-public" type="button">設為 Public</button>
+          <button id="make-private" type="button">設為 Private</button>
+          <label class="sr-only" for="move-target">移動到相簿</label>
+          <select id="move-target"></select>
+          <button id="move" type="button">移動</button>
+          <button id="bulk-location" type="button">修改地點</button>
+          <button id="delete" type="button" class="danger">刪除</button>
+        </div>
+      </section>
+      <div id="photos" class="photo-grid" aria-label="照片網格"></div>
+      <div id="empty" class="empty" hidden><div class="empty-icon" aria-hidden="true">▧</div><h3>這裡還沒有照片</h3><p>上傳照片，或從其他相簿移動照片到這裡。</p><button id="empty-upload" class="primary" type="button">上傳照片</button></div>
+    </section>
+    <aside class="inspector" aria-labelledby="editor-title">
+      <h2 id="editor-title">照片資訊</h2>
+      <p id="no-selection" class="muted">選取一張照片以查看與編輯詳細資訊。使用勾選框可以批次管理。</p>
+      <form id="editor" hidden>
+        <fieldset id="fields">
+          <img id="preview" alt="選取照片預覽">
+          <label>標題<input name="title" maxlength="120"></label>
+          <label>地點<input name="location" maxlength="120"></label>
+          <label>相簿<select name="albumKey"></select></label>
+          <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 公開攝影集</option></select></label>
+          <label>拍攝日期<input name="takenAt" type="date"></label>
+          <details open>
+            <summary>EXIF 拍攝資訊</summary>
+            <div class="exif">
+              <label>相機<input name="camera" maxlength="100"></label>
+              <label>鏡頭<input name="lens" maxlength="120"></label>
+              <label>焦距<input name="focalLength" maxlength="40"></label>
+              <label>光圈<input name="aperture" maxlength="40"></label>
+              <label>快門<input name="shutter" maxlength="40"></label>
+              <label>ISO<input name="iso" maxlength="40"></label>
+            </div>
+          </details>
+          <button class="primary" id="save" type="submit">儲存變更</button>
+          <button id="set-cover" type="button">設為首頁封面</button>
+          <small id="cover-hint">只有 Public 照片可以設定為首頁封面。</small>
+        </fieldset>
+      </form>
+    </aside>
+  </main>
+  <dialog id="upload-dialog" aria-labelledby="upload-title">
+    <form id="upload-form">
+      <div class="dialog-head"><h2 id="upload-title">上傳照片</h2><button type="button" class="subtle" id="upload-close" aria-label="關閉">✕</button></div>
+      <label id="drop-zone" class="drop-zone">
+        <strong>拖曳一張照片到這裡，或點選檔案</strong>
+        <small>HEIC、HEIF、JPEG、PNG、WebP；每張最多 25 MB。</small>
+        <input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+      </label>
+      <p id="file-count" class="muted"></p>
+      <img id="upload-preview" alt="選取照片預覽" hidden>
+      <label>標題<input name="title" maxlength="120" placeholder="照片標題（選填）"></label>
+      <label>相簿<select name="albumKey"></select></label>
+      <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 直接顯示在攝影集</option></select></label>
+      <label>地點<input name="location" maxlength="120"></label>
+      <label>拍攝日期<input name="takenAt" type="date"></label>
+      <details open>
+        <summary>EXIF 拍攝資訊</summary>
+        <div class="exif">
+          <label>相機<input name="camera" maxlength="100"></label>
+          <label>鏡頭<input name="lens" maxlength="120"></label>
+          <label>焦距<input name="focalLength" maxlength="40"></label>
+          <label>光圈<input name="aperture" maxlength="40"></label>
+          <label>快門<input name="shutter" maxlength="40"></label>
+          <label>ISO<input name="iso" maxlength="40"></label>
+        </div>
+        <small>選取照片後自動讀取，可在上傳前修改。展示圖不包含 GPS 資料。</small>
+      </details>
+      <p id="upload-progress" role="status" aria-live="polite"></p>
+      <button type="submit" id="upload-submit" class="primary" disabled>開始上傳</button>
+    </form>
+  </dialog>
+  <dialog id="album-dialog" aria-labelledby="album-dialog-title">
+    <form id="album-form">
+      <div class="dialog-head"><h2 id="album-dialog-title">新增相簿</h2><button id="album-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
+      <label>相簿名稱<input name="name" maxlength="80" required></label>
+      <p id="album-error" role="status"></p>
+      <button class="primary" type="submit">儲存</button>
+    </form>
+  </dialog>
+  <dialog id="location-dialog" aria-labelledby="location-dialog-title">
+    <form id="location-form">
+      <div class="dialog-head"><h2 id="location-dialog-title">批次修改地點</h2><button id="location-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
+      <label>地點<input name="location" maxlength="120"></label><small>留空會清除所選照片的地點。</small>
+      <button class="primary" type="submit">套用</button>
+    </form>
+  </dialog>
+</body>
+</html>

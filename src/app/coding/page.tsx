@@ -17,7 +17,7 @@ export default function Coding() {
     <>
       <Reveal immediate>
         <section className="hero page-hero">
-          <p className="eyebrow">01 / Creating</p>
+          <p className="eyebrow">02 / Creating</p>
           <h1>Coding.</h1>
           <p className="lead">Turning ideas into working systems.</p>
           <p className="muted prose">
@@ -141,7 +141,6 @@ export default function Coding() {
 
       <Reveal delay={160}>
         <section className="section personal-note">
-          <p className="muted">Step away from the keyboard for a moment.</p>
           <Link href="/photography">Explore photography ↗</Link>
         </section>
       </Reveal>
