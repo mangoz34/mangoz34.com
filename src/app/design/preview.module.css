@@ -24,3 +24,42 @@
   outline: var(--focus-width) solid var(--focus-color);
   outline-offset: var(--focus-offset);
 }
+
+.jump { margin-top: 20px; font-family: var(--font-mono), monospace; }
+.jump a { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.jump a:hover { color: var(--accent); }
+
+.typeSpecimens { margin: 0 0 24px; border-top: 1px solid var(--line); }
+.typeSpecimens > div { display: grid; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.typeSpecimens dd { margin: 0; }
+.displaySample { font-size: clamp(22px, 4vw, 36px); line-height: 1.15; letter-spacing: -.035em; }
+
+.disclosure { border-block-end: 1px solid var(--line); padding: 4px 0 12px; }
+.disclosure summary { cursor: pointer; width: fit-content; color: var(--accent); }
+.contrast { width: 100%; margin-top: 12px; text-align: left; font-size: 14px; }
+.contrast th, .contrast td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.contrast tbody th { font-weight: 400; }
+
+.tabList { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--line); }
+.tabList button { padding: 8px 0 6px; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; }
+.tabList button[aria-selected="true"] { color: var(--fg); border-color: var(--accent); }
+.tabList button:disabled { opacity: .65; cursor: not-allowed; }
+.tabPanel { margin: 8px 0; padding-block: 2px; }
+.tabPanel:focus-visible, .tabList button:focus-visible, .disclosure summary:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+@media (min-width: 651px) {
+  .typeSpecimens > div { grid-template-columns: 180px minmax(0, 1fr); align-items: baseline; }
+}
+.contrastCaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

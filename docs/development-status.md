@@ -54,3 +54,23 @@ hosting settings or release workflows changed.
   pointer drag, lightbox arrow handling, Escape and focus restoration.
 - Not run: Node 22 CI, physical touch/assistive-technology checks,
   authenticated uploads, storage writes, or live deployment.
+
+## Astryx lab-only iteration · 2026-12-17
+
+Continues `feat/mango-ui-astryx` at `72a1f15`; the gallery-recovery
+branch is not part of this lab. The workbench now has a theme-aware contrast
+readout, manual-activation content tabs, a native disclosure example and
+the original Photography fixtures. This iteration changes only
+`src/app/design/` and documentation; no production component or stylesheet
+source, dependency, data, or deployment configuration changed.
+
+- Node 22.24.0: baseline and candidate builds passed. Candidate TypeScript,
+  lint and six Worker/city checks passed. The production build excludes
+  the design route and lab content.
+- Chromium at 375, 768 and 1440px: verified Light/Dark/System contrast refresh,
+  disclosure, one tab stop, disabled-tab skipping, focus re-entry,
+  Enter/Space activation, wraparound and empty fixture. Compared four
+  public pages × three widths × two themes against the previous branch:
+  all 24 screenshot pairs were pixel-identical with map tiles masked
+  and photo/cover responses stubbed. Physical touch and screen-reader
+  checks remain pending before promotion.

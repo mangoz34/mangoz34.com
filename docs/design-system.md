@@ -55,3 +55,29 @@ components against empty, single and mixed synthetic fixtures. The route is
 not part of production static export. It needs no account, storage or real
 photographs. A local release check is
 `npm run build && node --test scripts/worker-smoke.test.mjs`.
+
+### Lab catalog · review only
+
+The preview is arranged around the [Astryx foundations/components/patterns
+model](https://github.com/meta/astryx), using existing Mango UI code rather than
+copying Astryx packages or styles.
+
+| Item | State | Use when |
+| --- | --- | --- |
+| Semantic palette and typography | Implemented on the review branch | Shared visual rules. Start here rather than inventing per-feature colors. |
+| Segmented control | Implemented on the review branch | A choice changes one mode, such as theme or gallery layout; it does not identify a content panel. |
+| Content Tabs | Lab candidate | One label opens one panel. Use the [manual-activation model](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/): a single Tab stop, arrows/Home/End to move focus, Enter/Space to select. Disabled options are skipped. Do not use this for album filters. |
+| Disclosure | Native lab example | Inline, optional explanatory content. Prefer details/summary until a real need justifies a floating control. |
+| Photo gallery/Lightbox pattern | Real component fixture | Check empty, single or mixed photos in the real viewer without any location or camera data from the live library. |
+
+The Foundations lab measures the current semantic palette against the
+[4.5:1 normal-text reference](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
+It checks only supported opaque color pairs, not full accessibility compliance.
+Use Light, Dark or System and check at least one narrow layout; test keyboard
+focus, reduced motion, and zoom before promoting a candidate. For tab sets
+with multiple rows at small widths, the keyboard follows reading order.
+
+Lab-only implementations live alongside the preview under
+`src/app/design/`. Do not import them into public routes or change the public
+site to make a sample look right. Move a candidate into the shared UI only
+after it has a real use case and independent verification.

@@ -33,7 +33,7 @@ export default function PreviewGallery() {
 
   return (
     <section className="section" aria-labelledby="mango-patterns">
-      <p className="eyebrow">02 / Components and patterns</p>
+      <p className="eyebrow">03 / Patterns</p>
       <div className="section-head gallery-heading">
         <h2 id="mango-patterns">Photography</h2>
         <ModeSwitch
