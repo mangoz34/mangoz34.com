@@ -4,15 +4,15 @@ Shared project instructions for Codex, Google Antigravity, and other coding agen
 
 ## Before working
 - Inspect the current branch, git status, recent commits, and relevant source files. Preserve owner and other agents' changes.
-- Read docs/v2-design-system-plan.md for the latest design-system roadmap, docs/v2-agent-handoff.md for design intent, and docs/v2-refactor-plan.md for historical context. The latest owner instructions take precedence over older plans.
+- Read docs/v2-design-system-plan.md for the latest design-system roadmap, docs/v2-agent-handoff.md for design intent, and docs/v2-refactor-plan.md for current priorities. The latest owner instructions take precedence over older plans.
 - Read docs/design-system.md and docs/development-status.md when they exist. If documentation conflicts with actual code, verify and report the discrepancy.
 
 ## Product and visual direction
 - Personal website first; Coding and Photography are equal pillars. Never turn Home into a résumé or dashboard.
 - Preserve Minimal Editorial: shared background, open layouts, typography, whitespace, fine rules, Geist/Geist Mono and restrained mango accent. Avoid decorative cards, heavy shadows, excessive pills and motion.
-- Keep alternating Coding/Photography homepage sections and Photo Map; preserve gallery Masonry/Contact Sheet, filters and Lightbox; About emphasizes personal journey.
+- Keep alternating Photography/Coding homepage sections and the dynamic cover; preserve the gallery grid, album filters and Lightbox; About emphasizes personal journey.
 - Light/dark/system, default system, persistent preference; maintain existing three-way control and accessible reduced-motion behavior.
-- No writing system, CMS, database or content expansion unless requested. Never invent owner photographs, project metrics or employer details.
+- Preserve existing D1 and R2 photo storage. No writing system, CMS, additional database or content expansion unless requested. Never invent owner photographs, project metrics or employer details.
 
 ## Engineering conventions
 - Follow Foundations / Components / Patterns architecture in the design-system plan. Reuse existing tokens and primitives; extract genuine duplication only.

@@ -1,15 +1,13 @@
-# Development status
+# Verification log · 2026-12-17
 
-Branch: refactor/v2.
+Sites v16 source `97703f49735e7be7c467a86fd59f767117ef610b` → GitHub `a5526c4` on refactor/v2. All 52 tracked application, asset, configuration and migration files compared byte-for-byte with the Sites checkout. Hosting identity stays with Sites. GitHub retains its own documentation, agent instructions and workflows.
 
-## Latest implementation
-- Extracted color and foundation tokens to src/styles/tokens.css and wired existing global stylesheet.
-- Added generic controlled SegmentedControl and reused it in both PhotoGallery branches.
-- Added development-only /design preview for live color tokens, typography, spacing, gallery mode controls and reveal replay.
-- No new dependencies, no main merge, no deployment.
+## Passed locally
 
-## Verification
-GitHub file writes succeeded. Baseline and post-change npm ci/build/typecheck/lint/browser checks were NOT executed: this session used the remote GitHub file interface, not a checked-out executable workspace. Local changes and screenshot parity could not be inspected. Do not mark validation complete.
+- Node 26.11.1, npm ci from offline cache, TypeScript no-emit check, Next lint and production build including the Worker. The initial build failed on out/CNAME. Removing the Pages-only public/CNAME restored the v16 file set and fixed packaging.
+- In-process Worker requests returned 200 for /, /photography/, /coding/, /about/, /work/ and /resume.pdf. An unknown path returned 404. With no identity, the admin UI returned 404, the photo admin API returned 403 and the session returned canManage=false.
+- The five routes matched live HTML text after removing scripts, tags and whitespace differences. The live résumé matched the PDF byte-for-byte. Public gallery and home-cover requests returned 200 with three photographs and a selected cover at check time.
 
-## Next
-Run baseline and current checks locally, verify CSS import resolution and preview route in dev/production, inspect light/dark/system and mobile screenshots, then extract remaining foundations and additional shared primitives where useful. Gallery/photo map content and geographic accuracy remain pending. See docs/v2-design-system-plan.md.
+## Still open
+
+No browser screenshot comparison, authenticated edits, storage writes or migration against production were performed. Local Node differs from CI's Node 22. The legacy Pages workflow still targets main. See [P0](v2-refactor-plan.md) before any release. This sync did not change the live deployment.
