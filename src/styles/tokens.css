@@ -1,0 +1,17 @@
+/* Mango UI foundations: semantic palette and shared interaction values. */
+:root { color-scheme: light; --bg:#fafaf9; --surface:#ffffff; --fg:#18181b; --muted:#62626b; --line:#e4e4e7; --accent:#a65308; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { color-scheme:dark; --bg:#111113; --surface:#1c1c1f; --fg:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#fbbf24; } }
+:root[data-theme="dark"] { color-scheme:dark; --bg:#111113; --surface:#1c1c1f; --fg:#f4f4f5; --muted:#a1a1aa; --line:#27272a; --accent:#fbbf24; }
+
+:root {
+  --shell-max: 1000px;
+  --shell-gutter: 24px;
+  --focus-width: 2px;
+  --focus-offset: 4px;
+  --focus-color: var(--accent);
+  --motion-fast: 180ms;
+}
+
+@media (max-width: 600px) {
+  :root { --shell-gutter: 16px; }
+}

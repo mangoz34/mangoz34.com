@@ -2,8 +2,10 @@
 
 import { useRef } from "react";
 import type { IconType } from "react-icons";
+import SegmentedControl from "../ui/SegmentedControl";
 
 type ModeOption = { icon: IconType; name: string };
+const values = ["first", "second"] as const;
 
 interface ModeSwitchProps {
   label: string;
@@ -13,55 +15,50 @@ interface ModeSwitchProps {
 }
 
 export default function ModeSwitch({ label, options, second, onChange }: ModeSwitchProps) {
-  const modeDragged = useRef(false);
-  const modeStart = useRef<number | null>(null);
+  const pointer = useRef<{ id: number; x: number } | null>(null);
+  const suppressClick = useRef(false);
 
   return (
-    <div
+    <SegmentedControl
       className="mode-switch"
-      role="group"
-      aria-label={label}
+      label={label}
       data-second={second}
+      value={second ? "second" : "first"}
+      options={options.map(({ icon: Icon, name }, index) => ({
+        value: values[index],
+        label: name,
+        content: <Icon aria-hidden="true" />,
+      }))}
+      onChange={(value) => onChange(value === "second")}
       onPointerDown={(event) => {
-        if (!event.isPrimary) return;
-        modeDragged.current = false;
-        modeStart.current = event.clientX;
-        (event.target as Element).setPointerCapture(event.pointerId);
+        if (!event.isPrimary || event.button !== 0) return;
+        suppressClick.current = false;
+        pointer.current = { id: event.pointerId, x: event.clientX };
+        const target = event.target instanceof Element && event.target.closest("button");
+        (target || event.currentTarget).setPointerCapture(event.pointerId);
       }}
       onClickCapture={(event) => {
-        // A touch drag can also dispatch a click on the starting button.
-        if (modeDragged.current && event.detail > 0) event.stopPropagation();
+        // A drag can dispatch a click on the starting button. Never suppress a keyboard click.
+        if (event.detail > 0 && suppressClick.current) {
+          suppressClick.current = false;
+          event.stopPropagation();
+        }
       }}
-      onPointerCancel={() => { modeStart.current = null; }}
+      onPointerCancel={(event) => {
+        if (pointer.current?.id === event.pointerId) pointer.current = null;
+      }}
+      onLostPointerCapture={(event) => {
+        if (pointer.current?.id === event.pointerId) pointer.current = null;
+      }}
       onPointerUp={(event) => {
-        if (!event.isPrimary || modeStart.current === null) return;
-        const distance = event.clientX - modeStart.current;
-        modeStart.current = null;
+        if (pointer.current?.id !== event.pointerId) return;
+        const distance = event.clientX - pointer.current.x;
+        pointer.current = null;
         if (Math.abs(distance) > 16) {
-          modeDragged.current = true;
+          suppressClick.current = true;
           onChange(distance > 0);
         }
       }}
-      onKeyDown={(event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-        event.preventDefault();
-        const next = event.key === "ArrowRight";
-        onChange(next);
-        event.currentTarget.querySelectorAll("button")[next ? 1 : 0].focus();
-      }}
-    >
-      {options.map(({ icon: Icon, name }, index) => (
-        <button
-          key={name}
-          type="button"
-          title={name}
-          aria-label={name}
-          aria-pressed={second === (index === 1)}
-          onClick={() => onChange(index === 1)}
-        >
-          <Icon aria-hidden="true" />
-        </button>
-      ))}
-    </div>
+    />
   );
 }

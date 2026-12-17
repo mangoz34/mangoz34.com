@@ -35,3 +35,89 @@ Supersedes the Kanto preview. Verified no Photo Map on Home, Photography placeme
 ## Published Sites v18 · 2026-12-17
 
 Sites source `f4f84cdca2ceb0dd299a5a7527b80aef1cd658c4`. Verified the map on https://mangoz34.com/photography/#photo-map with four public photos and three cities. Selecting Tokyo returned two photos. The public gallery response matched the pre-release snapshot byte-for-byte. The anonymous admin route returned 404 as designed. No changes to storage or identity settings. Owner upload testing remains pending.
+
+## Mango UI review branch · 2026-12-17
+
+Based on Sites v18 sync `50611f3`. Extracted the first shared foundations;
+reused one segmented control in theme and photo modes; added a development-only
+`/design/` lab and a Worker smoke suite. No dependencies, production data,
+hosting settings or release workflows changed.
+
+- Node 24.24.0: production Next/Worker build, TypeScript, lint, three
+  photo-place tests and three Worker smoke tests passed. The built Worker
+  returns 404 for the design lab and does not expose anonymous owner routes.
+- Chromium: compared Home, Photography, Coding and About against `50611f3`
+  at 375, 768 and 1440px in both schemes with reduced motion. All 24
+  full-page image pairs matched pixel-for-pixel (local fixtures, not live
+  data). Checked the development route, theme persistence and system
+  changes, empty/single/mixed gallery, album keyboard selection, layout
+  pointer drag, lightbox arrow handling, Escape and focus restoration.
+- Not run: Node 22 CI, physical touch/assistive-technology checks,
+  authenticated uploads, storage writes, or live deployment.
+
+## Astryx lab-only iteration · 2026-12-17
+
+Continues `feat/mango-ui-astryx` at `72a1f15`; the gallery-recovery
+branch is not part of this lab. The workbench now has a theme-aware contrast
+readout, manual-activation content tabs, a native disclosure example and
+the original Photography fixtures. This iteration changes only
+`src/app/design/` and documentation; no production component or stylesheet
+source, dependency, data, or deployment configuration changed.
+
+- Node 22.24.0: baseline and candidate builds passed. Candidate TypeScript,
+  lint and six Worker/city checks passed. The production build excludes
+  the design route and lab content.
+- Chromium at 375, 768 and 1440px: verified Light/Dark/System contrast refresh,
+  disclosure, one tab stop, disabled-tab skipping, focus re-entry,
+  Enter/Space activation, wraparound and empty fixture. Compared four
+  public pages × three widths × two themes against the previous branch:
+  all 24 screenshot pairs were pixel-identical with map tiles masked
+  and photo/cover responses stubbed. Physical touch and screen-reader
+  checks remain pending before promotion.
+
+## Photo release checkpoint review branch · 2026-12-17
+
+Independent of the earlier Mango UI pilot, based on `refactor/v2` at
+`50611f3`. Added `npm run verify:release` and an isolated preview checklist.
+With the old Worker, the two database failure cases reproduced orphaned
+image variants and an error response after a committed upload. The new Worker
+checks for the committed row before cleaning up; it retains the images when
+that check is unavailable.
+
+Node 22.24.0: Next/Worker build, standalone typecheck and lint passed.
+All 10 tests passed (seven Worker and three city lookup cases). The Worker
+suite applied the actual migrations to SQLite and checked the complete photo
+lifecycle, authorization boundaries, routes/assets and injected failure cases.
+No production storage, workflow, identity setting or deployment was changed.
+Next: rehearse the owner photo lifecycle and rollback on separately bound
+hosted preview storage, then decide how to retire the legacy Pages path.
+
+## Gallery recovery and rollback rehearsal · 2026-12-17
+
+Based on photo release checkpoint `aa21ffc`. Photography now distinguishes
+loading, confirmed empty and failed requests, and retries without losing
+available photos or changing the selected gallery layout. No schema change.
+
+- Node 22.24.0: candidate and `50611f3` prior source both built. Candidate
+  lint, TypeScript and all 11 tests passed. The rollback test switched
+  candidate → prior → candidate over the same isolated fixture storage and
+  verified public gallery, cover, image bytes and draft privacy.
+- Chromium at 375, 768 and 1440px: checked initial loading, confirmed empty,
+  offline and server failures, in-page retry, duplicate-retry prevention,
+  local fixture retention, layout preservation and keyboard focus behavior.
+- No hosted preview, hosted identity check, production data access, merge or
+  deployment. Next release gate: repeat on separately bound hosted preview
+  storage and confirm how the legacy Pages path will be retired.
+
+## Integrated review · 2026-12-17
+
+Combined the Astryx lab and gallery recovery branches. A delayed successful
+retry could change the open image because new uploads precede local photos.
+PhotoGallery now tracks selection by ID. A temporary React/jsdom check with
+mocked map, image and feed reproduced the jump before the fix and verified
+selection, arrow navigation and duplicate retry prevention afterwards.
+
+Node 24.24.0 passed the production build, TypeScript, lint and 14 tests,
+including rollback against 50611f3 and exclusion of the design route.
+Chromium was unavailable for this combined run. Repeat the browser checks
+and hosted storage rehearsal before publishing.

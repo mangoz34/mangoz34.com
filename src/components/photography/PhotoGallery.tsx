@@ -22,7 +22,7 @@ export default function PhotoGallery({
   albums = [],
 }: PhotoGalleryProps) {
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
   const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const lastOpenedPhotoId = useRef<string | null>(null);
 
@@ -44,13 +44,18 @@ export default function PhotoGallery({
     [visibleAlbums, selectedAlbumId],
   );
 
-  const handleOpen = useCallback((index: number, photoId: string) => {
+  // A gallery retry can prepend uploads while a local photograph is open.
+  const activeIndex = activePhotoId === null
+    ? -1
+    : visiblePhotos.findIndex(photo => photo.id === activePhotoId);
+
+  const handleOpen = useCallback((photoId: string) => {
     lastOpenedPhotoId.current = photoId;
-    setActiveIndex(index);
+    setActivePhotoId(photoId);
   }, []);
 
   const handleClose = useCallback(() => {
-    setActiveIndex(null);
+    setActivePhotoId(null);
     const triggerId = lastOpenedPhotoId.current;
     if (triggerId) {
       requestAnimationFrame(() => {
@@ -83,7 +88,7 @@ export default function PhotoGallery({
             aria-pressed={selectedAlbumId === null}
             onClick={() => {
               setSelectedAlbumId(null);
-              setActiveIndex(null);
+              setActivePhotoId(null);
             }}
           >
             All <span className="album-count">{photos.length}</span>
@@ -98,7 +103,7 @@ export default function PhotoGallery({
                 aria-pressed={selectedAlbumId === album.id}
                 onClick={() => {
                   setSelectedAlbumId(album.id);
-                  setActiveIndex(null);
+                  setActivePhotoId(null);
                 }}
               >
                 {album.title} <span className="album-count">{count}</span>
@@ -117,7 +122,7 @@ export default function PhotoGallery({
         data-layout={layout}
         data-count={visiblePhotos.length === 1 ? "single" : "multiple"}
       >
-        {visiblePhotos.map((photo, index) => {
+        {visiblePhotos.map((photo) => {
           return (
             <figure key={photo.id} className="photo-item">
               <button
@@ -132,7 +137,7 @@ export default function PhotoGallery({
                     ? `View photograph: ${photo.title}`
                     : `View photograph: ${photo.alt}`
                 }
-                onClick={() => handleOpen(index, photo.id)}
+                onClick={() => handleOpen(photo.id)}
               >
                 <span className="photo-frame">
                   <Image
@@ -165,9 +170,9 @@ export default function PhotoGallery({
 
       <PhotoLightbox
         photos={visiblePhotos}
-        activeIndex={activeIndex}
+        activeIndex={activeIndex < 0 ? null : activeIndex}
         onClose={handleClose}
-        onChangeIndex={setActiveIndex}
+        onChangeIndex={index => setActivePhotoId(visiblePhotos[index].id)}
       />
     </div>
   );

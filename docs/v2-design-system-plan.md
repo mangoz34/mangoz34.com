@@ -8,3 +8,23 @@ Follow the [site roadmap](v2-refactor-plan.md) for release priorities. Start wit
 4. Reuse components once the same behavior appears in multiple places. Keep owner controls separate from public UI. If a development preview returns, verify the production export excludes it.
 
 Each change should pass CI and include before/after evidence for affected pages. Treat map and gallery-mode experiments as separate product decisions.
+
+## Astryx-inspired pilot · review branch
+
+The pilot implements Foundations → Components → Patterns without bringing in
+a library. See [the control contract and preview](design-system.md#mango-ui--astryx-inspired-pilot).
+Before adding another abstraction, exercise it in at least two real UI
+contexts; keep album filtering as native buttons and owner controls separate.
+Do not merge or publish this branch without a release review. The authenticated
+photo lifecycle and isolated storage preview remain P0 in the site roadmap.
+
+### Lab-only iteration
+
+- [x] Organize the local workbench into Foundations, Components and Patterns.
+- [x] Make live theme contrast measurable in the preview, with explicit limits.
+- [x] Prototype and document accessible panel Tabs, separate from mode switches
+  and album filtering. Keep the candidate out of public routes.
+- [ ] If a real feature needs contextual help, compare a native disclosure
+  against a tooltip/popover in the lab before creating another primitive.
+- [ ] Verify promoted components in their real context, including physical
+  touch and assistive technology. No public adoption is implied by this branch.

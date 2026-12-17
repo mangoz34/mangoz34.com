@@ -28,3 +28,72 @@ The map sits below the Photography gallery at `/photography/#photo-map`. Fit all
 The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. Tiles are requested directly by the browser and expose the viewed area to the provider. No photos or location strings are sent to an external geocoder.
 
 Use [Leaflet](https://leafletjs.com/) with [OpenStreetMap attribution and tile policy](https://operations.osmfoundation.org/policies/tiles/). The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.
+
+## Mango UI · Astryx-inspired pilot
+
+[Astryx](https://github.com/meta/astryx) is a reference for organization and
+component contracts, not a runtime dependency. The site keeps its Minimal
+Editorial styling. No Astryx code was copied.
+
+- **Foundations:** `src/styles/tokens.css` owns the semantic palette, shell
+  sizing, shared focus ring and fast motion duration. Keep existing variable
+  names stable. Both system and explicit theme selectors resolve to the same
+  palette. Page and feature styling remains in `globals.css`.
+- **Components:** `SegmentedControl` in `src/components/ui/` renders labeled
+  native buttons with a single pressed value. Tab visits native buttons;
+  Enter/Space activates; Left/Right selects the adjacent option; Home/End
+  selects an endpoint. Select a component variant with the existing CSS
+  class in the caller. Use this for switching modes, not for tabs with panels
+  or for arbitrary multi-select filters.
+- **Patterns:** the site theme, gallery layout and lightbox display share the
+  control. Each retains its own selection and appearance. The photo adapter
+  owns drag behavior; dragging on the stage still changes the photo. Escape
+  returns focus to the original thumbnail.
+
+Run `npm run dev` and open `/design/` to try the actual theme and gallery
+components against empty, single and mixed synthetic fixtures. The route is
+not part of production static export. It needs no account, storage or real
+photographs. A local release check is
+`npm run build && node --test scripts/worker-smoke.test.mjs`.
+
+### Lab catalog · review only
+
+The preview is arranged around the [Astryx foundations/components/patterns
+model](https://github.com/meta/astryx), using existing Mango UI code rather than
+copying Astryx packages or styles.
+
+| Item | State | Use when |
+| --- | --- | --- |
+| Semantic palette and typography | Implemented on the review branch | Shared visual rules. Start here rather than inventing per-feature colors. |
+| Segmented control | Implemented on the review branch | A choice changes one mode, such as theme or gallery layout; it does not identify a content panel. |
+| Content Tabs | Lab candidate | One label opens one panel. Use the [manual-activation model](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/examples/tabs-manual/): a single Tab stop, arrows/Home/End to move focus, Enter/Space to select. Disabled options are skipped. Do not use this for album filters. |
+| Disclosure | Native lab example | Inline, optional explanatory content. Prefer details/summary until a real need justifies a floating control. |
+| Photo gallery/Lightbox pattern | Real component fixture | Check empty, single or mixed photos in the real viewer without any location or camera data from the live library. |
+
+The Foundations lab measures the current semantic palette against the
+[4.5:1 normal-text reference](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
+It checks only supported opaque color pairs, not full accessibility compliance.
+Use Light, Dark or System and check at least one narrow layout; test keyboard
+focus, reduced motion, and zoom before promoting a candidate. For tab sets
+with multiple rows at small widths, the keyboard follows reading order.
+
+Lab-only implementations live alongside the preview under
+`src/app/design/`. Do not import them into public routes or change the public
+site to make a sample look right. Move a candidate into the shared UI only
+after it has a real use case and independent verification.
+
+
+## Gallery feedback
+
+Loading, an empty published library and an unavailable gallery feed are
+different states. While loading, announce progress only if no photographs are
+ready or a location is resolving. The empty-library message appears only
+after a successful response. On failure, keep available local photos and give
+visitors a native, keyboard-operable retry. Retry the feed without remounting
+the gallery or resetting its layout. If the Retry button still has keyboard
+focus when it disappears, move focus to the Gallery heading, not the top of
+the page. Keep feedback in the editorial text flow rather than a modal.
+
+Keep the open lightbox on the same photo ID when a retry prepends uploads.
+To check this, open a local fixture while Retry is pending, resolve the feed
+with one upload, then verify the local image stays open and Left opens the upload.
