@@ -147,3 +147,15 @@ rollback against v19. Checked placement calculations for the four published
 frames and mixed ratios at one, two and three columns. The managed preview
 passed an unsupported --host argument to Next.js. Visual checks for resizing,
 album selection and lightbox focus remain pending.
+
+## Lightbox viewport fit · 2026-12-17
+
+The viewer measures the available stage and wrapped caption instead of assuming
+a fixed 230px allowance. The image scales proportionally. A very long caption
+can scroll independently. Compact spacing preserves room on short screens.
+
+Production build, TypeScript, lint and 18 tests passed with the v20 rollback
+artifact. Chrome preview used synthetic images with public gallery dimensions
+and metadata at 1363×936, 375×667 and 844×390. Portrait and landscape prints
+and the photo-only view fit without vertical overflow. Physical Safari testing
+remains open.

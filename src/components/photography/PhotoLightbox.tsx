@@ -2,7 +2,7 @@
 
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
@@ -20,6 +20,7 @@ export default function PhotoLightbox({
   onChangeIndex,
 }: PhotoLightboxProps) {
   const [photoOnly, setPhotoOnly] = useState(false);
+  const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -28,7 +29,7 @@ export default function PhotoLightbox({
   const currentPhoto = isOpen ? photos[activeIndex] : null;
   const hasMultiple = photos.length > 1;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
@@ -52,6 +53,36 @@ export default function PhotoLightbox({
       dialog.close();
     }
   }, [isOpen]);
+
+  useLayoutEffect(() => {
+    const figure = figureRef.current;
+    const slot = figure?.parentElement;
+    if (!figure || !slot || !currentPhoto) return;
+    const ratio = currentPhoto.width / currentPhoto.height;
+    const caption = figure.querySelector("figcaption");
+
+    function fit() {
+      if (!figure || !slot) return;
+      const inset = 2 * parseFloat(getComputedStyle(figure).paddingTop);
+      const available = slot.clientHeight - inset;
+      const minWidth = caption ? 220 : 0;
+      let width = Math.min(slot.clientWidth - inset, Math.max(minWidth, available * ratio));
+      // A narrower print can wrap its caption. Only shrink within a pass.
+      for (let pass = 0; pass < 5; pass++) {
+        figure.style.width = Math.floor(width + inset) + "px";
+        const room = available - (caption?.offsetHeight ?? 0);
+        const next = Math.max(minWidth, room * ratio);
+        if (next >= width - 0.5) break;
+        width = next;
+      }
+    }
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(slot);
+    if (caption) observer.observe(caption);
+    return () => observer.disconnect();
+  }, [currentPhoto, photoOnly]);
 
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
@@ -171,49 +202,48 @@ export default function PhotoLightbox({
               </button>
             )}
 
-            <figure key={currentPhoto.id}
-              className="lightbox-figure"
-              style={{ width: `calc(var(--photo-height) * ${currentPhoto.width / currentPhoto.height} + 2 * var(--mat))` }}
-            >
-              <Image
-                src={currentPhoto.src}
-                alt={currentPhoto.alt}
-                width={currentPhoto.width}
-                height={currentPhoto.height}
-                sizes="(max-width: 1200px) 92vw, 1120px"
-                priority
-                className="lightbox-image"
-              />
-              {!photoOnly && (place || currentPhoto.takenAt || currentPhoto.caption || camera || exif?.lens || settings) && (
-                <figcaption className="lightbox-caption">
-                  <div className="lightbox-details">
-                    {(place || currentPhoto.takenAt) && (
-                      <div>
-                        {currentPhoto.takenAt && <strong>{currentPhoto.takenAt}</strong>}
-                        {place && <p>{place}</p>}
-                      </div>
-                    )}
-                    {(camera || exif?.lens) && (
-                      <div className="lightbox-gear">
-                        {brand && (
-                          <span className="lightbox-brand">
-                            {brand.toUpperCase() === "SONY" ? (
-                              <Image src="/images/sony.webp" width={980} height={980} alt="Sony" className="lightbox-sony" />
-                            ) : brand}
-                          </span>
-                        )}
+            <div className="lightbox-slot">
+              <figure key={currentPhoto.id} ref={figureRef} className="lightbox-figure">
+                <Image
+                  src={currentPhoto.src}
+                  alt={currentPhoto.alt}
+                  width={currentPhoto.width}
+                  height={currentPhoto.height}
+                  sizes="(max-width: 1200px) 92vw, 1120px"
+                  priority
+                  className="lightbox-image"
+                />
+                {!photoOnly && (place || currentPhoto.takenAt || currentPhoto.caption || camera || exif?.lens || settings) && (
+                  <figcaption className="lightbox-caption">
+                    <div className="lightbox-details">
+                      {(place || currentPhoto.takenAt) && (
                         <div>
-                          {model && <strong>{model}</strong>}
-                          {exif?.lens && <p>{exif.lens}</p>}
+                          {currentPhoto.takenAt && <strong>{currentPhoto.takenAt}</strong>}
+                          {place && <p>{place}</p>}
                         </div>
-                      </div>
-                    )}
-                  </div>
-                  {settings && <p className="lightbox-settings">{settings}</p>}
-                  {currentPhoto.caption && <p className="lightbox-note">{currentPhoto.caption}</p>}
-                </figcaption>
-              )}
-            </figure>
+                      )}
+                      {(camera || exif?.lens) && (
+                        <div className="lightbox-gear">
+                          {brand && (
+                            <span className="lightbox-brand">
+                              {brand.toUpperCase() === "SONY" ? (
+                                <Image src="/images/sony.webp" width={980} height={980} alt="Sony" className="lightbox-sony" />
+                              ) : brand}
+                            </span>
+                          )}
+                          <div>
+                            {model && <strong>{model}</strong>}
+                            {exif?.lens && <p>{exif.lens}</p>}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    {settings && <p className="lightbox-settings">{settings}</p>}
+                    {currentPhoto.caption && <p className="lightbox-note">{currentPhoto.caption}</p>}
+                  </figcaption>
+                )}
+              </figure>
+            </div>
 
             {hasMultiple && (
               <button
