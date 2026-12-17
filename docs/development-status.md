@@ -23,3 +23,15 @@ Build, typecheck and lint passed. At 1280px the grid had five columns with 190px
 ## Published Sites v17 · 2026-12-17
 
 Source 01bb692c573d4efcaefb1adf9969068899f9bdd5. Production build, TypeScript and lint passed. Verified both icon-only switches on https://mangoz34.com/photography/ with the three public photos. Checked Masonry, Contact Sheet, the Sony wordmark, Details and Photo mode. Storage and the admin workflow were unchanged.
+
+## Photo Map local preview
+
+Verified build, TypeScript, lint and a 375px map layout. Home markers link to filtered Gallery URLs. Checked Tokyo (2), Kamakura (1), Kumagaya (1), clearing the filter, browser Back and Contact Sheet persistence between city selections. The preview covers these three cities only. No production changes.
+
+## World map local preview
+
+Supersedes the Kanto preview. Verified no Photo Map on Home, Photography placement, OpenStreetMap tiles, dragging, world view, cluster expansion, city selection, fit-to-photos and 375px layout. The four public photos mapped to Tokyo, Kamakura and Kumagaya automatically. Build, lint, typecheck, admin syntax and three city index tests passed. Authenticated upload/edit and physical touch gestures remain untested. No production deployment.
+
+## Published Sites v18 · 2026-12-17
+
+Sites source `f4f84cdca2ceb0dd299a5a7527b80aef1cd658c4`. Verified the map on https://mangoz34.com/photography/#photo-map with four public photos and three cities. Selecting Tokyo returned two photos. The public gallery response matched the pre-release snapshot byte-for-byte. The anonymous admin route returned 404 as designed. No changes to storage or identity settings. Owner upload testing remains pending.

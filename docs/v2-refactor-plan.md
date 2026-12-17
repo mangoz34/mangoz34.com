@@ -1,15 +1,16 @@
 # mangoz34.com roadmap
 
-Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v17 · Previous GitHub baseline `a5526c4`
+Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v18 · Previous GitHub baseline `9eec229`
 
 Jerry's homepage gives photography and coding equal weight. Keep the short introduction, photography cover, code sample and About link. Let visitors browse photographs without signing in and find projects before employment history. The next milestone is a reliable photo publishing workflow and a site ready to lose its “currently being refactored” notice.
 
 ## What shipped
 
-| Area | v17 behavior | Where to edit |
+| Area | v18 behavior | Where to edit |
 | --- | --- | --- |
 | Home | Photography first, selected cover with camera fallback, Coding second | `src/app/page.tsx`, `HomePhotographyCover.tsx` |
 | Photography | Uploaded and local photos, album filters, Masonry and Contact Sheet, lightbox with optional metadata | `src/components/photography/`, `src/data/photos.ts` |
+| Photo Map | Zoomable world map below Photography, grouped city markers and gallery links. Upload, edit and bulk location hints use the same local index | `PhotoMap.tsx`, `public/photo-places.js`, `scripts/build-cities.py` |
 | Coding and About | Projects, experience, interests, tools, education, contact and résumé. Legacy /work points to /coding | `src/app/`, `src/data/portfolio.ts`, `src/data/site.ts` |
 | Photo management | Owner UI for uploads, metadata, visibility, albums, bulk changes and cover selection | `sites-worker/admin/`, `sites-worker/index.mjs` |
 | Hosting | Next.js static export bundled into a Sites Worker. D1 stores records and settings. R2 stores image variants | `sites-worker/build.mjs`, `drizzle/` |
@@ -38,7 +39,7 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
 
 ## P2 · Expand only where useful
 
-Measure gallery loading as the library grows before introducing pagination. Revisit a map only with approved city-level locations. Keep writing, a CMS, framework migration and new design dependencies outside the current milestone.
+Measure gallery loading as the library grows before introducing pagination. Verify the published map with a new owner upload and check the city hint before saving. Keep writing, a CMS, framework migration and new design dependencies outside the current milestone.
 
 ## Release decision
 

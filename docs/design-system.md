@@ -20,3 +20,11 @@ The lightbox uses a white print border and a caption below the image. Group date
 The top switch offers Details (default) and Photo. Photo removes the white mat and the full caption, including EXIF. Keep the selected mode across image changes within the gallery. Swiping the switch changes the mode, while swiping the stage changes the photo. Use the supplied transparent Sony wordmark only for Sony cameras.
 
 The icon-only Gallery and lightbox switches retain accessible labels and title hints, share ModeSwitch and keep independent selections. Contact Sheet crops only thumbnails to squares, five across above 650px and three across at smaller widths. Keep album selection and original photo orientation in the viewer across layout changes.
+
+## Photo Map · Sites v18
+
+The map sits below the Photography gallery at `/photography/#photo-map`. Fit all public cities initially. World view zooms out. A cluster expands to cities, and a city selects matching photos in the gallery. Changing cities resets the album and preserves the layout. The URL uses a GeoNames ID. The text list works without map tiles.
+
+The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. Tiles are requested directly by the browser and expose the viewed area to the provider. No photos or location strings are sent to an external geocoder.
+
+Use [Leaflet](https://leafletjs.com/) with [OpenStreetMap attribution and tile policy](https://operations.osmfoundation.org/policies/tiles/). The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.

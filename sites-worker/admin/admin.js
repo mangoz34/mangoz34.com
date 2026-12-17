@@ -1,6 +1,36 @@
 import { parse } from "/photo-admin/exifr.js";
 
+import { loadPlaces } from "/photo-places.js";
+
 const $ = selector => document.querySelector(selector);
+async function showCity(field) {
+  const hint = field.nextElementSibling;
+  const value = field.value.trim();
+  if (!value) {
+    hint.textContent = "請填寫城市及國家，例如 Tokyo, JP 或 Seattle, WA, US。地圖只標示城市中心。";
+    return;
+  }
+  try {
+    const lookup = await loadPlaces();
+    if (field.value.trim() !== value) return;
+    const city = lookup(value);
+    hint.textContent = city
+      ? "公開後顯示於地圖 · " + [...new Set([city.name, city.region, city.country].filter(Boolean))].join(", ")
+      : "無法確定城市，請補上國家或州名，或改用英文城市名。仍可儲存，但不會標記。";
+  } catch {
+    hint.textContent = "暫時無法讀取城市資料。";
+  }
+}
+for (const field of document.querySelectorAll('input[name="location"]')) {
+  const hint = document.createElement("small");
+  hint.setAttribute("role", "status");
+  field.after(hint);
+  field.placeholder = "城市, 國家";
+  field.addEventListener("input", () => showCity(field));
+  field.form.addEventListener("reset", () => queueMicrotask(() => showCity(field)));
+  showCity(field);
+}
+
 const form = $("#editor");
 const input = form.elements;
 const uploadForm = $("#upload-form");
@@ -161,6 +191,7 @@ function renderInspector() {
   $("#no-selection").hidden = Boolean(photo);
   if (!photo) return;
   for (const key of detailNames) input[key].value = photo.details[key] ?? "";
+  showCity(input.location);
   optionsFor(input.albumKey, photo.albumKey);
   input.published.value = String(photo.published);
   $("#preview").src = photo.src;
