@@ -263,7 +263,7 @@ async function createPhoto(request, env) {
   if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
   const width = Number(form.get("width"));
   const height = Number(form.get("height"));
-  if (![width, height].every((value) => Number.isInteger(value) && value > 0 && value <= 2000)) {
+  if (![width, height].every((value) => Number.isInteger(value) && value > 0 && value <= 2560)) {
     throw new RequestError("Invalid image dimensions.");
   }
   const [display, thumb] = await Promise.all([

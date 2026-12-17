@@ -335,7 +335,8 @@ async function selectUploadFile(file) {
   updateUploadButton();
   if (!file) return;
   try {
-    checkFile(file);
+    await checkFile(file);
+    if (version !== selectionVersion) return;
     const [prepared, tags] = await Promise.all([
       prepareImage(file),
       parse(file, {gps:false, pick:["DateTimeOriginal","CreateDate","Make","Model","LensModel","FocalLength","FNumber","ExposureTime","ISO"]}).catch(()=>undefined)
@@ -347,7 +348,7 @@ async function selectUploadFile(file) {
       const value = String(values[key] ?? "").trim();
       field.value = field.maxLength > 0 ? value.slice(0,field.maxLength) : value;
     }
-    pendingPhoto = {file,...prepared};
+    pendingPhoto = prepared;
     uploadPreviewUrl = URL.createObjectURL(prepared.display.blob);
     $("#upload-preview").src = uploadPreviewUrl; $("#upload-preview").hidden = false;
     progress.textContent = Object.values(values).some(Boolean) ? "已讀取 EXIF，可在上傳前修改。" : "沒有可讀取的 EXIF，可手動填寫。";
@@ -406,11 +407,23 @@ function isHeif(file) {
   return /^image\/hei[cf](?:-sequence)?$/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }
 
-function checkFile(file) {
-  if (!file || !file.size || file.size > 25 * 1024 * 1024 ||
-      (!photoTypes.includes(file.type) && !isHeif(file))) {
-    throw new Error("請選擇 25 MB 以內的 HEIC、HEIF、JPEG、PNG 或 WebP 照片。");
+const MiB = 1024 * 1024;
+
+async function checkFile(file) {
+  if (!file?.size) throw new Error("檔案是空的，請重新選擇照片。");
+  if (file.size > 100 * MiB) {
+    const size = Math.ceil(file.size / MiB * 100) / 100;
+    throw new Error(`原始照片為 ${size} MB，超過 100 MB 上限。請先縮小檔案再上傳。`);
   }
+  if (photoTypes.includes(file.type) || isHeif(file)) return;
+  // Some file pickers omit the MIME type. Check the signature before decoding.
+  if (!file.type || file.type === "application/octet-stream") {
+    const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const header = String.fromCharCode(...bytes);
+    if (header.startsWith("RIFF") && header.slice(8) === "WEBP") return;
+    if (header.startsWith("\x89PNG\r\n\x1a\n") || header.startsWith("\xff\xd8\xff")) return;
+  }
+  throw new Error("不支援此格式，請選擇 HEIC、HEIF、JPEG、PNG 或 WebP 照片。");
 }
 
 async function decodePhoto(file) {
@@ -439,36 +452,44 @@ function encodeType() {
   return outputType;
 }
 
-function renderImage(bitmap, limit, quality) {
-  const size = Math.min(1, limit / Math.max(bitmap.width, bitmap.height));
+async function renderImage(bitmap, limit, qualities, maxBytes, label) {
   const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * size));
-  canvas.height = Math.max(1, Math.round(bitmap.height * size));
   const type = encodeType();
   const context = canvas.getContext("2d", { alpha: type !== "image/jpeg" });
-  if (type === "image/jpeg") {
-    context.fillStyle = "white";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      const { width, height } = canvas;
-      canvas.width = canvas.height = 1;
-      if (!blob || blob.type !== type) {
-        reject(new Error("瀏覽器無法產生展示圖片，請更新瀏覽器後再試。"));
-        return;
+  if (!context) throw new Error("瀏覽器無法配置圖片記憶體，請縮小照片再試。");
+  const longest = Math.max(bitmap.width, bitmap.height);
+  try {
+    // Encode from the original pixels each time. Reduce dimensions only as a last resort.
+    for (const scale of [1, 0.8, 0.6]) {
+      const size = Math.min(1, limit / longest) * scale;
+      const width = canvas.width = Math.max(1, Math.round(bitmap.width * size));
+      const height = canvas.height = Math.max(1, Math.round(bitmap.height * size));
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      if (type === "image/jpeg") {
+        context.fillStyle = "white";
+        context.fillRect(0, 0, width, height);
       }
-      resolve({ blob, width, height });
-    }, type, quality);
-  });
+      context.drawImage(bitmap, 0, 0, width, height);
+      for (const quality of qualities) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, type, quality));
+        if (!blob?.size || blob.type !== type) {
+          throw new Error(`瀏覽器無法產生${label}，請縮小照片或更換瀏覽器再試。`);
+        }
+        if (blob.size <= maxBytes) return { blob, width, height };
+      }
+    }
+    throw new Error(`${label}壓縮後仍超過 ${maxBytes / 1024} KB，請縮小照片再試。`);
+  } finally {
+    canvas.width = canvas.height = 1;
+  }
 }
 
 async function prepareImage(file) {
   const bitmap = await decodePhoto(file);
   try {
-    const display = await renderImage(bitmap, 2000, 0.88);
-    const thumb = await renderImage(bitmap, 640, 0.8);
+    const display = await renderImage(bitmap, 2560, [0.92, 0.88, 0.82, 0.75], 4 * MiB, "展示圖");
+    const thumb = await renderImage(bitmap, 800, [0.82, 0.78, 0.72], 512 * 1024, "縮圖");
     return { display, thumb };
   } finally {
     bitmap.close();

@@ -97,3 +97,13 @@ the page. Keep feedback in the editorial text flow rather than a modal.
 Keep the open lightbox on the same photo ID when a retry prepends uploads.
 To check this, open a local fixture while Retry is pending, resolve the feed
 with one upload, then verify the local image stays open and Left opens the upload.
+
+## Owner photo upload
+
+The file picker accepts up to 100 MB (100 × 1024² bytes). Size errors show the
+selected size and limit. Browser resizing requests high-quality smoothing.
+Display images start at a maximum long edge of 2560 px and quality 0.92.
+Thumbnails start at 800 px and 0.82. Both use WebP with JPEG fallback.
+When a variant exceeds its byte budget, retry at lower quality, then reduce
+dimensions. Always resample from the decoded original. Existing uploads keep
+their current sizes.

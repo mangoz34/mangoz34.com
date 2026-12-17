@@ -61,3 +61,13 @@ unreferenced variants. If the lookup is unavailable, it leaves both variants
 in place rather than risking a broken photograph. If an upload reports an
 error during a database outage, check the owner gallery before retrying.
 This is request-level recovery, not a scheduled orphan sweeper.
+
+## Browser upload checks
+
+- Try a 36 MB photo without EXIF. Confirm preview and private upload. Only the
+  display and thumbnail should leave the browser. Test both WebP and JPEG.
+- Try a file over 100 MB. Expect a size error before decoding or sending data.
+- Check portrait and landscape images. Smaller originals should never be enlarged.
+  Check a high-detail photo against the 4 MiB display and 512 KiB thumbnail caps.
+- Check a large source on iOS Safari before release. The compressed file size
+  does not predict the memory needed to decode it.

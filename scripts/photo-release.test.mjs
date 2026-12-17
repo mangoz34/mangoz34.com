@@ -108,6 +108,19 @@ test("an empty gallery is public while the owner's interface remains private", a
   assert.equal((await send("/photo-admin/", { owner: true })).status, 200);
 });
 
+test("display dimensions allow 2560px on either axis and reject larger uploads before storage", async t => {
+  const { send, objects } = fixture(t);
+  for (const [width, height, status] of [[2561, 1707, 400], [1707, 2561, 400], [2560, 1707, 201], [1707, 2560, 201]]) {
+    const body = uploadForm();
+    body.set("width", String(width));
+    body.set("height", String(height));
+    const response = await send("/api/photo-admin/photos", { owner: true, method: "POST", body });
+    assert.equal(response.status, status);
+    if (status === 400) assert.equal(objects.size, 0);
+  }
+  assert.equal(objects.size, 4);
+});
+
 test("a draft stays private, then survives publish, cover selection, album rename and unpublish", async (t) => {
   const { send, objects } = fixture(t);
   const owner = (path, method = "GET", body) => send(`/api/photo-admin/${path}`, { owner: true, method, body });

@@ -121,3 +121,16 @@ Node 24.24.0 passed the production build, TypeScript, lint and 14 tests,
 including rollback against 50611f3 and exclusion of the design route.
 Chromium was unavailable for this combined run. Repeat the browser checks
 and hosted storage rehearsal before publishing.
+
+## Photo upload quality · 2026-12-17
+
+Raised the source limit to 100 MB and aligned Worker dimension validation with
+2560 px displays. Kept the existing payload budgets. Added dimension boundary
+tests and signature checks for JPEG, PNG and WebP with missing or generic MIME.
+
+Node 24 passed build, typecheck, lint and 15 tests including rollback against
+1326507. Local Chromium with isolated storage accepted a generated 36 MiB PNG
+in both WebP and forced JPEG output modes, accepted a no-EXIF WebP with missing
+MIME, and rejected a 101 MiB file before encoding. Simulated oversized encoder
+results triggered lower quality and then smaller dimensions. Physical Safari
+and hosted upload checks remain pending. No production data was changed.
