@@ -27,7 +27,7 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
   gate in CI without deploying from a review branch.
 - [ ] Create an isolated preview with an empty D1 database and R2 bucket. Apply migrations in order. Verify owner identity through the hosting layer. Check anonymous visitors cannot read drafts or change photos.
 - [ ] Exercise the full photo lifecycle in the hosted preview with a disposable image. Upload a draft, assign an album, publish, set the cover, rename the album and unpublish. Verify the public gallery, direct media URL and cover after each change. Repeat with no published images.
-- [ ] Record the Git commit, Sites version and migration state for each release. Rehearse restoring the prior Worker against the current schema in preview. Back up data separately before schema changes.
+- [ ] Record the Git commit, Sites version and migration state for each release. The checkpoint can replay a locally built prior Worker on the candidate’s fixture storage; repeat the rollback rehearsal in a hosted preview. Back up data separately before schema changes.
 
 **Exit when** a clean checkout builds, preview passes the lifecycle and access checks, and a previous version can be restored without losing photos.
 
@@ -36,7 +36,7 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
 - [ ] Check the published Masonry and Contact Sheet layouts with a larger mixed-orientation album.
 - [x] Restore Contact Sheet as the alternate layout on the live site. Show titles, locations and dates in Contact Sheet. Share album filters, photo order and the lightbox across both modes.
 
-- [ ] Distinguish loading, an empty library and a failed gallery request. Avoid flashing “Photographs coming soon” during a successful load. Keep local images usable during an API failure and provide a retry.
+- [x] Distinguish loading, an empty library and a failed gallery request. The review branch keeps local photos usable and retries without reloading the page.
 - [ ] Check 375px, 768px and desktop layouts in light, dark and system modes. Verify the cover crop, long album names, single-photo layout, keyboard and swipe navigation, focus restoration and reduced motion. See the [UI plan](v2-design-system-plan.md).
 - [ ] Review project links, dates, résumé, contact links, alt text and public location precision with Jerry. Verify the legacy route, sitemap, robots and custom 404. Remove the refactor notice only after review.
 

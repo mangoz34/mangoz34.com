@@ -52,3 +52,20 @@ lifecycle, authorization boundaries, routes/assets and injected failure cases.
 No production storage, workflow, identity setting or deployment was changed.
 Next: rehearse the owner photo lifecycle and rollback on separately bound
 hosted preview storage, then decide how to retire the legacy Pages path.
+
+## Gallery recovery and rollback rehearsal · 2026-12-17
+
+Based on photo release checkpoint `aa21ffc`. Photography now distinguishes
+loading, confirmed empty and failed requests, and retries without losing
+available photos or changing the selected gallery layout. No schema change.
+
+- Node 22.24.0: candidate and `50611f3` prior source both built. Candidate
+  lint, TypeScript and all 11 tests passed. The rollback test switched
+  candidate → prior → candidate over the same isolated fixture storage and
+  verified public gallery, cover, image bytes and draft privacy.
+- Chromium at 375, 768 and 1440px: checked initial loading, confirmed empty,
+  offline and server failures, in-page retry, duplicate-retry prevention,
+  local fixture retention, layout preservation and keyboard focus behavior.
+- No hosted preview, hosted identity check, production data access, merge or
+  deployment. Next release gate: repeat on separately bound hosted preview
+  storage and confirm how the legacy Pages path will be retired.

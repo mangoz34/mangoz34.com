@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
@@ -52,13 +54,13 @@ function fixture(t) {
     },
   };
 
-  const send = (path, { owner = false, method = "GET", body } = {}) => {
+  const send = (path, { owner = false, method = "GET", body, artifact = worker } = {}) => {
     const headers = new Headers(owner ? identity : undefined);
     if (body && !(body instanceof FormData)) {
       headers.set("Content-Type", "application/json");
       body = JSON.stringify(body);
     }
-    return worker.fetch(new Request(origin + path, { method, headers, body }), env);
+    return artifact.fetch(new Request(origin + path, { method, headers, body }), env);
   };
   return { send, objects, controls };
 }
@@ -190,4 +192,36 @@ test("an unavailable database lookup does not delete potentially committed media
   assert.equal(photos.length, 1);
   assert.equal(objects.size, 2);
   assert.equal((await send(photos[0].src, { owner: true })).status, 200);
+});
+
+
+const rollbackArtifact = process.env.PHOTO_ROLLBACK_WORKER;
+test("the previous bundled Worker can read candidate data on the same isolated storage", {
+  skip: rollbackArtifact ? false : "Set PHOTO_ROLLBACK_WORKER to a locally built previous Worker.",
+}, async (t) => {
+  const previous = (await import(pathToFileURL(resolve(rollbackArtifact)).href)).default;
+  assert.equal(typeof previous?.fetch, "function");
+  assert.notEqual(previous, worker, "use a separate previous Worker artifact");
+  const { send, objects } = fixture(t);
+  const post = (path, body, method = "POST") => send(path, { owner: true, method, body });
+  const album = await json(await post("/api/photo-admin/albums", { name: "Rollback fixture" }), 201);
+  const published = await json(await post("/api/photo-admin/photos", uploadForm({
+    published: true, title: "Public fixture", albumKey: album.id,
+  })), 201);
+  const draft = await json(await post("/api/photo-admin/photos", uploadForm({ albumKey: album.id })), 201);
+  await json(await post("/api/photo-admin/cover", { photoId: published.id }, "PUT"), 200);
+  for (const artifact of [worker, previous, worker]) {
+    const opts = { artifact };
+    const { photos } = await json(await send("/api/gallery", opts), 200);
+    assert.deepEqual(photos.map(photo => photo.id), [published.id]);
+    assert.equal(photos[0].albumId, "Rollback fixture");
+    assert.equal((await json(await send("/api/home-cover", opts), 200)).photo.id, published.id);
+    const media = await send(published.src, opts);
+    assert.equal(media.status, 200);
+    assert.deepEqual(Buffer.from(await media.arrayBuffer()), image);
+    assert.equal((await send(draft.src, opts)).status, 404);
+    const owner = await json(await send("/api/photo-admin/photos", { artifact, owner: true }), 200);
+    assert.equal(owner.photos.find(photo => photo.id === draft.id)?.published, false);
+    assert.equal(objects.size, 4, "neither Worker removes the stored media during rehearsal");
+  }
 });

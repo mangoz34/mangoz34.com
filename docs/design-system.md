@@ -28,3 +28,15 @@ The map sits below the Photography gallery at `/photography/#photo-map`. Fit all
 The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. Tiles are requested directly by the browser and expose the viewed area to the provider. No photos or location strings are sent to an external geocoder.
 
 Use [Leaflet](https://leafletjs.com/) with [OpenStreetMap attribution and tile policy](https://operations.osmfoundation.org/policies/tiles/). The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.
+
+
+## Gallery feedback
+
+Loading, an empty published library and an unavailable gallery feed are
+different states. While loading, announce progress only if no photographs are
+ready or a location is resolving. The empty-library message appears only
+after a successful response. On failure, keep available local photos and give
+visitors a native, keyboard-operable retry. Retry the feed without remounting
+the gallery or resetting its layout. If the Retry button still has keyboard
+focus when it disappears, move focus to the Gallery heading, not the top of
+the page. Keep feedback in the editorial text flow rather than a modal.

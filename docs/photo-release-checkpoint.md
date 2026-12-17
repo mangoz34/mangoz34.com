@@ -12,6 +12,21 @@ It verifies draft visibility, gallery and cover behavior, album rename,
 unpublishing, and upload failure recovery through the Worker API. It calls no
 production endpoint and contains no uploaded owner photographs or credentials.
 
+### Local rollback rehearsal
+
+Build the previously released source in a separate clean checkout. Then run
+the candidate gate with the previous bundled file:
+
+```sh
+PHOTO_ROLLBACK_WORKER=/path/to/previous-checkout/dist/server/index.js npm run verify:release
+```
+
+The optional test switches from candidate to previous and back against the
+same isolated database and in-memory media, checking public gallery, cover,
+image bytes and draft visibility each time. Use a trusted build of the prior
+source; this command imports the file you point it at. Without the variable,
+the rollback case is skipped. It does not swap a hosted deployment.
+
 ## 2. Rehearse in a separately approved hosted preview
 
 - Provision distinct D1 and R2 bindings and verify their IDs are not production.
