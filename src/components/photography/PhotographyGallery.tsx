@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
+import { FiColumns, FiGrid } from "react-icons/fi";
+import ModeSwitch from "./ModeSwitch";
 import PhotoGallery from "./PhotoGallery";
 
 interface Props {
@@ -10,6 +12,7 @@ interface Props {
 }
 
 export default function PhotographyGallery({ photos, albums }: Props) {
+  const [contact, setContact] = useState(false);
   const [uploaded, setUploaded] = useState<PhotoItem[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -44,8 +47,19 @@ export default function PhotographyGallery({ photos, albums }: Props) {
 
   return (
     <>
-      <div className="section-head">
+      <div className="section-head gallery-heading">
         <h2>Gallery</h2>
+        {items.length > 0 && (
+          <ModeSwitch
+            label="Gallery layout"
+            options={[
+              { icon: FiColumns, name: "Masonry" },
+              { icon: FiGrid, name: "Contact Sheet" },
+            ]}
+            second={contact}
+            onChange={setContact}
+          />
+        )}
         <div className="gallery-heading-actions">
           {items.length > 0 && (
             <span className="date">{items.length} {items.length === 1 ? "frame" : "frames"}</span>
@@ -54,7 +68,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         </div>
       </div>
       {loadFailed && <p className="muted" role="status">The gallery could not load all photographs. Please refresh to try again.</p>}
-      <PhotoGallery photos={items} albums={[...catalog.values()]} />
+      <PhotoGallery layout={contact ? "contact" : "masonry"} photos={items} albums={[...catalog.values()]} />
     </>
   );
 }

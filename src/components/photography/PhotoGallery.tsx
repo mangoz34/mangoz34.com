@@ -11,11 +11,13 @@ import {
 import PhotoLightbox from "./PhotoLightbox";
 
 interface PhotoGalleryProps {
+  layout: "masonry" | "contact";
   photos: readonly PhotoItem[];
   albums?: readonly PhotoAlbum[];
 }
 
 export default function PhotoGallery({
+  layout,
   photos,
   albums = [],
 }: PhotoGalleryProps) {
@@ -112,10 +114,10 @@ export default function PhotoGallery({
 
       <div
         className="photo-grid"
+        data-layout={layout}
         data-count={visiblePhotos.length === 1 ? "single" : "multiple"}
       >
         {visiblePhotos.map((photo, index) => {
-          const meta = [photo.location, photo.takenAt].filter(Boolean).join(" · ");
           return (
             <figure key={photo.id} className="photo-item">
               <button
@@ -139,18 +141,21 @@ export default function PhotoGallery({
                     width={photo.width}
                     height={photo.height}
                     sizes={
-                      visiblePhotos.length === 1
-                        ? "(max-width: 1000px) 100vw, 1000px"
-                        : "(max-width: 650px) 100vw, 50vw"
+                      layout === "contact"
+                        ? "(max-width: 650px) 33vw, (max-width: 1048px) 20vw, 188px"
+                        : visiblePhotos.length === 1
+                        ? "(max-width: 828px) 100vw, 780px"
+                        : "(max-width: 420px) 100vw, (max-width: 800px) 50vw, (max-width: 1048px) 33vw, 318px"
                     }
                     className="photo-image"
                   />
                 </span>
               </button>
-              {(photo.title || meta) && (
+              {layout === "contact" && (photo.title || photo.location || photo.takenAt) && (
                 <figcaption className="photo-meta">
                   {photo.title && <span className="photo-title">{photo.title}</span>}
-                  {meta && <span className="photo-sub">{meta}</span>}
+                  {photo.location && <span className="photo-place">{photo.location}</span>}
+                  {photo.takenAt && <span className="photo-sub">{photo.takenAt}</span>}
                 </figcaption>
               )}
             </figure>

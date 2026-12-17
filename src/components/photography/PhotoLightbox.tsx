@@ -1,8 +1,9 @@
 "use client";
 
+import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
-import { useEffect, useRef } from "react";
-import { FiChevronLeft, FiChevronRight, FiX } from "react-icons/fi";
+import { useEffect, useRef, useState } from "react";
+import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
 interface PhotoLightboxProps {
@@ -18,6 +19,7 @@ export default function PhotoLightbox({
   onClose,
   onChangeIndex,
 }: PhotoLightboxProps) {
+  const [photoOnly, setPhotoOnly] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -55,7 +57,7 @@ export default function PhotoLightbox({
     if (!isOpen || activeIndex === null) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (!hasMultiple || activeIndex === null) return;
+      if (event.defaultPrevented || !hasMultiple || activeIndex === null) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         onChangeIndex((activeIndex - 1 + photos.length) % photos.length);
@@ -80,7 +82,7 @@ export default function PhotoLightbox({
   }
 
   function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target === dialogRef.current) {
+    if (event.target instanceof Element && !event.target.closest("button, img, .mode-switch") && window.getSelection()?.isCollapsed !== false) {
       onClose();
     }
   }
@@ -102,15 +104,13 @@ export default function PhotoLightbox({
     else handleNext();
   }
 
-  const metaParts = currentPhoto
-    ? [currentPhoto.location, currentPhoto.takenAt].filter(Boolean)
-    : [];
-
   const exif = currentPhoto?.exif;
-  const captureDetails = exif
-    ? [exif.camera, exif.lens, exif.focalLength, exif.aperture, exif.shutter, exif.iso && `ISO ${exif.iso}`]
-      .filter(Boolean)
-    : [];
+  const camera = exif?.camera?.trim() ?? "";
+  const brand = camera.match(/^(Sony|Canon|Nikon|Fujifilm|Leica|Panasonic|Olympus|Pentax|Ricoh|Apple|Samsung)\s+/i)?.[1];
+  const model = brand ? camera.slice(brand.length).trim() : camera;
+  const settings = [exif?.focalLength, exif?.aperture, exif?.shutter, exif?.iso && `ISO ${exif.iso}`]
+    .filter(Boolean).join("  ·  ");
+  const place = [currentPhoto?.title, currentPhoto?.location].filter(Boolean).join(" · ");
 
   return (
     <dialog
@@ -126,8 +126,7 @@ export default function PhotoLightbox({
       {currentPhoto && (
         <div
           className="lightbox-shell"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
+          data-photo-only={photoOnly}
         >
           <div className="lightbox-bar">
             <span className="lightbox-counter">
@@ -135,6 +134,15 @@ export default function PhotoLightbox({
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}
             </span>
+            <ModeSwitch
+              label="Photo display"
+              options={[
+                { icon: FiInfo, name: "Details" },
+                { icon: FiImage, name: "Photo" },
+              ]}
+              second={photoOnly}
+              onChange={setPhotoOnly}
+            />
             <button
               ref={closeButtonRef}
               type="button"
@@ -146,7 +154,12 @@ export default function PhotoLightbox({
             </button>
           </div>
 
-          <div className="lightbox-stage">
+          <div
+            className="lightbox-stage"
+            data-multiple={hasMultiple}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+          >
             {hasMultiple && (
               <button
                 type="button"
@@ -158,9 +171,11 @@ export default function PhotoLightbox({
               </button>
             )}
 
-            <figure className="lightbox-figure">
+            <figure key={currentPhoto.id}
+              className="lightbox-figure"
+              style={{ width: `calc(var(--photo-height) * ${currentPhoto.width / currentPhoto.height} + 2 * var(--mat))` }}
+            >
               <Image
-                key={currentPhoto.id}
                 src={currentPhoto.src}
                 alt={currentPhoto.alt}
                 width={currentPhoto.width}
@@ -169,22 +184,33 @@ export default function PhotoLightbox({
                 priority
                 className="lightbox-image"
               />
-              {(currentPhoto.title || currentPhoto.caption || metaParts.length > 0 || captureDetails.length > 0) && (
+              {!photoOnly && (place || currentPhoto.takenAt || currentPhoto.caption || camera || exif?.lens || settings) && (
                 <figcaption className="lightbox-caption">
-                  <div>
-                    {currentPhoto.title && (
-                      <p className="lightbox-title">{currentPhoto.title}</p>
+                  <div className="lightbox-details">
+                    {(place || currentPhoto.takenAt) && (
+                      <div>
+                        {currentPhoto.takenAt && <strong>{currentPhoto.takenAt}</strong>}
+                        {place && <p>{place}</p>}
+                      </div>
                     )}
-                    {currentPhoto.caption && (
-                      <p className="muted">{currentPhoto.caption}</p>
-                    )}
-                    {captureDetails.length > 0 && (
-                      <p className="muted">{captureDetails.join(" · ")}</p>
+                    {(camera || exif?.lens) && (
+                      <div className="lightbox-gear">
+                        {brand && (
+                          <span className="lightbox-brand">
+                            {brand.toUpperCase() === "SONY" ? (
+                              <Image src="/images/sony.webp" width={980} height={980} alt="Sony" className="lightbox-sony" />
+                            ) : brand}
+                          </span>
+                        )}
+                        <div>
+                          {model && <strong>{model}</strong>}
+                          {exif?.lens && <p>{exif.lens}</p>}
+                        </div>
+                      </div>
                     )}
                   </div>
-                  {metaParts.length > 0 && (
-                    <span className="lightbox-meta">{metaParts.join(" · ")}</span>
-                  )}
+                  {settings && <p className="lightbox-settings">{settings}</p>}
+                  {currentPhoto.caption && <p className="lightbox-note">{currentPhoto.caption}</p>}
                 </figcaption>
               )}
             </figure>

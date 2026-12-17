@@ -1,20 +1,20 @@
 # mangoz34.com roadmap
 
-Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v16 · GitHub baseline `a5526c4`
+Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v17 · Previous GitHub baseline `a5526c4`
 
 Jerry's homepage gives photography and coding equal weight. Keep the short introduction, photography cover, code sample and About link. Let visitors browse photographs without signing in and find projects before employment history. The next milestone is a reliable photo publishing workflow and a site ready to lose its “currently being refactored” notice.
 
 ## What shipped
 
-| Area | v16 behavior | Where to edit |
+| Area | v17 behavior | Where to edit |
 | --- | --- | --- |
 | Home | Photography first, selected cover with camera fallback, Coding second | `src/app/page.tsx`, `HomePhotographyCover.tsx` |
-| Photography | Uploaded and local photos, album filters, responsive grid, lightbox with metadata | `src/components/photography/`, `src/data/photos.ts` |
+| Photography | Uploaded and local photos, album filters, Masonry and Contact Sheet, lightbox with optional metadata | `src/components/photography/`, `src/data/photos.ts` |
 | Coding and About | Projects, experience, interests, tools, education, contact and résumé. Legacy /work points to /coding | `src/app/`, `src/data/portfolio.ts`, `src/data/site.ts` |
 | Photo management | Owner UI for uploads, metadata, visibility, albums, bulk changes and cover selection | `sites-worker/admin/`, `sites-worker/index.mjs` |
 | Hosting | Next.js static export bundled into a Sites Worker. D1 stores records and settings. R2 stores image variants | `sites-worker/build.mjs`, `drizzle/` |
 
-GitHub revision `005821e` contains a separate design experiment. Its map, view switcher, token file and /design preview are absent from v16. Preserve that revision as a reference. The live grid and album controls are the acceptance baseline.
+GitHub revision `005821e` contains a separate design experiment. Its map, token file and /design preview remain separate. The new mode switch serves both the gallery and the lightbox. Preserve that revision as a reference. Keep the live album controls and lightbox working as gallery layouts return.
 
 ## P0 · Make each release reproducible
 
@@ -27,6 +27,9 @@ GitHub revision `005821e` contains a separate design experiment. Its map, view s
 
 ## P1 · Finish the visitor experience
 
+- [ ] Check the published Masonry and Contact Sheet layouts with a larger mixed-orientation album.
+- [x] Restore Contact Sheet as the alternate layout on the live site. Show titles, locations and dates in Contact Sheet. Share album filters, photo order and the lightbox across both modes.
+
 - [ ] Distinguish loading, an empty library and a failed gallery request. Avoid flashing “Photographs coming soon” during a successful load. Keep local images usable during an API failure and provide a retry.
 - [ ] Check 375px, 768px and desktop layouts in light, dark and system modes. Verify the cover crop, long album names, single-photo layout, keyboard and swipe navigation, focus restoration and reduced motion. See the [UI plan](v2-design-system-plan.md).
 - [ ] Review project links, dates, résumé, contact links, alt text and public location precision with Jerry. Verify the legacy route, sitemap, robots and custom 404. Remove the refactor notice only after review.
@@ -35,7 +38,7 @@ GitHub revision `005821e` contains a separate design experiment. Its map, view s
 
 ## P2 · Expand only where useful
 
-Measure gallery loading as the library grows before introducing pagination. Revisit a map only with approved city-level locations. Consider a contact sheet if browsing larger albums warrants it. Keep writing, a CMS, framework migration and new design dependencies outside the current milestone.
+Measure gallery loading as the library grows before introducing pagination. Revisit a map only with approved city-level locations. Keep writing, a CMS, framework migration and new design dependencies outside the current milestone.
 
 ## Release decision
 
