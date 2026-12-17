@@ -35,3 +35,20 @@ Supersedes the Kanto preview. Verified no Photo Map on Home, Photography placeme
 ## Published Sites v18 · 2026-12-17
 
 Sites source `f4f84cdca2ceb0dd299a5a7527b80aef1cd658c4`. Verified the map on https://mangoz34.com/photography/#photo-map with four public photos and three cities. Selecting Tokyo returned two photos. The public gallery response matched the pre-release snapshot byte-for-byte. The anonymous admin route returned 404 as designed. No changes to storage or identity settings. Owner upload testing remains pending.
+
+## Photo release checkpoint review branch · 2026-12-17
+
+Independent of the earlier Mango UI pilot, based on `refactor/v2` at
+`50611f3`. Added `npm run verify:release` and an isolated preview checklist.
+With the old Worker, the two database failure cases reproduced orphaned
+image variants and an error response after a committed upload. The new Worker
+checks for the committed row before cleaning up; it retains the images when
+that check is unavailable.
+
+Node 22.24.0: Next/Worker build, standalone typecheck and lint passed.
+All 10 tests passed (seven Worker and three city lookup cases). The Worker
+suite applied the actual migrations to SQLite and checked the complete photo
+lifecycle, authorization boundaries, routes/assets and injected failure cases.
+No production storage, workflow, identity setting or deployment was changed.
+Next: rehearse the owner photo lifecycle and rollback on separately bound
+hosted preview storage, then decide how to retire the legacy Pages path.

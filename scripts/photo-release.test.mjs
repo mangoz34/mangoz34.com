@@ -1,0 +1,193 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import worker from "../dist/server/index.js";
+
+// Generated 2×2 solid-color WebP. No camera metadata or real photograph.
+const image = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsnZ2p/+BiOh/AAA=", "base64");
+const migrations = ["0000_photographs.sql", "0001_albums.sql"];
+const origin = "https://release-test.invalid";
+const identity = {
+  "oai-authenticated-user-email": "owner@example.invalid",
+  "oai-authenticated-user-id": "fixture-owner",
+};
+
+function fixture(t) {
+  const sql = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
+  t.after(() => sql.close());
+  for (const file of migrations) sql.exec(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
+
+  function prepare(query, params = []) {
+    const statement = sql.prepare(query);
+    return {
+      bind: (...values) => prepare(query, values),
+      async first() {
+        if (controls.failLookup && query === "SELECT * FROM photographs WHERE id = ?") {
+          throw new Error("Fixture: database lookup unavailable");
+        }
+        const isPhotoInsert = query.startsWith("INSERT INTO photographs");
+        if (isPhotoInsert && controls.failInsert === "before") throw new Error("Fixture: insert failed");
+        const result = statement.get(...params) ?? null;
+        if (isPhotoInsert && controls.failInsert === "after") throw new Error("Fixture: acknowledgement lost");
+        return result;
+      },
+      async all() { return { results: statement.all(...params) }; },
+    };
+  }
+  const controls = { failVariant: null, failInsert: null, failLookup: false };
+  const objects = new Map();
+  const env = {
+    PHOTO_ADMIN_EMAIL: identity["oai-authenticated-user-email"],
+    DB: { prepare },
+    BUCKET: {
+      async put(key, bytes, { httpMetadata }) {
+        if (key.endsWith("/" + controls.failVariant)) throw new Error("Fixture: object write failed");
+        const body = new Uint8Array(bytes).slice();
+        objects.set(key, { body, size: body.length, httpMetadata });
+      },
+      async head(key) { return objects.get(key) ?? null; },
+      async get(key) { return objects.get(key) ?? null; },
+      async delete(keys) { for (const key of keys) objects.delete(key); },
+    },
+  };
+
+  const send = (path, { owner = false, method = "GET", body } = {}) => {
+    const headers = new Headers(owner ? identity : undefined);
+    if (body && !(body instanceof FormData)) {
+      headers.set("Content-Type", "application/json");
+      body = JSON.stringify(body);
+    }
+    return worker.fetch(new Request(origin + path, { method, headers, body }), env);
+  };
+  return { send, objects, controls };
+}
+
+function uploadForm(overrides = {}) {
+  const form = new FormData();
+  form.set("width", "2");
+  form.set("height", "2");
+  form.set("details", JSON.stringify({ title: "Local test frame", published: false, ...overrides }));
+  form.set("display", new File([image], "display.webp", { type: "image/webp" }));
+  form.set("thumb", new File([image], "thumb.webp", { type: "image/webp" }));
+  return form;
+}
+
+async function json(response, expectedStatus) {
+  assert.equal(response.status, expectedStatus);
+  return response.json();
+}
+
+test("the built Worker serves all portfolio pages and their referenced CSS", async (t) => {
+  const { send } = fixture(t);
+  for (const path of ["/", "/photography/", "/coding/", "/about/"]) {
+    const response = await send(path);
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
+  }
+  const html = await (await send("/")).text();
+  const link = html.match(/href="(\/_next\/static\/css\/[^"]+\.css)"/)?.[1];
+  assert.ok(link, "Home references its compiled CSS");
+  const asset = await send(link);
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get("Content-Type") ?? "", /^text\/css/);
+  assert.equal((await send("/not-a-portfolio-route/")).status, 404);
+});
+
+test("an empty gallery is public while the owner's interface remains private", async (t) => {
+  const { send } = fixture(t);
+  assert.deepEqual(await json(await send("/api/gallery"), 200), { photos: [] });
+  assert.deepEqual(await json(await send("/api/home-cover"), 200), { photo: null });
+  assert.deepEqual(await json(await send("/api/photo-admin/session"), 200), { canManage: false });
+  assert.equal((await send("/photo-admin/")).status, 404);
+  assert.equal((await send("/api/photo-admin/photos")).status, 403);
+  assert.equal((await send("/api/photo-admin/photos", { method: "POST", body: uploadForm() })).status, 403);
+  assert.deepEqual(await json(await send("/api/photo-admin/session", { owner: true }), 200), { canManage: true });
+  assert.equal((await send("/photo-admin/", { owner: true })).status, 200);
+});
+
+test("a draft stays private, then survives publish, cover selection, album rename and unpublish", async (t) => {
+  const { send, objects } = fixture(t);
+  const owner = (path, method = "GET", body) => send(`/api/photo-admin/${path}`, { owner: true, method, body });
+  const album = await json(await owner("albums", "POST", { name: "Original album" }), 201);
+  let draft = await json(await owner("photos", "POST", uploadForm({ location: "Seattle, WA, US" })), 201);
+  const photoPath = `photos/${draft.id}`;
+  assert.equal(objects.size, 2);
+  assert.equal(draft.published, false);
+  assert.equal(draft.albumKey, null);
+  draft = await json(await owner(photoPath, "PATCH", {
+    ...draft.details, published: false, albumKey: album.id,
+  }), 200);
+  assert.equal(draft.albumKey, album.id);
+  assert.equal(draft.albumId, "Original album");
+  assert.deepEqual(await json(await send("/api/gallery"), 200), { photos: [] });
+  assert.equal((await send(draft.src)).status, 404);
+  assert.equal((await send(draft.src, { owner: true })).status, 200);
+  assert.equal((await owner("cover", "PUT", { photoId: draft.id })).status, 400);
+
+  const published = await json(await owner(photoPath, "PATCH", { ...draft.details, published: true }), 200);
+  assert.equal(published.albumKey, album.id);
+  const display = await send(published.src);
+  assert.equal(display.status, 200);
+  assert.equal(display.headers.get("Content-Type"), "image/webp");
+  assert.deepEqual(Buffer.from(await display.arrayBuffer()), image);
+  const thumb = await send(published.thumbnailSrc, { method: "HEAD" });
+  assert.equal(thumb.status, 200);
+  assert.equal(Number(thumb.headers.get("Content-Length")), image.length);
+  assert.equal((await thumb.arrayBuffer()).byteLength, 0);
+  await json(await owner("cover", "PUT", { photoId: draft.id }), 200);
+
+  const renamed = await json(await owner(`albums/${album.id}`, "PATCH", { name: "Renamed album" }), 200);
+  assert.equal(renamed.id, album.id);
+  const { photos } = await json(await send("/api/gallery"), 200);
+  assert.equal(photos.length, 1);
+  assert.equal(photos[0].albumId, "Renamed album");
+  assert.equal(photos[0].location, "Seattle, WA, US");
+  assert.equal(photos[0].albumKey, undefined, "public DTO omits internal IDs");
+  assert.equal((await json(await send("/api/home-cover"), 200)).photo.id, draft.id);
+
+  await json(await owner(photoPath, "PATCH", { ...draft.details, published: false }), 200);
+  assert.deepEqual(await json(await send("/api/gallery"), 200), { photos: [] });
+  assert.deepEqual(await json(await send("/api/home-cover"), 200), { photo: null });
+  assert.equal((await send(draft.src)).status, 404);
+  assert.equal((await send(draft.thumbnailSrc, { method: "HEAD" })).status, 404);
+  assert.equal((await json(await owner("photos"), 200)).photos[0].published, false);
+  assert.equal(objects.size, 2, "unpublishing keeps objects for the owner");
+});
+
+for (const [name, fails] of [
+  ["one storage write fails", { failVariant: "thumb" }],
+  ["the database never commits the insert", { failInsert: "before" }],
+  ["the database commits but acknowledgement is lost", { failInsert: "after" }],
+]) {
+  test(`upload consistency when ${name}`, async (t) => {
+    t.mock.method(console, "error", () => {});
+    const { send, objects, controls } = fixture(t);
+    Object.assign(controls, fails);
+    const response = await send("/api/photo-admin/photos", { owner: true, method: "POST", body: uploadForm() });
+    assert.equal(response.status, fails.failInsert === "after" ? 201 : 500);
+    const { photos } = await json(await send("/api/photo-admin/photos", { owner: true }), 200);
+    if (fails.failInsert === "after") {
+      assert.equal(photos.length, 1);
+      assert.equal((await response.json()).id, photos[0].id);
+      assert.equal((await send(photos[0].src, { owner: true })).status, 200);
+      assert.equal(objects.size, 2);
+    } else {
+      assert.deepEqual(photos, []);
+      assert.equal(objects.size, 0);
+    }
+  });
+}
+
+
+test("an unavailable database lookup does not delete potentially committed media", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const { send, objects, controls } = fixture(t);
+  Object.assign(controls, { failInsert: "after", failLookup: true });
+  const response = await send("/api/photo-admin/photos", { owner: true, method: "POST", body: uploadForm() });
+  assert.equal(response.status, 500);
+  const { photos } = await json(await send("/api/photo-admin/photos", { owner: true }), 200);
+  assert.equal(photos.length, 1);
+  assert.equal(objects.size, 2);
+  assert.equal((await send(photos[0].src, { owner: true })).status, 200);
+});

@@ -19,9 +19,14 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
 
 ## P0 · Make each release reproducible
 
-- [ ] Resolve the legacy GitHub Pages workflow before merging to main. It uploads only out/ and cannot serve the photo API. Keep CI for type checking, lint and the full Worker build. Add a Worker smoke test for a page, static asset, 404 and anonymous session.
+- [x] Add a repeatable packaged-Worker gate for routes, assets, anonymous access,
+  migrated storage, the photo lifecycle and upload failure recovery. See the
+  [photo release checkpoint](photo-release-checkpoint.md).
+- [ ] Resolve the legacy GitHub Pages workflow before merging to main. It
+  uploads only out/ and cannot serve the photo API. Decide how to run the new
+  gate in CI without deploying from a review branch.
 - [ ] Create an isolated preview with an empty D1 database and R2 bucket. Apply migrations in order. Verify owner identity through the hosting layer. Check anonymous visitors cannot read drafts or change photos.
-- [ ] Exercise the full photo lifecycle with a disposable image. Upload a draft, assign an album, publish, set the cover, rename the album and unpublish. Verify the public gallery, direct media URL and cover after each change. Repeat with no published images.
+- [ ] Exercise the full photo lifecycle in the hosted preview with a disposable image. Upload a draft, assign an album, publish, set the cover, rename the album and unpublish. Verify the public gallery, direct media URL and cover after each change. Repeat with no published images.
 - [ ] Record the Git commit, Sites version and migration state for each release. Rehearse restoring the prior Worker against the current schema in preview. Back up data separately before schema changes.
 
 **Exit when** a clean checkout builds, preview passes the lifecycle and access checks, and a previous version can be restored without losing photos.
