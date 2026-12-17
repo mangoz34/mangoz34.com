@@ -81,3 +81,19 @@ Lab-only implementations live alongside the preview under
 `src/app/design/`. Do not import them into public routes or change the public
 site to make a sample look right. Move a candidate into the shared UI only
 after it has a real use case and independent verification.
+
+
+## Gallery feedback
+
+Loading, an empty published library and an unavailable gallery feed are
+different states. While loading, announce progress only if no photographs are
+ready or a location is resolving. The empty-library message appears only
+after a successful response. On failure, keep available local photos and give
+visitors a native, keyboard-operable retry. Retry the feed without remounting
+the gallery or resetting its layout. If the Retry button still has keyboard
+focus when it disappears, move focus to the Gallery heading, not the top of
+the page. Keep feedback in the editorial text flow rather than a modal.
+
+Keep the open lightbox on the same photo ID when a retry prepends uploads.
+To check this, open a local fixture while Retry is pending, resolve the feed
+with one upload, then verify the local image stays open and Left opens the upload.

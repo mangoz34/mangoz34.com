@@ -281,10 +281,28 @@ async function createPhoto(request, env) {
     await env.BUCKET.delete(keys);
     throw failure.reason;
   }
-  // The gallery reads through D1, so a partially uploaded object is never visible.
-  const row = await env.DB.prepare(
-    "INSERT INTO photographs (id, details, width, height, published, album_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
-  ).bind(id, JSON.stringify(info), width, height, Number(input.published), album?.id ?? null).first();
+  // The gallery reads through D1, so a partial object upload is never public.
+  let row;
+  try {
+    row = await env.DB.prepare(
+      "INSERT INTO photographs (id, details, width, height, published, album_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING *",
+    ).bind(id, JSON.stringify(info), width, height, Number(input.published), album?.id ?? null).first();
+    if (!row) throw new Error("Photo insert returned no row");
+  } catch (error) {
+    // If the write acknowledgement was lost, first look for the generated ID
+    // using the primary binding. A failed lookup is not evidence of absence.
+    try {
+      row = await env.DB.prepare("SELECT * FROM photographs WHERE id = ?").bind(id).first();
+    } catch (lookupError) {
+      console.error("Unable to reconcile photo upload state", lookupError);
+      throw error;
+    }
+    if (!row) {
+      try { await env.BUCKET.delete(keys); }
+      catch (cleanupError) { console.error("Uncommitted photo object cleanup failed", cleanupError); }
+      throw error;
+    }
+  }
   return json(dto({ ...row, album_name: album?.name }, true), 201);
 }
 
