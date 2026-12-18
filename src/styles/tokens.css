@@ -9,9 +9,35 @@
   --focus-width: 2px;
   --focus-offset: 4px;
   --focus-color: var(--accent);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --motion-control: 220ms;
+  --motion-reveal: 780ms;
+  --ease-reveal: cubic-bezier(.22,1,.36,1);
   --motion-fast: 180ms;
 }
 
 @media (max-width: 600px) {
   :root { --shell-gutter: 16px; }
+}
+
+/* Icon controls share geometry. The viewer stays dark in either page theme. */
+:root {
+  --control-height: 36px;
+  --control-wide: 48px;
+  --control-inset: 3px;
+  --control-radius: 999px;
+  --control-track: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  --control-highlight: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --overlay-track: #151518de;
+  --overlay-line: #ffffff30;
+  --overlay-indicator: #fafaf9;
+  --overlay-icon: #d4d4d8;
+  --overlay-selected: #18181b;
+  --overlay-focus: #fbbf24;
 }

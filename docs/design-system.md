@@ -1,6 +1,6 @@
 # Mango UI reference
 
-The shipped styles live in `src/app/globals.css`. Local Geist and Geist Mono files load through `src/app/layout.tsx`. The default follows the system. Explicit light and dark choices persist in local storage under `theme`.
+The CSS entry point is `src/app/globals.css`. Local Geist and Geist Mono files load through `src/app/layout.tsx`. The default follows the system. Explicit light and dark choices persist in local storage under `theme`.
 
 | Variable | Light | Dark |
 | --- | --- | --- |
@@ -43,8 +43,7 @@ Editorial styling. No Astryx code was copied.
 - **Components:** `SegmentedControl` in `src/components/ui/` renders labeled
   native buttons with a single pressed value. Tab visits native buttons;
   Enter/Space activates; Left/Right selects the adjacent option; Home/End
-  selects an endpoint. Select a component variant with the existing CSS
-  class in the caller. Use this for switching modes, not for tabs with panels
+  selects an endpoint. Choose an icon treatment with the [variant prop](#segmented-control-variants). Use this for switching modes, not for tabs with panels
   or for arbitrary multi-select filters.
 - **Patterns:** the site theme, gallery layout and lightbox display share the
   control. Each retains its own selection and appearance. The photo adapter
@@ -52,7 +51,7 @@ Editorial styling. No Astryx code was copied.
   returns focus to the original thumbnail.
 
 Run `npm run dev` and open `/design/` to try the actual theme and gallery
-components against empty, single and mixed synthetic fixtures. The route is
+components against empty, single, mixed and long-metadata synthetic fixtures. The route is
 not part of production static export. It needs no account, storage or real
 photographs. A local release check is
 `npm run build && node --test scripts/worker-smoke.test.mjs`.
@@ -108,3 +107,60 @@ Thumbnails start at 800 px and 0.82. Both use WebP with JPEG fallback.
 When a variant exceeds its byte budget, retry at lower quality, then reduce
 dimensions. Always resample from the decoded original. Existing uploads keep
 their current sizes.
+
+The About page pairs a captioned portrait with a first-person introduction. School and contact follow the same two-column alignment. At 650px and below, the caption sits beside the smaller portrait and each section stacks.
+
+## Mango UI foundations and page introductions
+
+- **Foundations** live in `src/styles/`. Import tokens before typography, layout and motion. Keep the Tailwind import in globals.css only. Use the spacing scale for matching gaps and preserve fluid sizing. Reveal motion runs only when the visitor allows animation.
+- **Components** include SegmentedControl. Pass a group label, options with unique string values, accessible labels and content, a selected value and an onChange handler. Use it for mutually exclusive modes. The buttons expose pressed state and support Home, End and horizontal arrows. Keep filters as independent buttons.
+- **Patterns** include PageIntro. Pass eyebrow, title, lead and description strings once per page for the shared Coding and Photography hierarchy. It owns the h1 and immediate Reveal. Home and About retain their own introductions.
+- **Development** uses `npm run dev` and `/design/` for color, type, spacing, contrast, candidate tabs and local gallery fixtures. Production excludes preview routes via next.config.ts. After building, run `node --test scripts/worker-smoke.test.mjs` to check that boundary.
+
+### SectionHeading
+
+Use `src/components/ui/SectionHeading.tsx` for an existing section row
+under the page h1. Pass a string `title` and an optional `id` for an anchor
+or aria-labelledby. Children follow the h2 as direct siblings. Coding passes
+a count, Photo Map passes its actions, and Gallery adds its layout switch
+and frame count. Use `className="gallery-heading"` for the gallery layout.
+A `headingRef` makes the h2 programmatically focusable outside the Tab order
+so Gallery can restore focus after retry. The caller decides when to focus.
+Keep standalone headings and the About grid in their existing markup.
+
+### Browser checks
+
+With `npm run dev` on port 3000, run `python scripts/mango-ui-browser.py`
+in an environment with Python Playwright and its Chromium browser available.
+Set `CHROMIUM_PATH` for an existing Chromium executable. This optional check
+uses the local lab and mocked API responses. It runs separately from
+`npm run verify:release` and requires no app package changes.
+
+### Segmented control variants
+
+The caller owns `value` and handles `onChange`. Supply a group label and
+options with unique string values, readable labels and content. Keep the
+selected value in the options. The indicator follows the selected option’s
+position, so changing the order requires no new CSS.
+
+| Variant | Use | Cell | Selected state |
+| --- | --- | --- | --- |
+| `theme` | Header preference | 36 × 36 | Accent icon on a tinted circle |
+| `surface` | Gallery layout | 48 × 36 | Page background color on a foreground fill |
+| `overlay` | Viewer display | 48 × 36 | Dark icon on a light fill over a fixed dark track |
+| Omitted | Text choices in the lab | Content width | Caller supplies styles, no sliding indicator |
+
+Use `GalleryLayoutSwitch` with `value="masonry"` or `value="contact"` in
+both the preview and the gallery. Keep drag handling in `ModeSwitch`.
+Only the layout belongs to the gallery. Hiding viewer details must preserve
+that layout, the current album and the open image.
+
+Edit shared dimensions and semantic colors in `src/styles/tokens.css`.
+The three icon variants share a 3px inset and a 1px border. Their total
+height is 44px. Keep track, indicator and icon rules in
+`src/styles/segmented-control.css`. Page CSS positions the group.
+
+In `/design/`, choose **Long metadata**, switch to Contact Sheet and open
+the portrait. Toggle Photo and Details, then resize the window. Keep the
+image and print inside the stage. Allow the caption to scroll vertically
+when needed. The example uses synthetic values and inline illustrations.

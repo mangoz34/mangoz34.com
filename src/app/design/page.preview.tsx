@@ -54,11 +54,37 @@ export default function DesignPreview() {
             <dd><code>35 mm · ƒ/2.8 · 1/250 s</code></dd>
           </div>
         </dl>
+        <h3>Spacing</h3>
+        <ul className={styles.spacing}>
+          {[1, 2, 3, 4, 6, 8, 10].map((step) => (
+            <li key={step}>
+              <code>--space-{step}</code>
+              <span style={{ width: `var(--space-${step})` }} aria-hidden="true" />
+            </li>
+          ))}
+        </ul>
         <ContrastCheck />
       </section>
       <section className="section" aria-labelledby="mango-components">
         <p className="eyebrow">02 / Components</p>
-        <h2 id="mango-components">Choose a panel, not a filter</h2>
+        <h2 id="mango-components">Controls</h2>
+        <h3>Segmented control</h3>
+        <p className="muted">Use one selection per group. Each icon has the same width within its group.</p>
+        <dl className={styles.typeSpecimens}>
+          <div>
+            <dt><code>theme</code></dt>
+            <dd>Try the three theme options in the header. The accent follows the selected preference.</dd>
+          </div>
+          <div>
+            <dt><code>surface</code></dt>
+            <dd>Switch between Masonry and Contact Sheet in <a href="#mango-patterns">Photography</a>. The selected icon reverses the page colors.</dd>
+          </div>
+          <div>
+            <dt><code>overlay</code></dt>
+            <dd>Open an illustration and toggle Details or Photo. The controls stay dark in either theme.</dd>
+          </div>
+        </dl>
+        <h3>Content tabs</h3>
         <p className="muted">Content Tabs is a local candidate. Arrow keys move focus; Enter or Space opens the panel.</p>
         <ContentTabs
           label="Example content panels"

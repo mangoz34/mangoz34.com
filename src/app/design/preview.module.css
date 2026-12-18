@@ -63,3 +63,12 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.spacing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: var(--space-3);
+  margin-block: var(--space-4) var(--space-8);
+}
+.spacing li { display: flex; align-items: center; gap: var(--space-2); }
+.spacing span { height: var(--space-2); background: var(--accent); }

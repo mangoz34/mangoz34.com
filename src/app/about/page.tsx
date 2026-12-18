@@ -7,96 +7,77 @@ import { siteConfig, socialLinks } from "../../data/site";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Background, interests, education, and how to get in touch.",
+  description: "Jerry Chung on taking photos, building this site, and studying in Taiwan, Japan, and the US.",
 };
 
 export default function About() {
   return (
     <>
       <Reveal immediate>
-        <section className="hero page-hero about-hero">
-          <div className="about-hero-copy">
-            <p className="eyebrow">A little about me</p>
-            <h1>About.</h1>
-            <p className="lead">Curious about technology and the world around me.</p>
-            <p className="prose">
-              I have a background in computer science and electrical engineering,
-              with academic experiences in Taiwan, Japan, and the United States.
-              Outside of writing code, I spend time walking with a camera and
-              paying attention to everyday light and places.
-            </p>
-          </div>
-          <div className="about-portrait">
+        <section className="about-hero">
+          <figure className="about-portrait">
             <Image
               src="/images/profile/profile.jpg"
-              alt={`Portrait of ${siteConfig.owner}`}
+              alt={`${siteConfig.owner} in a knit hat and scarf in the snow`}
               width={799}
               height={800}
               priority
-              sizes="(max-width: 650px) 220px, 280px"
-              className="about-portrait-image"
+              sizes="(max-width: 650px) 140px, (max-width: 1000px) 28vw, 280px"
             />
-          </div>
-        </section>
-      </Reveal>
-
-      <Reveal immediate delay={220}>
-        <section className="section">
-          <div className="section-head">
-            <h2>Education</h2>
-          </div>
-          {education.map((item) => (
-            <div className="entry" key={item.school}>
-              <div>
-                <h3>{item.school}</h3>
-                <p className="muted">{item.program}</p>
-              </div>
-            </div>
-          ))}
-        </section>
-      </Reveal>
-
-      <Reveal delay={400}>
-        <section className="section">
-          <div className="section-head">
-            <h2>Elsewhere &amp; Contact</h2>
-          </div>
-          <div className="about-contact">
-            <p className="muted prose">
-              Feel free to reach out if you want to chat about engineering,
-              photography, or anything interesting.
+            <figcaption>Some assembly required to go outside.</figcaption>
+          </figure>
+          <div className="about-intro">
+            <h1>I’m {siteConfig.owner}<span>.</span></h1>
+            <p>
+              I like taking my camera out for a walk. If you want to see
+              what caught my eye in Japan, start with Kamakura.
             </p>
-            <div className="about-links">
-              <a href={`mailto:${siteConfig.email}`}>{siteConfig.email} ↗</a>
-              {socialLinks
-                .filter((link) => link.external)
-                .map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {link.label} ↗
-                  </a>
-                ))}
-              <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
-                Résumé (PDF) ↗
-              </a>
-            </div>
+            <p>
+              I built a <Link href="/photography#photo-map">photo map</Link> for
+              this site so you can browse those walks by city. You can jump
+              from Kamakura to Tokyo in a click.
+            </p>
+            <p>
+              My <Link href="/coding">other projects</Link> are a little harder
+              to explain in one sentence. Except the Discord music bot.
+              That one plays music.
+            </p>
           </div>
         </section>
       </Reveal>
 
-      <Reveal delay={540}>
-        <section className="section personal-note">
-          <p className="muted">Back to what I spend my time on.</p>
-          <div className="links">
-            <Link href="/coding">Coding ↗</Link>
-            <Link href="/photography">Photography ↗</Link>
+      <section className="section about-row">
+        <h2>School</h2>
+        <div>
+          <p>I studied computer science in Taiwan and electrical and computer engineering in the US. I also spent time studying in Japan.</p>
+          <ul>
+            {education.map(({ school, program }) => (
+              <li key={school}>
+                <strong>{school}</strong>
+                <span className="muted">{program}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="section about-row">
+        <h2>Say hi</h2>
+        <div>
+          <p>Where would you go for a photo walk in your city?</p>
+          <div className="about-links">
+            <a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a>
+            {socialLinks.filter((link) => link.external).map((link) => (
+              <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label} ↗
+              </a>
+            ))}
+            <a href="/resume.pdf" target="_blank" rel="noopener noreferrer">
+              Résumé (PDF) ↗
+            </a>
           </div>
-        </section>
-      </Reveal>
+        </div>
+      </section>
     </>
   );
 }

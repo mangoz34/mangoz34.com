@@ -1,9 +1,9 @@
 "use client";
 
+import SectionHeading from "../../components/ui/SectionHeading";
 import { useState } from "react";
-import { FiColumns, FiGrid } from "react-icons/fi";
-import PhotoGallery from "../../components/photography/PhotoGallery";
-import ModeSwitch from "../../components/photography/ModeSwitch";
+import PhotoGallery, { type GalleryLayout } from "../../components/photography/PhotoGallery";
+import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitch";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import type { PhotoItem } from "../../data/photos";
 import styles from "./preview.module.css";
@@ -24,34 +24,45 @@ const fixtures: PhotoItem[] = sizes.map(([width, height, color], index) => ({
 }));
 
 const albums = [{ id: "horizontal", title: "Horizontal" }, { id: "vertical", title: "Vertical" }];
-const samples = ["Empty", "Single", "Mixed"] as const;
+const detailed: PhotoItem[] = fixtures.map(photo => ({
+  ...photo,
+  title: "A study of light and shadow across overlapping planes",
+  takenAt: "2026-12-17",
+  caption: "Synthetic print for checking how the caption wraps in a narrow viewer.",
+  exif: {
+    camera: "Studio reference camera",
+    lens: "Extended-range demonstration zoom lens 24–105 mm F4",
+    focalLength: "105 mm", aperture: "f/4", shutter: "1/1250 s", iso: "1600",
+  },
+}));
+
+const samples = {
+  Empty: [],
+  Single: fixtures.slice(0, 1),
+  Mixed: fixtures,
+  "Long metadata": detailed,
+};
 
 export default function PreviewGallery() {
-  const [sample, setSample] = useState<(typeof samples)[number]>("Mixed");
-  const [contact, setContact] = useState(false);
-  const photos = sample === "Empty" ? [] : sample === "Single" ? fixtures.slice(0, 1) : fixtures;
+  const [sample, setSample] = useState<keyof typeof samples>("Mixed");
+  const [layout, setLayout] = useState<GalleryLayout>("masonry");
+  const photos = samples[sample];
 
   return (
     <section className="section" aria-labelledby="mango-patterns">
       <p className="eyebrow">03 / Patterns</p>
-      <div className="section-head gallery-heading">
-        <h2 id="mango-patterns">Photography</h2>
-        <ModeSwitch
-          label="Gallery layout"
-          options={[{ icon: FiColumns, name: "Masonry" }, { icon: FiGrid, name: "Contact Sheet" }]}
-          second={contact}
-          onChange={setContact}
-        />
-      </div>
+      <SectionHeading id="mango-patterns" title="Photography" className="gallery-heading">
+        <GalleryLayoutSwitch value={layout} onChange={setLayout} />
+      </SectionHeading>
       <p className="muted">These are local test illustrations, not portfolio photographs.</p>
       <SegmentedControl
-        label="Fixture size"
+        label="Gallery fixture"
         className={styles.fixtures}
-        options={samples.map((label) => ({ value: label, label, content: label }))}
+        options={(Object.keys(samples) as (keyof typeof samples)[]).map((label) => ({ value: label, label, content: label }))}
         value={sample}
         onChange={setSample}
       />
-      <PhotoGallery key={sample} layout={contact ? "contact" : "masonry"} photos={photos} albums={albums} />
+      <PhotoGallery key={sample} layout={layout} photos={photos} albums={albums} />
     </section>
   );
 }

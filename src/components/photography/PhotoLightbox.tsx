@@ -167,6 +167,7 @@ export default function PhotoLightbox({
             </span>
             <ModeSwitch
               label="Photo display"
+              variant="overlay"
               options={[
                 { icon: FiInfo, name: "Details" },
                 { icon: FiImage, name: "Photo" },

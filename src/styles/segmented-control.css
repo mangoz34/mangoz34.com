@@ -1,0 +1,77 @@
+/* Icon variants use equal cells. Text-only groups keep their own layout. */
+[data-segments] {
+  --cell: var(--control-wide);
+  --track: var(--control-track);
+  --edge: var(--line);
+  --indicator: var(--fg);
+  --icon: var(--muted);
+  --selected: var(--bg);
+  --ring: var(--focus-color);
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--cell);
+  width: max-content;
+  flex-shrink: 0;
+  isolation: isolate;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  padding: var(--control-inset);
+  background: var(--track);
+}
+
+[data-segments="theme"] {
+  --cell: var(--control-height);
+  --track: var(--surface);
+  --indicator: var(--control-highlight);
+  --selected: var(--accent);
+}
+
+[data-segments="overlay"] {
+  --track: var(--overlay-track);
+  --edge: var(--overlay-line);
+  --indicator: var(--overlay-indicator);
+  --icon: var(--overlay-icon);
+  --selected: var(--overlay-selected);
+  --ring: var(--overlay-focus);
+}
+
+[data-segments]:dir(rtl) { --segment-direction: -1; }
+
+.segment-indicator {
+  position: absolute;
+  inset-block-start: var(--control-inset);
+  inset-inline-start: var(--control-inset);
+  width: var(--cell);
+  height: var(--control-height);
+  background: var(--indicator);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-segments] > button {
+  display: grid;
+  place-items: center;
+  height: var(--control-height);
+  border-radius: inherit;
+  color: var(--icon);
+  cursor: pointer;
+}
+
+[data-segments] > button[aria-pressed="true"] { color: var(--selected); }
+[data-segments] > button:focus-visible { outline: var(--focus-width) solid var(--ring); outline-offset: 2px; }
+.mode-switch { touch-action: pan-y; user-select: none; cursor: pointer; }
+.mode-switch svg { pointer-events: none; font-size: 18px; }
+
+@media (hover: hover) and (pointer: fine) {
+  [data-segments="theme"] > button:hover { color: var(--accent); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segment-indicator { transition: transform 200ms ease; }
+  [data-segments="theme"] > .segment-indicator {
+    transition: transform var(--motion-control) cubic-bezier(.2,.8,.2,1), background-color var(--motion-fast);
+  }
+  [data-segments="theme"] > button { transition: color var(--motion-fast); }
+}

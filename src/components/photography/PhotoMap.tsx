@@ -1,5 +1,6 @@
 "use client";
 
+import SectionHeading from "../ui/SectionHeading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -133,13 +134,12 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
 
   return (
     <section id="photo-map" className="section world-map" aria-labelledby="map-title">
-      <div className="section-head">
-        <h2 id="map-title">Photo Map</h2>
+      <SectionHeading id="map-title" title="Photo Map">
         <div className="map-actions">
           <button type="button" title="World view" aria-label="World view" onClick={() => map.current?.fitWorld()}><FiGlobe /></button>
           <button type="button" title="Fit all photos" aria-label="Fit all photos" onClick={() => map.current && fit(map.current, groups)}><FiMaximize /></button>
         </div>
-      </div>
+      </SectionHeading>
       <div ref={container} className="world-canvas" aria-label="Map of photographed cities" role="region" />
       {(mapFailed || tileError) && <p role="status">Map tiles unavailable. Choose a city below.</p>}
       {failed && <p role="status">City data unavailable. Please reload to try again.</p>}
