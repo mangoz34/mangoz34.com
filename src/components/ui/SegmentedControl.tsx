@@ -15,16 +15,18 @@ interface SegmentedControlProps<Value extends string>
   options: readonly Segment<Value>[];
   value: Value;
   onChange: (value: Value) => void;
-  indicator?: ReactNode;
+  variant?: "theme" | "surface" | "overlay";
 }
 
 /** One selected mode, with native button semantics and optional arrow shortcuts. */
 export default function SegmentedControl<Value extends string>({
-  label, options, value, onChange, indicator, ...groupProps
+  label, options, value, onChange, variant, ...groupProps
 }: SegmentedControlProps<Value>) {
+  const index = options.findIndex(option => option.value === value);
   return (
     <div
       {...groupProps}
+      data-segments={variant}
       role="group"
       aria-label={label}
       onKeyDown={(event) => {
@@ -51,7 +53,13 @@ export default function SegmentedControl<Value extends string>({
         buttons[next]?.focus();
       }}
     >
-      {indicator}
+      {variant && index >= 0 && (
+        <span
+          aria-hidden="true"
+          className="segment-indicator"
+          style={{ transform: `translateX(calc(${index * 100}% * var(--segment-direction, 1)))` }}
+        />
+      )}
       {options.map((option) => (
         <button
           key={option.value}

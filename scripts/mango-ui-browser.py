@@ -6,6 +6,15 @@ from playwright.sync_api import expect, sync_playwright
 BASE = "http://127.0.0.1:3000"
 
 
+def check_indicator(page, variant):
+    group = page.locator(f'[data-segments="{variant}"]')
+    selected = group.locator('[aria-pressed="true"]')
+    expect(selected).to_have_count(1)
+    marker = group.locator(".segment-indicator").bounding_box()
+    target = selected.bounding_box()
+    assert all(abs(marker[key] - target[key]) < 1 for key in target), (variant, marker, target)
+
+
 def check_lab(page):
     page.goto(BASE + "/design/")
     # The palette is measured only after hydration.
@@ -16,10 +25,12 @@ def check_lab(page):
 
     button("System theme").press("ArrowRight")
     expect(button("Dark theme")).to_have_attribute("aria-pressed", "true")
+    check_indicator(page, "theme")
     page.reload()
     expect(button("Dark theme")).to_have_attribute("aria-pressed", "true")
     button("System theme").click()
     expect(page.locator("html")).not_to_have_attribute("data-theme", "dark")
+    check_indicator(page, "theme")
     for scheme in ("light", "dark", "light"):
         page.emulate_media(color_scheme=scheme)
         expect(page.locator("html")).to_have_css("color-scheme", scheme)
@@ -54,7 +65,10 @@ def check_lab(page):
     expect(photos).to_have_count(1)
     page.get_by_role("button", name="All 3").click()
     expect(photos).to_have_count(3)
-    button("Contact Sheet").click()
+    check_indicator(page, "surface")
+    button("Masonry").drag_to(button("Contact Sheet"))
+    expect(button("Contact Sheet")).to_have_attribute("aria-pressed", "true")
+    check_indicator(page, "surface")
     expect(page.locator(".photo-grid")).to_have_attribute("data-layout", "contact")
     photos.first.press("Enter")
     dialog = page.get_by_role("dialog")
@@ -74,6 +88,31 @@ def check_lab(page):
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(photos.first).to_be_focused()
+
+    button("Long metadata").click()
+    expect(page.locator(".photo-title")).to_have_count(3)
+    photos.nth(1).click()
+    expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
+    check_indicator(page, "overlay")
+    button("Photo").click()
+    check_indicator(page, "overlay")
+    expect(page.locator(".lightbox-caption")).to_have_count(0)
+    button("Details").click()
+    original = page.viewport_size
+    for size in (original, {"width": 844, "height": 390}, {"width": 320, "height": 450}):
+        page.set_viewport_size(size)
+        page.wait_for_function("""() => {
+            const image = document.querySelector('.lightbox-image');
+            const caption = document.querySelector('.lightbox-caption');
+            const rect = document.querySelector('.lightbox-figure').getBoundingClientRect();
+            return image.complete && image.naturalWidth && image.clientHeight > 0
+                && caption.clientWidth >= caption.scrollWidth && caption.clientHeight > 0
+                && rect.top >= 0 && rect.left >= 0
+                && rect.right <= innerWidth && rect.bottom <= innerHeight;
+        }""", timeout=5000)
+    page.set_viewport_size(original)
+    page.keyboard.press("Escape")
+    expect(button("Contact Sheet")).to_have_attribute("aria-pressed", "true")
 
 
 def check_retry(page):

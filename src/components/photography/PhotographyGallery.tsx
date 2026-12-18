@@ -3,10 +3,10 @@
 import SectionHeading from "../ui/SectionHeading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
-import { FiColumns, FiGrid, FiX } from "react-icons/fi";
+import { FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
-import ModeSwitch from "./ModeSwitch";
-import PhotoGallery from "./PhotoGallery";
+import GalleryLayoutSwitch from "./GalleryLayoutSwitch";
+import PhotoGallery, { type GalleryLayout } from "./PhotoGallery";
 
 function usePublicPhotos(local: readonly PhotoItem[], onReady: () => void) {
   const [uploaded, setUploaded] = useState<PhotoItem[]>([]);
@@ -48,7 +48,7 @@ interface Props {
 }
 
 export default function PhotographyGallery({ photos, albums }: Props) {
-  const [contact, setContact] = useState(false);
+  const [layout, setLayout] = useState<GalleryLayout>("masonry");
   const galleryHeading = useRef<HTMLHeadingElement>(null);
   const retryButton = useRef<HTMLButtonElement>(null);
   const onGalleryReady = useCallback(() => {
@@ -126,15 +126,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
     <>
       <SectionHeading id="gallery" title="Gallery" className="gallery-heading" headingRef={galleryHeading}>
         {items.length > 0 && (
-          <ModeSwitch
-            label="Gallery layout"
-            options={[
-              { icon: FiColumns, name: "Masonry" },
-              { icon: FiGrid, name: "Contact Sheet" },
-            ]}
-            second={contact}
-            onChange={setContact}
-          />
+          <GalleryLayoutSwitch value={layout} onChange={setLayout} />
         )}
         <div className="gallery-heading-actions">
           {items.length > 0 && (
@@ -165,7 +157,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         )}
       </div>
       {showGallery && (
-        <PhotoGallery key={placeId} layout={contact ? "contact" : "masonry"} photos={visible} albums={[...catalog.values()]} />
+        <PhotoGallery key={placeId} layout={layout} photos={visible} albums={[...catalog.values()]} />
       )}
       {(!loadingGallery || hasRetried || items.length > 0) && (
         <PhotoMap groups={groups} selected={place?.id} onSelect={selectPlace} failed={failed} resolving={resolving} />

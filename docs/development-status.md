@@ -193,3 +193,24 @@ updated the [Mango UI plan](v2-design-system-plan.md). No deployment.
   fixtures, album filtering, Contact Sheet, ArrowRight, touch emulation,
   Escape and focus return. A mocked 503 followed by success returned focus
   to the Gallery h2. Physical touch and screen reader review remain open.
+
+## Mango UI · control variants · 2026-12-17
+
+Based on `d4e500b`. Theme, gallery and viewer now share icon geometry
+and selection positioning. Added GalleryLayoutSwitch, the three variant
+specifications and a long-metadata fixture. No app dependency or deployment
+changes.
+
+- Node 24.24.0. npm run verify:release passed with the d4e500b Worker
+  supplied for rollback (15 tests). Three additional Worker smoke tests,
+  npx tsc --noEmit and npm run lint passed.
+- Chromium 143, reduced motion at 375, 768 and 1440px in light and dark.
+  All 24 full-page PNG pairs matched the base for Home, Coding, Photography
+  and About. All 24 cropped pairs matched for Masonry, Contact Sheet,
+  Details and Photo. Used local responses, blank map tiles and a local test
+  image for the populated gallery controls.
+- The browser script passed at the three widths, including pointer drag,
+  indicator position and independent viewer selection. The long caption and
+  portrait fit checks also ran at 844 × 390 and 320 × 450. These viewport
+  checks leave actual browser zoom and physical devices unverified.
+- Next, compare metadata type roles and wrapping per the UI plan.

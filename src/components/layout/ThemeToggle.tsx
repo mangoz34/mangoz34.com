@@ -23,12 +23,10 @@ export default function ThemeToggle() {
   }
   return (
     <SegmentedControl
-      className="theme-switch"
+      variant="theme"
       label="Color theme"
-      data-selection={theme}
       value={theme}
       onChange={change}
-      indicator={<span className="theme-thumb" aria-hidden="true" />}
       options={options.map(({ value, label, Icon }) => ({
         value,
         label: label + " theme",

@@ -26,8 +26,6 @@ photo lifecycle and isolated storage preview remain P0 in the site roadmap.
   and album filtering. Keep the candidate out of public routes.
 - [ ] If a real feature needs contextual help, compare a native disclosure
   against a tooltip/popover in the lab before creating another primitive.
-- [ ] Verify promoted components in their real context, including physical
-  touch and assistive technology. No public adoption is implied by this branch.
 
 ## After v22 · shared section headings and browser checks
 
@@ -45,9 +43,24 @@ CSS and native controls. Astryx remains a reference.
 - [x] Automate manual tab activation, theme persistence, fixture filtering,
   lightbox navigation, focus return and an emulated swipe.
   See the [browser checks](design-system.md#browser-checks).
-- [ ] Next, test the lab with VoiceOver and Safari on a physical phone.
-  Verify the selected tab and panel name, disabled state, focus after closing
-  the viewer, and swipe versus page scrolling. Record device and OS versions.
-  Keep tabs experimental until a real panel use case and this review exist.
-- [ ] Extend the mixed fixture with long labels and wrapped metadata. Check
-  the print and caption at 200% zoom and in landscape before changing layout.
+
+## Controls and component specifications
+
+- [x] Move icon controls to [shared geometry and variants](design-system.md#segmented-control-variants).
+  Use the same component in the lab and on Photography. Keep the header
+  theme, gallery layout and viewer display independent.
+- [x] Add a long title, caption, lens and exposure fixture. Exercise the
+  viewer in narrow and landscape windows and check the indicator after a drag.
+- [ ] Next, inventory repeated metadata styles in project counts, photo
+  counts, dates and map labels. Compare font, line height and alignment in
+  the lab before extracting shared type roles. Keep print captions separate.
+- [ ] Document spacing and wrapping rules for repeated text rows, including
+  long album names. Verify at 200% browser zoom and both color schemes.
+- [ ] Add a component example to the lab with each new shared pattern.
+  Document its inputs, state owner, layout constraints and verification steps.
+
+### Deferred device review
+
+VoiceOver and physical touch testing are deferred. Keep existing behavior
+and the lab-only status of ContentTabs. Revisit on-device checks when a
+real page needs content panels.

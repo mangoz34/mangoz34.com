@@ -9,12 +9,13 @@ const values = ["first", "second"] as const;
 
 interface ModeSwitchProps {
   label: string;
+  variant: "surface" | "overlay";
   options: [ModeOption, ModeOption];
   second: boolean;
   onChange: (second: boolean) => void;
 }
 
-export default function ModeSwitch({ label, options, second, onChange }: ModeSwitchProps) {
+export default function ModeSwitch({ label, variant, options, second, onChange }: ModeSwitchProps) {
   const pointer = useRef<{ id: number; x: number } | null>(null);
   const suppressClick = useRef(false);
 
@@ -22,7 +23,7 @@ export default function ModeSwitch({ label, options, second, onChange }: ModeSwi
     <SegmentedControl
       className="mode-switch"
       label={label}
-      data-second={second}
+      variant={variant}
       value={second ? "second" : "first"}
       options={options.map(({ icon: Icon, name }, index) => ({
         value: values[index],
@@ -56,7 +57,8 @@ export default function ModeSwitch({ label, options, second, onChange }: ModeSwi
         pointer.current = null;
         if (Math.abs(distance) > 16) {
           suppressClick.current = true;
-          onChange(distance > 0);
+          const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+          onChange(rtl ? distance < 0 : distance > 0);
         }
       }}
     />

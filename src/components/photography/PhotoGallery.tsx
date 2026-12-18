@@ -11,8 +11,10 @@ import {
 import { byCaptureDate, packPhotos } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
 
+export type GalleryLayout = "masonry" | "contact";
+
 interface PhotoGalleryProps {
-  layout: "masonry" | "contact";
+  layout: GalleryLayout;
   photos: readonly PhotoItem[];
   albums?: readonly PhotoAlbum[];
 }

@@ -43,8 +43,7 @@ Editorial styling. No Astryx code was copied.
 - **Components:** `SegmentedControl` in `src/components/ui/` renders labeled
   native buttons with a single pressed value. Tab visits native buttons;
   Enter/Space activates; Left/Right selects the adjacent option; Home/End
-  selects an endpoint. Select a component variant with the existing CSS
-  class in the caller. Use this for switching modes, not for tabs with panels
+  selects an endpoint. Choose an icon treatment with the [variant prop](#segmented-control-variants). Use this for switching modes, not for tabs with panels
   or for arbitrary multi-select filters.
 - **Patterns:** the site theme, gallery layout and lightbox display share the
   control. Each retains its own selection and appearance. The photo adapter
@@ -52,7 +51,7 @@ Editorial styling. No Astryx code was copied.
   returns focus to the original thumbnail.
 
 Run `npm run dev` and open `/design/` to try the actual theme and gallery
-components against empty, single and mixed synthetic fixtures. The route is
+components against empty, single, mixed and long-metadata synthetic fixtures. The route is
 not part of production static export. It needs no account, storage or real
 photographs. A local release check is
 `npm run build && node --test scripts/worker-smoke.test.mjs`.
@@ -136,3 +135,32 @@ in an environment with Python Playwright and its Chromium browser available.
 Set `CHROMIUM_PATH` for an existing Chromium executable. This optional check
 uses the local lab and mocked API responses. It runs separately from
 `npm run verify:release` and requires no app package changes.
+
+### Segmented control variants
+
+The caller owns `value` and handles `onChange`. Supply a group label and
+options with unique string values, readable labels and content. Keep the
+selected value in the options. The indicator follows the selected option’s
+position, so changing the order requires no new CSS.
+
+| Variant | Use | Cell | Selected state |
+| --- | --- | --- | --- |
+| `theme` | Header preference | 36 × 36 | Accent icon on a tinted circle |
+| `surface` | Gallery layout | 48 × 36 | Page background color on a foreground fill |
+| `overlay` | Viewer display | 48 × 36 | Dark icon on a light fill over a fixed dark track |
+| Omitted | Text choices in the lab | Content width | Caller supplies styles, no sliding indicator |
+
+Use `GalleryLayoutSwitch` with `value="masonry"` or `value="contact"` in
+both the preview and the gallery. Keep drag handling in `ModeSwitch`.
+Only the layout belongs to the gallery. Hiding viewer details must preserve
+that layout, the current album and the open image.
+
+Edit shared dimensions and semantic colors in `src/styles/tokens.css`.
+The three icon variants share a 3px inset and a 1px border. Their total
+height is 44px. Keep track, indicator and icon rules in
+`src/styles/segmented-control.css`. Page CSS positions the group.
+
+In `/design/`, choose **Long metadata**, switch to Contact Sheet and open
+the portrait. Toggle Photo and Details, then resize the window. Keep the
+image and print inside the stage. Allow the caption to scroll vertically
+when needed. The example uses synthetic values and inline illustrations.
