@@ -1,5 +1,6 @@
 "use client";
 
+import SectionHeading from "../ui/SectionHeading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
 import { FiColumns, FiGrid, FiX } from "react-icons/fi";
@@ -123,8 +124,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
 
   return (
     <>
-      <div className="section-head gallery-heading">
-        <h2 id="gallery" tabIndex={-1} ref={galleryHeading}>Gallery</h2>
+      <SectionHeading id="gallery" title="Gallery" className="gallery-heading" headingRef={galleryHeading}>
         {items.length > 0 && (
           <ModeSwitch
             label="Gallery layout"
@@ -142,7 +142,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
           )}
           {canManage && <a href="/photo-admin/">管理照片</a>}
         </div>
-      </div>
+      </SectionHeading>
       {placeId && !waitingForPlace && (!loadingGallery || hasRetried) && (
         <div className="place-tools">
           <button type="button" className="place-clear" onClick={() => selectPlace("")} aria-label="Clear location filter">

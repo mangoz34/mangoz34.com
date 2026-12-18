@@ -29,10 +29,25 @@ photo lifecycle and isolated storage preview remain P0 in the site roadmap.
 - [ ] Verify promoted components in their real context, including physical
   touch and assistive technology. No public adoption is implied by this branch.
 
-## Astryx-inspired work remaining after v22
+## After v22 · shared section headings and browser checks
 
-The local branch now has shared foundations, SegmentedControl, PageIntro and a development playground. Keep Astryx as an architectural reference without a runtime dependency.
+Apply the [Astryx principles](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/cli/assets/docs/principles.doc.mjs)
+and [heading guidance](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/core/src/Text/Heading.doc.mjs)
+to Mango UI. Start with the page layout, reuse components and semantic
+tokens, and verify the rendered result. Keep the current Next.js router,
+CSS and native controls. Astryx remains a reference.
 
-1. Compare the repeated section headings on Coding, Photography and the development playground. Extract only shared markup that accommodates the project count and gallery controls.
-2. Check the candidate tabs with a keyboard and screen reader before using them outside the playground. Keep the current album and layout semantics.
-3. Add repeatable browser coverage for populated gallery fixtures, focus restoration, theme persistence and touch. Preserve the isolated Worker tests alongside browser coverage.
+- [x] Share SectionHeading across Coding, Gallery, Photo Map and the lab.
+  Keep metadata and controls in their own screens. Preserve the h2, label
+  IDs, retry focus and direct flex children.
+- [x] Compare affected static exports at 375, 768 and 1440px in both themes.
+  Exercise retry with a local response and verify production excludes the lab.
+- [x] Automate manual tab activation, theme persistence, fixture filtering,
+  lightbox navigation, focus return and an emulated swipe.
+  See the [browser checks](design-system.md#browser-checks).
+- [ ] Next, test the lab with VoiceOver and Safari on a physical phone.
+  Verify the selected tab and panel name, disabled state, focus after closing
+  the viewer, and swipe versus page scrolling. Record device and OS versions.
+  Keep tabs experimental until a real panel use case and this review exist.
+- [ ] Extend the mixed fixture with long labels and wrapped metadata. Check
+  the print and caption at 200% zoom and in landscape before changing layout.

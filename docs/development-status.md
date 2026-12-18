@@ -173,3 +173,23 @@ Sites v21 was ahead of the local v18 baseline. Applied only the About page and i
 Extracted typography, layout, motion and shared PageIntro. Added spacing specimens to the development lab. No additional deployment. npm run verify:release, npx tsc --noEmit and npm run lint passed. All 18 tests passed with PHOTO_ROLLBACK_WORKER pointing to the v22 build, using isolated storage. The Worker returned 404 for the design lab.
 
 Compared static v22 and candidate Home, Coding, About and Photography at 375, 768 and 1440px in both system color schemes with reduced motion. First run showed raster differences. All 24 PNG pairs matched with GPU disabled and image decoding awaited. Static checks exclude live photo data. On the 375px development lab verified theme keyboard selection, persistence and system mode, fixture counts 0/1/3, Contact Sheet, lightbox opening, ArrowRight and Escape with focus back on a thumbnail. Next review section headings and tab accessibility per the Mango UI plan.
+
+## Mango UI · section headings and browser checks · 2026-12-17
+
+Based on `1ad9c3f`. Shared the section heading row in five places without
+changing styles or adding app dependencies. Added a local browser check and
+updated the [Mango UI plan](v2-design-system-plan.md). No deployment.
+
+- Node 24.24.0. Production build via npm run verify:release, TypeScript
+  no-emit and Next lint passed. The release command skipped optional rollback
+  on the first run. Reran all four test files with PHOTO_ROLLBACK_WORKER
+  pointing to a fresh build of 1ad9c3f. All 18 passed, including lab exclusion.
+- Chromium 143, reduced motion, 900px viewport height. Coding and Photography
+  full-page PNGs matched the base byte for byte at 375, 768 and 1440px in
+  light and dark (12 pairs). Mocked an empty gallery, anonymous session and
+  blank map tiles. External tiles failed to decode during initial capture.
+- The browser script passed at all three widths. Checked manual activation
+  and tab re-entry, explicit theme persistence and system changes, 0/1/3
+  fixtures, album filtering, Contact Sheet, ArrowRight, touch emulation,
+  Escape and focus return. A mocked 503 followed by success returned focus
+  to the Gallery h2. Physical touch and screen reader review remain open.

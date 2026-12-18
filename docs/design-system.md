@@ -117,3 +117,22 @@ The About page pairs a captioned portrait with a first-person introduction. Scho
 - **Components** include SegmentedControl. Pass a group label, options with unique string values, accessible labels and content, a selected value and an onChange handler. Use it for mutually exclusive modes. The buttons expose pressed state and support Home, End and horizontal arrows. Keep filters as independent buttons.
 - **Patterns** include PageIntro. Pass eyebrow, title, lead and description strings once per page for the shared Coding and Photography hierarchy. It owns the h1 and immediate Reveal. Home and About retain their own introductions.
 - **Development** uses `npm run dev` and `/design/` for color, type, spacing, contrast, candidate tabs and local gallery fixtures. Production excludes preview routes via next.config.ts. After building, run `node --test scripts/worker-smoke.test.mjs` to check that boundary.
+
+### SectionHeading
+
+Use `src/components/ui/SectionHeading.tsx` for an existing section row
+under the page h1. Pass a string `title` and an optional `id` for an anchor
+or aria-labelledby. Children follow the h2 as direct siblings. Coding passes
+a count, Photo Map passes its actions, and Gallery adds its layout switch
+and frame count. Use `className="gallery-heading"` for the gallery layout.
+A `headingRef` makes the h2 programmatically focusable outside the Tab order
+so Gallery can restore focus after retry. The caller decides when to focus.
+Keep standalone headings and the About grid in their existing markup.
+
+### Browser checks
+
+With `npm run dev` on port 3000, run `python scripts/mango-ui-browser.py`
+in an environment with Python Playwright and its Chromium browser available.
+Set `CHROMIUM_PATH` for an existing Chromium executable. This optional check
+uses the local lab and mocked API responses. It runs separately from
+`npm run verify:release` and requires no app package changes.

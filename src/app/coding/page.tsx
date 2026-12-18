@@ -1,3 +1,4 @@
+import SectionHeading from "../../components/ui/SectionHeading";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiServer, FiCloud, FiGithub } from "react-icons/fi";
@@ -25,12 +26,11 @@ export default function Coding() {
 
       <Reveal immediate delay={220}>
         <section className="section">
-          <div className="section-head">
-            <h2>Selected Projects</h2>
+          <SectionHeading title="Selected Projects">
             <span className="date">
               {String(projects.length).padStart(2, "0")} items
             </span>
-          </div>
+          </SectionHeading>
 
           <div className="editorial-list coding-projects">
             {projects.map((project) => {
@@ -81,9 +81,7 @@ export default function Coding() {
 
       <Reveal delay={400}>
         <section className="section">
-          <div className="section-head">
-            <h2>Experience</h2>
-          </div>
+          <SectionHeading title="Experience" />
           {experience.map((item) => (
             <div className="entry coding-experience" key={item.company}>
               <div>

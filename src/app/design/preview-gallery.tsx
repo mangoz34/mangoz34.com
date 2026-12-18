@@ -1,5 +1,6 @@
 "use client";
 
+import SectionHeading from "../../components/ui/SectionHeading";
 import { useState } from "react";
 import { FiColumns, FiGrid } from "react-icons/fi";
 import PhotoGallery from "../../components/photography/PhotoGallery";
@@ -34,15 +35,14 @@ export default function PreviewGallery() {
   return (
     <section className="section" aria-labelledby="mango-patterns">
       <p className="eyebrow">03 / Patterns</p>
-      <div className="section-head gallery-heading">
-        <h2 id="mango-patterns">Photography</h2>
+      <SectionHeading id="mango-patterns" title="Photography" className="gallery-heading">
         <ModeSwitch
           label="Gallery layout"
           options={[{ icon: FiColumns, name: "Masonry" }, { icon: FiGrid, name: "Contact Sheet" }]}
           second={contact}
           onChange={setContact}
         />
-      </div>
+      </SectionHeading>
       <p className="muted">These are local test illustrations, not portfolio photographs.</p>
       <SegmentedControl
         label="Fixture size"
