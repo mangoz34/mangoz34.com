@@ -1,6 +1,6 @@
 # Mango UI reference
 
-The shipped styles live in `src/app/globals.css`. Local Geist and Geist Mono files load through `src/app/layout.tsx`. The default follows the system. Explicit light and dark choices persist in local storage under `theme`.
+The CSS entry point is `src/app/globals.css`. Local Geist and Geist Mono files load through `src/app/layout.tsx`. The default follows the system. Explicit light and dark choices persist in local storage under `theme`.
 
 | Variable | Light | Dark |
 | --- | --- | --- |
@@ -108,3 +108,12 @@ Thumbnails start at 800 px and 0.82. Both use WebP with JPEG fallback.
 When a variant exceeds its byte budget, retry at lower quality, then reduce
 dimensions. Always resample from the decoded original. Existing uploads keep
 their current sizes.
+
+The About page pairs a captioned portrait with a first-person introduction. School and contact follow the same two-column alignment. At 650px and below, the caption sits beside the smaller portrait and each section stacks.
+
+## Mango UI foundations and page introductions
+
+- **Foundations** live in `src/styles/`. Import tokens before typography, layout and motion. Keep the Tailwind import in globals.css only. Use the spacing scale for matching gaps and preserve fluid sizing. Reveal motion runs only when the visitor allows animation.
+- **Components** include SegmentedControl. Pass a group label, options with unique string values, accessible labels and content, a selected value and an onChange handler. Use it for mutually exclusive modes. The buttons expose pressed state and support Home, End and horizontal arrows. Keep filters as independent buttons.
+- **Patterns** include PageIntro. Pass eyebrow, title, lead and description strings once per page for the shared Coding and Photography hierarchy. It owns the h1 and immediate Reveal. Home and About retain their own introductions.
+- **Development** uses `npm run dev` and `/design/` for color, type, spacing, contrast, candidate tabs and local gallery fixtures. Production excludes preview routes via next.config.ts. After building, run `node --test scripts/worker-smoke.test.mjs` to check that boundary.

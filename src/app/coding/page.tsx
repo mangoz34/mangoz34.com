@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiServer, FiCloud, FiGithub } from "react-icons/fi";
+import PageIntro from "../../components/ui/PageIntro";
 import Reveal from "../../components/ui/Reveal";
 import { experience, projects, technicalInterests, toolGroups } from "../../data/portfolio";
 
@@ -15,16 +16,12 @@ export const metadata: Metadata = {
 export default function Coding() {
   return (
     <>
-      <Reveal immediate>
-        <section className="hero page-hero">
-          <p className="eyebrow">02 / Creating</p>
-          <h1>Coding.</h1>
-          <p className="lead">Turning ideas into working systems.</p>
-          <p className="muted prose">
-            I enjoy building software, exploring computer systems, and figuring out how things work.
-          </p>
-        </section>
-      </Reveal>
+      <PageIntro
+        eyebrow="02 / Creating"
+        title="Coding."
+        lead="Turning ideas into working systems."
+        description="I enjoy building software, exploring computer systems, and figuring out how things work."
+      />
 
       <Reveal immediate delay={220}>
         <section className="section">

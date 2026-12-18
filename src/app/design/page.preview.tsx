@@ -54,6 +54,15 @@ export default function DesignPreview() {
             <dd><code>35 mm · ƒ/2.8 · 1/250 s</code></dd>
           </div>
         </dl>
+        <h3>Spacing</h3>
+        <ul className={styles.spacing}>
+          {[1, 2, 3, 4, 6, 8, 10].map((step) => (
+            <li key={step}>
+              <code>--space-{step}</code>
+              <span style={{ width: `var(--space-${step})` }} aria-hidden="true" />
+            </li>
+          ))}
+        </ul>
         <ContrastCheck />
       </section>
       <section className="section" aria-labelledby="mango-components">

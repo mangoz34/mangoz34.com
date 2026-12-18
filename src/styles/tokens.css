@@ -9,6 +9,16 @@
   --focus-width: 2px;
   --focus-offset: 4px;
   --focus-color: var(--accent);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --motion-control: 220ms;
+  --motion-reveal: 780ms;
+  --ease-reveal: cubic-bezier(.22,1,.36,1);
   --motion-fast: 180ms;
 }
 

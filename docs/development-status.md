@@ -159,3 +159,17 @@ artifact. Chrome preview used synthetic images with public gallery dimensions
 and metadata at 1363×936, 375×667 and 844×390. Portrait and landscape prints
 and the photo-only view fit without vertical overflow. Physical Safari testing
 remains open.
+
+## Local About draft · 2026-12-17
+
+Reworked About around the photo map and Discord bot. Build, typecheck and lint passed. Chrome screenshots before and after at 375, 768 and 1440px in light and dark with reduced motion confirmed the portrait loaded and no horizontal overflow. Exported résumé matched the source PDF. Static preview excludes live gallery data. Review the first-person copy and confirm the city links against live data before publication. No deployment.
+
+## Published About · Sites v22 · 2026-12-17
+
+Sites v21 was ahead of the local v18 baseline. Applied only the About page and its CSS to v21. Published source 4d020304310e12ecb68092c7ba8b66a912ce8fbb with existing access and bindings. Confirmed the portrait caption and Discord bot text at https://mangoz34.com/about/. Copy remains provisional. Synced intervening application changes into the local working tree.
+
+## Mango UI · local follow-up
+
+Extracted typography, layout, motion and shared PageIntro. Added spacing specimens to the development lab. No additional deployment. npm run verify:release, npx tsc --noEmit and npm run lint passed. All 18 tests passed with PHOTO_ROLLBACK_WORKER pointing to the v22 build, using isolated storage. The Worker returned 404 for the design lab.
+
+Compared static v22 and candidate Home, Coding, About and Photography at 375, 768 and 1440px in both system color schemes with reduced motion. First run showed raster differences. All 24 PNG pairs matched with GPU disabled and image decoding awaited. Static checks exclude live photo data. On the 375px development lab verified theme keyboard selection, persistence and system mode, fixture counts 0/1/3, Contact Sheet, lightbox opening, ArrowRight and Escape with focus back on a thumbnail. Next review section headings and tab accessibility per the Mango UI plan.

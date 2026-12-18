@@ -1,10 +1,12 @@
 # mangoz34.com roadmap
 
-Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v18 · Previous GitHub baseline `9eec229`
+Updated 2026-12-17 · [Live site](https://mangoz34.com) · Sites v22 · GitHub baseline `53e7dcd`
 
 Jerry's homepage gives photography and coding equal weight. Keep the short introduction, photography cover, code sample and About link. Let visitors browse photographs without signing in and find projects before employment history. The next milestone is a reliable photo publishing workflow and a site ready to lose its “currently being refactored” notice.
 
-## What shipped
+See [the verification log](development-status.md) for the v22 About release and subsequent local Mango UI changes.
+
+## What shipped in v18
 
 | Area | v18 behavior | Where to edit |
 | --- | --- | --- |

@@ -1,0 +1,6 @@
+.shell { width:min(100% - var(--shell-gutter) * 2, var(--shell-max)); margin-inline:auto; }
+.hero { padding:clamp(64px,10vw,120px) 0; max-width:760px; }
+.section { border-top:1px solid var(--line); padding:var(--space-10) 0; }
+.section-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-4); }
+.personal-note { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-4); flex-wrap:wrap; }
+.page-hero { padding-bottom:clamp(40px,7vw,72px); }
