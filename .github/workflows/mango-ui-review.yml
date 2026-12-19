@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mango-ui-viewer-gestures
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   review:
@@ -30,13 +30,15 @@ jobs:
       - name: Exercise the design lab
         run: |
           python -m pip install playwright==1.66.1
-          python -m playwright install chromium
-          npm run dev -- --hostname 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
-          trap 'kill $! || true; tail -80 "$RUNNER_TEMP/dev.log"' EXIT
+          python -m playwright install --with-deps chromium webkit
+          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true; tail -80 "$RUNNER_TEMP/dev.log"' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3000/design/ -o /dev/null
+          python scripts/mango-ui-webkit.py
           python scripts/mango-ui-zoom.py
           python scripts/mango-ui-browser.py
-          kill $! || true
+          kill "$server" || true
           trap - EXIT
       - uses: actions/checkout@v6
         with:
