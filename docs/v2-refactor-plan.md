@@ -25,8 +25,9 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
   migrated storage, the photo lifecycle and upload failure recovery. See the
   [photo release checkpoint](photo-release-checkpoint.md).
 - [ ] Resolve the legacy GitHub Pages workflow before merging to main. It
-  uploads only out/ and cannot serve the photo API. Decide how to run the new
-  gate in CI without deploying from a review branch.
+  uploads only out/ and cannot serve the photo API. Evaluate the
+  [Mango UI branch check](photo-release-checkpoint.md#branch-check)
+  before adding a shared CI gate.
 - [ ] Create an isolated preview with an empty D1 database and R2 bucket. Apply migrations in order. Verify owner identity through the hosting layer. Check anonymous visitors cannot read drafts or change photos.
 - [ ] Exercise the full photo lifecycle in the hosted preview with a disposable image. Upload a draft, assign an album, publish, set the cover, rename the album and unpublish. Verify the public gallery, direct media URL and cover after each change. Repeat with no published images.
 - [ ] Record the Git commit, Sites version and migration state for each release. The checkpoint can replay a locally built prior Worker on the candidate’s fixture storage; repeat the rollback rehearsal in a hosted preview. Back up data separately before schema changes.
@@ -36,6 +37,8 @@ GitHub revision `005821e` contains a separate design experiment. Its map, token 
 ## P1 · Finish the visitor experience
 
 - [ ] Check the published Masonry and Contact Sheet layouts with a larger mixed-orientation album.
+  The [browser fixture](design-system.md#counts-and-dates) covers 24 synthetic
+  frames on the review branch. Repeat the check with approved content.
 - [x] Restore Contact Sheet as the alternate layout on the live site. Show titles, locations and dates in Contact Sheet. Share album filters, photo order and the lightbox across both modes.
 
 - [x] Distinguish loading, an empty library and a failed gallery request. The review branch keeps local photos usable and retries without reloading the page.

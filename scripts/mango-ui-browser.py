@@ -1,7 +1,11 @@
 """Optional local browser checks. Start npm run dev first. No live photo access."""
+import gzip
+import json
 import os
 
 from playwright.sync_api import expect, sync_playwright
+
+from mango_ui_checks import check_albums, check_print
 
 BASE = "http://127.0.0.1:3000"
 
@@ -91,6 +95,7 @@ def check_lab(page):
 
     button("Long metadata").click()
     expect(page.locator(".photo-title")).to_have_count(3)
+    check_albums(page)
     photos.nth(1).click()
     expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
     check_indicator(page, "overlay")
@@ -101,15 +106,7 @@ def check_lab(page):
     original = page.viewport_size
     for size in (original, {"width": 844, "height": 390}, {"width": 320, "height": 450}):
         page.set_viewport_size(size)
-        page.wait_for_function("""() => {
-            const image = document.querySelector('.lightbox-image');
-            const caption = document.querySelector('.lightbox-caption');
-            const rect = document.querySelector('.lightbox-figure').getBoundingClientRect();
-            return image.complete && image.naturalWidth && image.clientHeight > 0
-                && caption.clientWidth >= caption.scrollWidth && caption.clientHeight > 0
-                && rect.top >= 0 && rect.left >= 0
-                && rect.right <= innerWidth && rect.bottom <= innerHeight;
-        }""", timeout=5000)
+        check_print(page)
     page.set_viewport_size(original)
     page.keyboard.press("Escape")
     expect(button("Contact Sheet")).to_have_attribute("aria-pressed", "true")
@@ -128,6 +125,72 @@ def check_retry(page):
     expect(page.locator(".gallery-empty")).to_be_visible()
 
 
+def check_city_filter(page):
+    # Isolate city resolution and tile loading from external services.
+    city = "NorthBankOfTheRiverWithAnUninterruptedName"
+    index = {"countries": {"XX": "Example"}, "regions": {},
+             "cities": [[42, city, "XX", "", 0, 0, []]]}
+    page.route("**/photo-cities.gz", lambda route: route.fulfill(
+        body=gzip.compress(json.dumps(index).encode()), content_type="application/gzip"))
+    page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
+    page.route("**/api/photo-admin/session", lambda route: route.fulfill(json={"canManage": False}))
+    photos = []
+    for i in range(24):
+        width, height = [(900, 600), (600, 900), (800, 800)][i % 3]
+        photos.append({
+            "alt": "Synthetic sample", "id": str(i), "title": f"Sample {i + 1}",
+            "width": width, "height": height, "location": city if i == 0 else "",
+            "albumId": "試作" if i < 12 else "Studies",
+            "src": f"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20{width}%20{height}'/%3E",
+        })
+    page.route("**/api/gallery", lambda route: route.fulfill(json={"photos": photos}))
+    page.goto(BASE + "/photography/")
+    heading = page.locator("h2#gallery")
+    count = page.locator(".gallery-heading-actions .date")
+    button = page.get_by_role("button", name=f"{city}, XX 1", exact=True)
+    expect(button).to_be_visible()
+    expect(count).to_have_text("24 frames")
+    for scheme in ("dark", "light"):
+        page.emulate_media(color_scheme=scheme)
+        expect(page.locator("html")).to_have_css("color-scheme", scheme)
+        expect(button).to_have_attribute("aria-pressed", "false")
+        assert button.evaluate("""button =>
+            button.scrollWidth <= button.clientWidth &&
+            button.getBoundingClientRect().right <= button.parentElement.getBoundingClientRect().right + 1
+        """)
+        album = page.get_by_role("button", name="Studies 12", exact=True)
+        album.press("Enter")
+        triggers = page.locator(".photo-trigger")
+        expect(triggers).to_have_count(12)
+        for layout in ("Contact Sheet", "Masonry"):
+            page.get_by_role("button", name=layout, exact=True).press("Enter")
+            expect(album).to_have_attribute("aria-pressed", "true")
+            expect(triggers).to_have_count(12)
+            expect(triggers.first).to_have_accessible_name("View photograph: Sample 13")
+            triggers.first.press("Enter")
+            dialog = page.get_by_role("dialog")
+            expect(dialog).to_have_accessible_name("Sample 13")
+            page.keyboard.press("ArrowRight")
+            expect(dialog).to_have_accessible_name("Sample 14")
+            page.keyboard.press("Escape")
+            expect(triggers.first).to_be_focused()
+        button.press("Enter")
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(heading).to_be_focused()
+        expect(count).to_have_text("1 frame")
+        expect(triggers).to_have_count(1)
+        expect(album).to_have_count(0)
+        expect(page.get_by_role("button", name="試作 1", exact=True)).to_be_visible()
+        clear = page.get_by_role("button", name="Clear location filter")
+        expect(clear).to_contain_text(city)
+        assert clear.evaluate("el => el.scrollWidth <= el.clientWidth")
+        clear.press("Space")
+        expect(heading).to_be_focused()
+        expect(count).to_have_text("24 frames")
+        expect(triggers).to_have_count(24)
+        expect(page.get_by_role("button", name="試作 12", exact=True)).to_be_visible()
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
     for width in (375, 768, 1440):
@@ -135,6 +198,7 @@ with sync_playwright() as pw:
                                 has_touch=True, reduced_motion="reduce", color_scheme="light")
         check_lab(page)
         check_retry(page)
+        check_city_filter(page)
         page.close()
         print(f"{width}px passed")
     browser.close()

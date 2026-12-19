@@ -24,6 +24,10 @@ const fixtures: PhotoItem[] = sizes.map(([width, height, color], index) => ({
 }));
 
 const albums = [{ id: "horizontal", title: "Horizontal" }, { id: "vertical", title: "Vertical" }];
+const longAlbums = [
+  { id: "horizontal", title: "Studies of overlapping planes in the last light of a long afternoon" },
+  { id: "vertical", title: "VerticalStudyWithAnUninterruptedAlbumNameForNarrowScreens" },
+];
 const detailed: PhotoItem[] = fixtures.map(photo => ({
   ...photo,
   title: "A study of light and shadow across overlapping planes",
@@ -62,7 +66,7 @@ export default function PreviewGallery() {
         value={sample}
         onChange={setSample}
       />
-      <PhotoGallery key={sample} layout={layout} photos={photos} albums={albums} />
+      <PhotoGallery key={sample} layout={layout} photos={photos} albums={sample === "Long metadata" ? longAlbums : albums} />
     </section>
   );
 }

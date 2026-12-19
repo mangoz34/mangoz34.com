@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CountedLabel from "../../components/ui/CountedLabel";
 import ContrastCheck from "./_lab/contrast-check";
 import ContentTabs from "./_lab/content-tabs";
 import PreviewGallery from "./preview-gallery";
@@ -52,6 +53,29 @@ export default function DesignPreview() {
           <div>
             <dt className="eyebrow">Metadata / Geist Mono</dt>
             <dd><code>35 mm · ƒ/2.8 · 1/250 s</code></dd>
+          </div>
+        </dl>
+        <h3 id="metadata-roles">Counts and dates</h3>
+        <dl className={styles.typeSpecimens} aria-labelledby="metadata-roles">
+          <div>
+            <dt>Section totals</dt>
+            <dd><span className="date">03 items</span> / <span className="date">12 frames</span></dd>
+          </div>
+          <div>
+            <dt>Timeline</dt>
+            <dd><span className="date">2024 – 2026</span></dd>
+          </div>
+          <div>
+            <dt>Album filter</dt>
+            <dd><CountedLabel variant="album" label="Study" count={12} /></dd>
+          </div>
+          <div>
+            <dt>City index</dt>
+            <dd><CountedLabel variant="city" label="Sample city" count={12} /></dd>
+          </div>
+          <div>
+            <dt>Contact sheet</dt>
+            <dd className="photo-meta"><span className="photo-sub">2026-12-17</span></dd>
           </div>
         </dl>
         <h3>Spacing</h3>

@@ -6,5 +6,20 @@ h3 { font-size:18px; font-weight:600; }
 p { margin:12px 0; }
 .lead { font-size:clamp(20px,3vw,30px); color:var(--muted); letter-spacing:-.035em; }
 .muted { color:var(--muted); }
-.date,.tags { font-family:var(--font-mono),monospace; font-size:12px; color:var(--muted); }
+.date,.tags,.label-count { font-family:var(--font-mono),monospace; font-size:12px; color:var(--muted); }
+
+.counted-label {
+  display:inline-flex;
+  min-inline-size:0;
+  max-inline-size:100%;
+  align-items:center;
+  gap:var(--space-2);
+  font-size:14px;
+  text-align:start;
+}
+.counted-label bdi { min-inline-size:0; overflow-wrap:anywhere; }
+.label-count { flex:none; white-space:nowrap; line-height:normal; }
+.counted-label[data-variant="album"] { align-items:baseline; gap:6px; }
+.counted-label[data-variant="album"] .label-count { font-size:11px; }
+
 .prose { max-width:62ch; }

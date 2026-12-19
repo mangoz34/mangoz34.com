@@ -51,12 +51,12 @@ CSS and native controls. Astryx remains a reference.
   theme, gallery layout and viewer display independent.
 - [x] Add a long title, caption, lens and exposure fixture. Exercise the
   viewer in narrow and landscape windows and check the indicator after a drag.
-- [ ] Next, inventory repeated metadata styles in project counts, photo
+- [x] Inventory repeated metadata styles in project counts, photo
   counts, dates and map labels. Compare font, line height and alignment in
   the lab before extracting shared type roles. Keep print captions separate.
-- [ ] Document spacing and wrapping rules for repeated text rows, including
+- [x] Document spacing and wrapping rules for repeated text rows, including
   long album names. Verify at 200% browser zoom and both color schemes.
-- [ ] Add a component example to the lab with each new shared pattern.
+- [x] Add a component example to the lab with each new shared pattern.
   Document its inputs, state owner, layout constraints and verification steps.
 
 ### Deferred device review
@@ -64,3 +64,23 @@ CSS and native controls. Astryx remains a reference.
 VoiceOver and physical touch testing are deferred. Keep existing behavior
 and the lab-only status of ContentTabs. Revisit on-device checks when a
 real page needs content panels.
+
+## Metadata review
+
+[Upstream Text](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/core/src/Text/Text.doc.mjs)
+separates labels from supporting text. Mango UI keeps the name in the
+button foreground and uses the existing muted mono style for the count.
+Both remain visible at narrow widths so visitors can distinguish similar
+album names without hover. The native button supplies interaction semantics.
+See the [type inventory and examples](design-system.md#counts-and-dates)
+and [verification log](development-status.md#metadata-and-filter-rows).
+
+### Next review
+
+- [ ] Compare the owner-approved gallery on a real device with the synthetic
+  browser fixtures. Include a long album label, zoom and a city filter.
+- [ ] Check screen reader announcements of names, counts and selection before
+  considering any change to native album buttons. Keep filter and tab roles separate.
+- [ ] Verify the map index and filter reset with the isolated hosting preview
+  described in the [site roadmap](v2-refactor-plan.md). Keep credentials and
+  private locations outside the workbench.

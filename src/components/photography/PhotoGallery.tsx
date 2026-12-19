@@ -1,10 +1,12 @@
 "use client";
 
+import CountedLabel from "../ui/CountedLabel";
 import Image from "next/image";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiCamera } from "react-icons/fi";
 import {
   filterPhotosByAlbum,
+  getAlbumFilters,
   type PhotoAlbum,
   type PhotoItem,
 } from "../../data/photos";
@@ -29,17 +31,12 @@ export default function PhotoGallery({
   const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const lastOpenedPhotoId = useRef<string | null>(null);
 
-  const visibleAlbums = useMemo(
-    () =>
-      albums.filter((album) =>
-        photos.some((photo) => photo.albumId === album.id),
-      ),
-    [albums, photos],
-  );
-
+  const visibleAlbums = useMemo(() => getAlbumFilters(photos, albums), [photos, albums]);
+  const selectedAlbum = visibleAlbums.find(album => album.id === selectedAlbumId);
+  const activeAlbumId = selectedAlbum?.id ?? null;
   const visiblePhotos = useMemo(
-    () => byCaptureDate(filterPhotosByAlbum(photos, selectedAlbumId)),
-    [photos, selectedAlbumId],
+    () => byCaptureDate(filterPhotosByAlbum(photos, activeAlbumId)),
+    [photos, activeAlbumId],
   );
 
   const grid = useRef<HTMLDivElement>(null);
@@ -71,11 +68,6 @@ export default function PhotoGallery({
   const packed = useMemo(() => masonry && metrics && metrics.columns > 1 && metrics.width > 0
     ? packPhotos(visiblePhotos, metrics.width, metrics.columns, metrics.gap)
     : null, [masonry, metrics, visiblePhotos]);
-
-  const selectedAlbum = useMemo(
-    () => visibleAlbums.find((album) => album.id === selectedAlbumId) ?? null,
-    [visibleAlbums, selectedAlbumId],
-  );
 
   // A gallery retry can prepend uploads while a local photograph is open.
   const activeIndex = activePhotoId === null
@@ -115,34 +107,20 @@ export default function PhotoGallery({
     <div className="gallery-container">
       {visibleAlbums.length > 0 && (
         <div className="album-bar" role="group" aria-label="Filter photographs by album">
-          <button
-            type="button"
-            className="album-tab"
-            aria-pressed={selectedAlbumId === null}
-            onClick={() => {
-              setSelectedAlbumId(null);
-              setActivePhotoId(null);
-            }}
-          >
-            All <span className="album-count">{photos.length}</span>
-          </button>
-          {visibleAlbums.map((album) => {
-            const count = photos.filter((p) => p.albumId === album.id).length;
-            return (
-              <button
-                key={album.id}
-                type="button"
-                className="album-tab"
-                aria-pressed={selectedAlbumId === album.id}
-                onClick={() => {
-                  setSelectedAlbumId(album.id);
-                  setActivePhotoId(null);
-                }}
-              >
-                {album.title} <span className="album-count">{count}</span>
-              </button>
-            );
-          })}
+          {[{ id: null, title: "All", count: photos.length }, ...visibleAlbums].map(album => (
+            <button
+              key={album.id === null ? "all" : `album:${album.id}`}
+              type="button"
+              className="album-tab"
+              aria-pressed={activeAlbumId === album.id}
+              onClick={() => {
+                setSelectedAlbumId(album.id);
+                setActivePhotoId(null);
+              }}
+            >
+              <CountedLabel variant="album" label={album.title} count={album.count} />
+            </button>
+          ))}
         </div>
       )}
 
