@@ -280,3 +280,24 @@ Playwright WebKit 27.2 on Linux passed mobile emulation at 390 × 844 and
 advanced through wraparound and verified focus after closing. Confirm actual
 speech, scrolling, pinch zoom and VoiceOver gestures on iPhone before drawing
 device conclusions. The hosted preview and production storage were untouched.
+
+## PR 4 · focus after replacing a caption
+
+[Review reproduction](https://github.com/mangoz34/mangoz34.com/pull/4#discussion_r4990058992)
+covered Chrome dropping focus to the body when a keyed figure removed its
+focused caption. In `dbcf672` the open dialog restores focus to Close after
+the print changes only if focus has left the dialog. The existing display
+and navigation controls keep focus when they remain mounted.
+
+The Chromium test opens the first Long metadata print at 320 × 320, confirms
+caption overflow, then focuses that caption. Two page-level ArrowRight
+presses reach 02 / 03 and 03 / 03 without refocusing. It also checks that
+Previous retains focus during reverse navigation and Escape returns to the
+opening thumbnail.
+
+The first attempt passed the caption check but the city test could not
+find the Sample 13 dialog. The [same commit on rerun](https://github.com/mangoz34/mangoz34.com/actions/runs/50544524273/attempts/2)
+passed TypeScript, lint, production build, Chromium, WebKit, all 19 Node
+tests including rollback, and 36 screenshot pairs. The city failure did
+not reproduce. If it recurs, capture the layout and focused element around
+the Sample 13 activation. Physical assistive technology checks remain open.
