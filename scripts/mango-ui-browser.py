@@ -75,6 +75,36 @@ def check_viewer_input(dialog):
     expect(dialog).to_have_accessible_name("Horizontal study")
 
 
+def check_caption_navigation(page, dialog, opener):
+    original = page.viewport_size
+    page.set_viewport_size({"width": 320, "height": 320})
+    opener.press("Enter")
+    counter = dialog.locator(".lightbox-counter")
+    expect(counter).to_have_text("01 / 03")
+    caption = dialog.locator("figcaption")
+    expect(caption).to_be_visible()
+    assert caption.evaluate("el => el.scrollHeight > el.clientHeight")
+    caption.focus()
+    expect(caption).to_be_focused()
+
+    # Use the real focus for both key presses. Locator.press would refocus.
+    close = dialog.get_by_role("button", name="Close photograph viewer")
+    for expected in ("02 / 03", "03 / 03"):
+        page.keyboard.press("ArrowRight")
+        expect(counter).to_have_text(expected)
+        expect(close).to_be_focused()
+    expect(dialog).to_have_accessible_description("Photograph 3 of 3")
+
+    previous = dialog.get_by_role("button", name="Previous photograph")
+    previous.focus()
+    page.keyboard.press("ArrowLeft")
+    expect(counter).to_have_text("02 / 03")
+    expect(previous).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(opener).to_be_focused()
+    page.set_viewport_size(original)
+
+
 def check_lab(page):
     page.goto(BASE + "/design/")
     # The palette is measured only after hydration.
@@ -160,6 +190,7 @@ def check_lab(page):
     button("Long metadata").click()
     expect(page.locator(".photo-title")).to_have_count(3)
     check_albums(page)
+    check_caption_navigation(page, dialog, photos.first)
     photos.nth(1).click()
     expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
     caption = dialog.locator(".lightbox-caption")

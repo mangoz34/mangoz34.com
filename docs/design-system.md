@@ -209,7 +209,9 @@ In `/design/`, choose **Mixed** and open the first illustration. Close has
 initial focus. Left and Right cycle through the filtered set. In the Photo
 display switch, those keys change the display while keeping the image.
 Modified keys are left to the browser. Escape or Close returns focus to
-the original thumbnail, even after viewing a different frame.
+the original thumbnail, even after viewing a different frame. When a photo
+change removes a focused caption, focus returns to Close so the next arrow
+key still reaches the dialog. Persistent controls keep their focus.
 
 With multiple frames the dialog name comes from the title or alt text.
 Its description and a polite status give the position within the current

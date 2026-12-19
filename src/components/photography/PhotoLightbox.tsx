@@ -57,6 +57,14 @@ export default function PhotoLightbox({
   }, [isOpen]);
 
   useLayoutEffect(() => {
+    // Replacing the keyed figure can remove a focused, scrollable caption.
+    const dialog = dialogRef.current;
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [currentPhoto?.id, photoOnly]);
+
+  useLayoutEffect(() => {
     swipe.current = null;
     const figure = figureRef.current;
     const slot = figure?.parentElement;
