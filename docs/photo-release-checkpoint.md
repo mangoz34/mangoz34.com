@@ -30,10 +30,10 @@ the rollback case is skipped. It does not swap a hosted deployment.
 ### Branch check
 
 The [Mango UI review workflow](../.github/workflows/mango-ui-review.yml)
-runs on code pushes to `feat/mango-ui-metadata` with read-only repository
+runs on code pushes to `feat/mango-ui-viewer-gestures` with read-only repository
 access. Documentation-only pushes skip it. The job builds the candidate,
 runs the Worker smoke tests and browser checks, then builds the pinned
-`0cbf770` reference in a separate directory. It runs the Node tests from
+`61df1bd` reference in a separate directory. It runs the Node tests from
 `verify:release` against the existing build with `PHOTO_ROLLBACK_WORKER`
 pointing at that reference. The same reference supplies the static page
 comparisons. No hosted storage or deployment credentials are required.

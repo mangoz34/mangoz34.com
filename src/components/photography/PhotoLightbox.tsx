@@ -2,7 +2,7 @@
 
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
@@ -19,11 +19,12 @@ export default function PhotoLightbox({
   onClose,
   onChangeIndex,
 }: PhotoLightboxProps) {
+  const positionId = useId();
   const [photoOnly, setPhotoOnly] = useState(false);
   const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const touchStartX = useRef<number | null>(null);
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < photos.length;
   const currentPhoto = isOpen ? photos[activeIndex] : null;
@@ -42,6 +43,7 @@ export default function PhotoLightbox({
       closeButtonRef.current?.focus();
 
       return () => {
+        swipe.current = null;
         document.body.style.overflow = previousOverflow;
         if (dialog.open) {
           dialog.close();
@@ -55,6 +57,15 @@ export default function PhotoLightbox({
   }, [isOpen]);
 
   useLayoutEffect(() => {
+    // Replacing the keyed figure can remove a focused, scrollable caption.
+    const dialog = dialogRef.current;
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [currentPhoto?.id, photoOnly]);
+
+  useLayoutEffect(() => {
+    swipe.current = null;
     const figure = figureRef.current;
     const slot = figure?.parentElement;
     if (!figure || !slot || !currentPhoto) return;
@@ -84,23 +95,18 @@ export default function PhotoLightbox({
     return () => observer.disconnect();
   }, [currentPhoto, photoOnly]);
 
-  useEffect(() => {
-    if (!isOpen || activeIndex === null) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || !hasMultiple || activeIndex === null) return;
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        onChangeIndex((activeIndex - 1 + photos.length) % photos.length);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        onChangeIndex((activeIndex + 1) % photos.length);
-      }
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDialogElement>) {
+    // The display switch consumes its own arrows before they reach the dialog.
+    if (event.defaultPrevented || !hasMultiple || event.nativeEvent.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      handlePrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      handleNext();
     }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, hasMultiple, activeIndex, photos.length, onChangeIndex]);
+  }
 
   function handlePrev() {
     if (!hasMultiple || activeIndex === null) return;
@@ -113,24 +119,28 @@ export default function PhotoLightbox({
   }
 
   function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target instanceof Element && !event.target.closest("button, img, .mode-switch") && window.getSelection()?.isCollapsed !== false) {
+    if (event.target instanceof Element && !event.target.closest("button, .lightbox-figure, .mode-switch") && window.getSelection()?.isCollapsed !== false) {
       onClose();
     }
   }
 
   function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-    if (!hasMultiple || event.touches.length !== 1) return;
-    touchStartX.current = event.touches[0].clientX;
+    swipe.current = null;
+    if (!hasMultiple || event.touches.length !== 1 ||
+        (event.target instanceof Element && event.target.closest("button, figcaption"))) return;
+    const touch = event.touches[0];
+    swipe.current = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
   }
 
   function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
-    if (!hasMultiple || touchStartX.current === null || event.changedTouches.length !== 1) {
-      touchStartX.current = null;
-      return;
-    }
-    const deltaX = event.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(deltaX) < 48) return;
+    const start = swipe.current;
+    swipe.current = null;
+    if (!hasMultiple || !start || event.touches.length || event.changedTouches.length !== 1) return;
+    const end = event.changedTouches[0];
+    if (end.identifier !== start.id) return;
+    const deltaX = end.clientX - start.x;
+    const deltaY = end.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
     if (deltaX > 0) handlePrev();
     else handleNext();
   }
@@ -148,19 +158,29 @@ export default function PhotoLightbox({
       ref={dialogRef}
       className="lightbox"
       aria-label={currentPhoto?.title || currentPhoto?.alt || "Photograph viewer"}
+      aria-describedby={hasMultiple && currentPhoto ? positionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
       onClick={handleBackdropClick}
+      onKeyDown={handleKeyDown}
+      onTouchStartCapture={(event) => {
+        if (event.touches.length > 1) swipe.current = null;
+      }}
     >
       {currentPhoto && (
         <div
           className="lightbox-shell"
           data-photo-only={photoOnly}
         >
+          {hasMultiple && activeIndex !== null && (
+            <span id={positionId} className="sr-only" role="status" aria-atomic="true">
+              Photograph {activeIndex + 1} of {photos.length}
+            </span>
+          )}
           <div className="lightbox-bar">
-            <span className="lightbox-counter">
+            <span className="lightbox-counter" aria-hidden="true">
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}
@@ -191,6 +211,7 @@ export default function PhotoLightbox({
             data-multiple={hasMultiple}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onTouchCancel={() => { swipe.current = null; }}
           >
             {hasMultiple && (
               <button

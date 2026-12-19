@@ -220,6 +220,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   container-type:size;
 }
 .lightbox-figure {
+  cursor:default;
   --mat:clamp(10px, 2vmin, 24px);
   margin:0;
   padding:var(--mat);
@@ -242,6 +243,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   cursor:default;
 }
 .lightbox-caption {
+  cursor:text;
   flex:none;
   max-height:50cqh;
   overflow:auto;
