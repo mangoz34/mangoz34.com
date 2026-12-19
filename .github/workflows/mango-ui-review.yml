@@ -6,16 +6,16 @@ permissions:
   contents: read
 concurrency:
   group: mango-ui-metadata
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   review:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -30,4 +30,5 @@ jobs:
           npm run dev -- --hostname 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
           trap 'kill $! || true; tail -80 "$RUNNER_TEMP/dev.log"' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3000/design/ -o /dev/null
+          python scripts/mango-ui-zoom.py
           python scripts/mango-ui-browser.py
