@@ -214,3 +214,20 @@ changes.
   portrait fit checks also ran at 844 × 390 and 320 × 450. These viewport
   checks leave actual browser zoom and physical devices unverified.
 - Next, compare metadata type roles and wrapping per the UI plan.
+
+## Mango UI · metadata and filter rows · 2026-12-19
+
+Started from refactor/v2 at `0cbf770`. Inventory and synthetic albums at
+`20ca75c`. [Initial zoom run](https://github.com/mangoz34/mangoz34.com/actions/runs/50487999965)
+and [shared labels](https://github.com/mangoz34/mangoz34.com/actions/runs/50488189799)
+passed on GitHub-hosted Ubuntu with Node 22. TypeScript, lint, build and
+production preview exclusion passed. Chromium tested 375, 768 and 1440px
+with reduced motion, plus tab zoom at 960px and 480px effective width in
+both themes. Section dates and totals stayed at 12px/19.8px. The standalone
+album sample previously inherited the body line height. The lab now uses
+the same normal line height as the button. Contact dates stayed 11px/16.5px
+and 10px/15px. The viewer kept its separate print styles.
+
+The next checks cover a larger mixed album, city filtering, rollback
+against the base Worker and static comparisons. No publication or real
+photo storage changes. Physical touch and assistive technology remain open.

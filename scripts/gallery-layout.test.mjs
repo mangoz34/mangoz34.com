@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { getAlbumFilters, filterPhotosByAlbum } from "../src/data/photos.ts";
 import { byCaptureDate, packPhotos } from "../src/components/photography/galleryLayout.ts";
 
 test("newest capture first, stable ties, invalid and missing dates last", () => {
@@ -30,4 +31,23 @@ test("resizing keeps frames within the grid, in order and separated", () => {
       }
     });
   }
+});
+
+test("filter counts follow the visible set and retain catalog order and descriptions", () => {
+  const catalog = [
+    { id: "未使用", title: "Empty" },
+    { id: "__proto__", title: "First", description: "Caption" },
+    { id: "all", title: "Second" },
+  ];
+  const photos = ["all", undefined, "__proto__", "all", "unknown"].map(albumId => ({ albumId }));
+  const filters = getAlbumFilters(photos, catalog);
+  assert.deepEqual(filters, [{ ...catalog[1], count: 1 }, { ...catalog[2], count: 2 }]);
+  for (const { id, count } of filters) {
+    assert.equal(filterPhotosByAlbum(photos, id).length, count);
+  }
+  assert.equal(filterPhotosByAlbum(photos, null).length, 5);
+  assert.deepEqual(getAlbumFilters(photos.slice(0, 1), catalog), [{ ...catalog[2], count: 1 }]);
+  assert.deepEqual(getAlbumFilters([], catalog), []);
+  assert.deepEqual(getAlbumFilters(photos, []), []);
+  assert.equal("count" in catalog[1], false);
 });

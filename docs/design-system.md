@@ -188,3 +188,17 @@ Album buttons wrap with 8px between rows and 20px between columns. The 12px
 below the text belongs to each button so the underline stays on its row.
 Try **Long metadata** in Contact Sheet. Select each name with Space, confirm
 the count and visible frames agree, then return to All and open the portrait.
+
+The gallery counts albums in one pass over the current set, then displays
+nonempty filters in catalog order. **All** includes unassigned frames.
+Changing the city recalculates totals. The gallery heading reports the
+city total even when a narrower album is selected.
+
+With the dev server on port 3000 and Python Playwright installed, run
+`python scripts/mango-ui-browser.py` and `python scripts/mango-ui-zoom.py`.
+Install the full browser with `python -m playwright install chromium`.
+The zoom check uses a disposable Chromium profile and a temporary extension
+to change tab zoom. It checks the actual viewport width at both settings.
+For static pages, `python scripts/mango-ui-compare.py BASE_OUT CANDIDATE_OUT`
+compares anonymous exports with empty data and blank map tiles. It saves
+different PNG pairs under `diffs/` for review.

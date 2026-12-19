@@ -51,12 +51,12 @@ CSS and native controls. Astryx remains a reference.
   theme, gallery layout and viewer display independent.
 - [x] Add a long title, caption, lens and exposure fixture. Exercise the
   viewer in narrow and landscape windows and check the indicator after a drag.
-- [ ] Next, inventory repeated metadata styles in project counts, photo
+- [x] Inventory repeated metadata styles in project counts, photo
   counts, dates and map labels. Compare font, line height and alignment in
   the lab before extracting shared type roles. Keep print captions separate.
-- [ ] Document spacing and wrapping rules for repeated text rows, including
+- [x] Document spacing and wrapping rules for repeated text rows, including
   long album names. Verify at 200% browser zoom and both color schemes.
-- [ ] Add a component example to the lab with each new shared pattern.
+- [x] Add a component example to the lab with each new shared pattern.
   Document its inputs, state owner, layout constraints and verification steps.
 
 ### Deferred device review
@@ -74,3 +74,13 @@ real page needs content panels.
    filter names, counts, focus, selection and the viewer's print styles.
 3. Check light and dark modes, narrow widths and desktop zoom. Record which
    checks ran on the review branch before considering public adoption.
+
+### Next review
+
+- [ ] Compare the owner-approved gallery on a real device with the synthetic
+  browser fixtures. Include a long album label, zoom and a city filter.
+- [ ] Check screen reader announcements of names, counts and selection before
+  considering any change to native album buttons. Keep filter and tab roles separate.
+- [ ] Verify the map index and filter reset with the isolated hosting preview
+  described in the [site roadmap](v2-refactor-plan.md). Keep credentials and
+  private locations outside the workbench.

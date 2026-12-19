@@ -134,18 +134,22 @@ def check_city_filter(page):
         body=gzip.compress(json.dumps(index).encode()), content_type="application/gzip"))
     page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
     page.route("**/api/photo-admin/session", lambda route: route.fulfill(json={"canManage": False}))
-    fixture = {
-        "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2010%2010'/%3E",
-        "width": 10, "height": 10, "alt": "Synthetic sample", "albumId": "試作",
-    }
-    photos = [{**fixture, "id": "one", "location": city}, {**fixture, "id": "two"}]
+    photos = []
+    for i in range(24):
+        width, height = [(900, 600), (600, 900), (800, 800)][i % 3]
+        photos.append({
+            "alt": "Synthetic sample", "id": str(i), "title": f"Sample {i + 1}",
+            "width": width, "height": height, "location": city if i == 0 else "",
+            "albumId": "試作" if i < 12 else "Studies",
+            "src": f"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20{width}%20{height}'/%3E",
+        })
     page.route("**/api/gallery", lambda route: route.fulfill(json={"photos": photos}))
     page.goto(BASE + "/photography/")
     heading = page.locator("h2#gallery")
     count = page.locator(".gallery-heading-actions .date")
     button = page.get_by_role("button", name=f"{city}, XX 1", exact=True)
     expect(button).to_be_visible()
-    expect(count).to_have_text("2 frames")
+    expect(count).to_have_text("24 frames")
     for scheme in ("dark", "light"):
         page.emulate_media(color_scheme=scheme)
         expect(page.locator("html")).to_have_css("color-scheme", scheme)
@@ -154,18 +158,37 @@ def check_city_filter(page):
             button.scrollWidth <= button.clientWidth &&
             button.getBoundingClientRect().right <= button.parentElement.getBoundingClientRect().right + 1
         """)
+        album = page.get_by_role("button", name="Studies 12", exact=True)
+        album.press("Enter")
+        triggers = page.locator(".photo-trigger")
+        expect(triggers).to_have_count(12)
+        for layout in ("Contact Sheet", "Masonry"):
+            page.get_by_role("button", name=layout, exact=True).press("Enter")
+            expect(album).to_have_attribute("aria-pressed", "true")
+            expect(triggers).to_have_count(12)
+            expect(triggers.first).to_have_accessible_name("View photograph: Sample 13")
+            triggers.first.press("Enter")
+            dialog = page.get_by_role("dialog")
+            expect(dialog).to_have_accessible_name("Sample 13")
+            page.keyboard.press("ArrowRight")
+            expect(dialog).to_have_accessible_name("Sample 14")
+            page.keyboard.press("Escape")
+            expect(triggers.first).to_be_focused()
         button.press("Enter")
         expect(button).to_have_attribute("aria-pressed", "true")
         expect(heading).to_be_focused()
         expect(count).to_have_text("1 frame")
+        expect(triggers).to_have_count(1)
+        expect(album).to_have_count(0)
         expect(page.get_by_role("button", name="試作 1", exact=True)).to_be_visible()
         clear = page.get_by_role("button", name="Clear location filter")
         expect(clear).to_contain_text(city)
         assert clear.evaluate("el => el.scrollWidth <= el.clientWidth")
         clear.press("Space")
         expect(heading).to_be_focused()
-        expect(count).to_have_text("2 frames")
-        expect(page.get_by_role("button", name="試作 2", exact=True)).to_be_visible()
+        expect(count).to_have_text("24 frames")
+        expect(triggers).to_have_count(24)
+        expect(page.get_by_role("button", name="試作 12", exact=True)).to_be_visible()
 
 
 with sync_playwright() as pw:
