@@ -1,3 +1,4 @@
+import { cleanPhoto } from "/photo-admin/clean-photo.js";
 import { parse } from "/photo-admin/exifr.js";
 
 import { loadPlaces } from "/photo-places.js";
@@ -476,7 +477,7 @@ async function renderImage(bitmap, limit, qualities, maxBytes, label) {
         if (!blob?.size || blob.type !== type) {
           throw new Error(`瀏覽器無法產生${label}，請縮小照片或更換瀏覽器再試。`);
         }
-        if (blob.size <= maxBytes) return { blob, width, height };
+        if (blob.size <= maxBytes) return { blob: await cleanPhoto(blob), width, height };
       }
     }
     throw new Error(`${label}壓縮後仍超過 ${maxBytes / 1024} KB，請縮小照片再試。`);

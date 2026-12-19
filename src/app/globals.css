@@ -119,6 +119,14 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .about-intro p { max-width:52ch; font-size:clamp(17px,1.5vw,20px); margin:16px 0 0; text-wrap:pretty; }
 .about-intro a,.about-links a:first-child { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
 .about-row { align-items:baseline; }
+.oshikatsu { align-items:start; }
+.about-row.oshikatsu h2 { letter-spacing:.04em; margin-bottom:var(--space-3); }
+.oshi-preview { width:min(100%,540px); container-type:inline-size; }
+/* Instagram profile header, two rows of square photos and footer. */
+.oshi-preview iframe { display:block; width:100%; height:calc(66.667cqw + 226px); border:0; }
+@container (max-width:400px) {
+  .oshi-preview iframe { height:calc(66.667cqw + 200px); }
+}
 .about-row h2,.about-row p { margin:0; }
 .about-row li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 16px; margin-top:14px; }
 .about-row strong { font-weight:550; }

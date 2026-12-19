@@ -231,3 +231,27 @@ Migration 0003 adds nullable flight number and aircraft fields after 0002. Fligh
 ## Published v27 · 2026-12-19
 
 Sites source aac4c5f6b4c949f1539500ef18b103b6fe2c4a67 includes the manual Flight Log and migrations 0002 and 0003. Build, typecheck, lint and 31 tests passed including rollback against v26. Local Chrome verified manual entry, reload, publication, edit, withdrawal, deletion and guest visibility at desktop and simulated mobile widths. Hosted D1 now lists flights. On mangoz34.com the public route API and About returned 200 and the anonymous admin API returned 403. Authenticated production writes remain untested. No test records were sent to production.
+
+## Local About · 推し活 · 2026-12-19
+
+Added the jcphotographh profile at /about/#oshikatsu between Flight log and School. Build, TypeScript, lint and 31 tests passed. Chrome loaded the profile avatar and six images at 320, 375, 430, 768 and 1280px with no page overflow. Tested light and dark layouts. Instagram supplies the light embed and can restrict access. No deployment or push.
+
+## Published v28 · 2026-12-19
+
+Sites source 9aa2a430de3bd369f06c6b3b838d0e29dc605b3b adds 推し活 below Flight log without changing the hero introduction. Build, typecheck, lint and 31 tests passed. On mangoz34.com Chrome loaded the avatar and six Instagram images at 1280px and 375px without horizontal overflow. GitHub remains at v27.
+
+## Local airline marks · 2026-12-19
+
+The owner editor and public route list share 51 local airline marks. The public response now includes distinct two-character carrier codes from published legs only. Full flight numbers, dates, aircraft and drafts remain private. No database change. Check the upstream trademark notice before public release. Build, typecheck, lint and 31 tests passed. Local Chrome verified all PNGs, owner preview, public display, unknown-code fallback and removal on withdrawal. No deployment or push.
+
+## Published v31 · 2026-12-19
+
+Sites source a0c1f27b4596ef78c150a346aa94addf7f7e62cd preserved the v30 photo upload changes. Build, TypeScript, lint and 31 tests passed with v30 as the rollback target. At launch Chrome rendered 22 marks across 20 routes covering nine carriers at 1280px and simulated 375px. The live public API returned only airport details, counts and two-character carrier codes. No production records were edited. This release was published through Sites only.
+
+## Local individual flight list after v31
+
+About uses /api/flights?view=log for individual published legs in editor order. Repeated flights have independent selection and share globe geometry. Only a carrier prefix and a route reference are included per entry. Dates, numbers, aircraft and database IDs stay private. Build, typecheck, lint and 32 tests passed. Disposable SQLite and Chrome at 1280px and 375px verified duplicate selection, five complete rows, logos, counts and draft exclusion. No production changes. Preserve the hosted v30 photo uploader changes when applying the Flight Log diff to v31.
+
+## Published v32 · 2026-12-19
+
+Sites source 26d0eab8ead9a2b71adb47a49d591108a35f008d preserves v31 and the hosted photo upload fix. Build, TypeScript, lint and 32 tests passed. At release Chrome on mangoz34.com showed 23 individual flights and 23 marks across 20 routes at 1280px and 375px. Repeated legs selected independently, counts matched the aggregate API and each public entry contained only its route reference and carrier. No database changes or GitHub push.

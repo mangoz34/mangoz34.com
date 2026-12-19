@@ -277,7 +277,12 @@ test("flight drafts, publish, repeated routes, reverse trips, withdrawal and del
   const other=await json(await write(live),201);
   const [route]=await read();
   assert.equal(route.count,2);
-  assert.deepEqual(Object.keys(route).sort(),["count","from","to"]);
+  assert.deepEqual(Object.keys(route).sort(),["carriers","count","from","to"]);
+  assert.deepEqual(route.carriers, ["BR"]);
+  await json(await write({...live,flightNumber:"CI001"}, other.id),200);
+  assert.deepEqual((await read())[0].carriers, ["BR","CI"]);
+  await json(await write({...trip,flightNumber:"CI001"}, other.id),200);
+  assert.deepEqual((await read())[0].carriers, ["BR"]);
   assert.equal(route.from.id,"SEA");
   assert.equal(route.to.id,"TPE");
   assert.ok(Number.isFinite(route.from.lat)&&Number.isFinite(route.to.lon));
@@ -309,4 +314,33 @@ test("private flight metadata validates carrier, number and model", async t => {
   assert.equal(flights[0].flightNumber, "5J007");
   assert.equal(flights[0].aircraft, "A320");
   assert.doesNotMatch(await (await send("/api/flights")).text(), /5J007|A320/);
+});
+
+test("public log keeps each published leg in editor order and shares globe routes", async t => {
+  const { send } = fixture(t);
+  const read = async () => json(await send("/api/flights?view=log"), 200);
+  assert.deepEqual(await read(), { routes: [], entries: [] });
+  const trip = { from: "SEA", to: "TPE", flightNumber: "BR0025", aircraft: "787", published: true };
+  for (const body of [
+    { ...trip, date: "2025-01-01" },
+    { ...trip, date: "2025-01-03" },
+    { ...trip, date: "2025-01-02", flightNumber: "CI001" },
+    { ...trip, date: "2025-01-04", published: false },
+    { from: "TPE", to: "SEA", published: true },
+    { from: "HND", published: true },
+  ]) {
+    await json(await send("/api/photo-admin/flights", { method: "POST", owner: true, body }), 201);
+  }
+  const log = await read();
+  assert.deepEqual(log.entries, [
+    { route: 0, carrier: "BR" },
+    { route: 0, carrier: "CI" },
+    { route: 0, carrier: "BR" },
+    { route: 1, carrier: null },
+    { route: 2, carrier: null },
+  ]);
+  assert.deepEqual(log.routes.map(r => [r.from.id, r.to?.id]), [
+    ["SEA","TPE"], ["HND",undefined], ["TPE","SEA"],
+  ]);
+  assert.doesNotMatch(JSON.stringify(log), /2025-|BR0025|CI001|aircraft|flown_on|created_at/);
 });

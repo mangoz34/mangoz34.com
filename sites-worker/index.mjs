@@ -81,24 +81,49 @@ async function bodyJson(request, limit = 8192) {
 
 const flightPath = new RegExp(`^/api/photo-admin/flights/(${idPattern})$`);
 
-async function listFlights(env, admin) {
+async function listFlights(env, admin, individual = false) {
   if (admin) {
     const { results } = await env.DB.prepare(
       'SELECT id, departure AS "from", arrival AS "to", flown_on AS date, flight_number AS flightNumber, aircraft, published FROM flights ORDER BY flown_on DESC, created_at DESC, rowid DESC',
     ).all();
-    return json({ flights: results.map(row => ({ ...row, published: row.published === 1 })) });
+    return json({ airlines: airlineNames, flights: results.map(row => ({ ...row, published: row.published === 1 })) });
   }
 
-  // Publish only aggregate routes. Dates, row IDs and drafts stay in the owner API.
-  const { results } = await env.DB.prepare(
-    "SELECT departure, arrival, COUNT(*) AS count FROM flights WHERE published = 1 GROUP BY departure, arrival ORDER BY count DESC, departure, arrival",
-  ).all();
   function airport(code) {
     const [city, , lat, lon] = airportIndex[code];
     return { id: code, label: code, city, lat, lon };
   }
-  return json({ routes: results.map(({ departure, arrival, count }) => ({
+
+  // Match the editor's order without exposing dates, private IDs or flight numbers.
+  if (individual) {
+    const { results } = await env.DB.prepare(
+      `SELECT departure, arrival, SUBSTR(flight_number, 1, 2) AS carrier
+       FROM flights WHERE published = 1
+       ORDER BY flown_on DESC, created_at DESC, rowid DESC`,
+    ).all();
+    const routes = [];
+    const indices = new Map();
+    const entries = results.map(({ departure, arrival, carrier }) => {
+      const key = departure + (arrival ?? "");
+      if (!indices.has(key)) {
+        indices.set(key, routes.length);
+        routes.push({ from: airport(departure), to: arrival ? airport(arrival) : undefined });
+      }
+      return { route: indices.get(key), carrier: arrival ? carrier : null };
+    });
+    return json({ routes, entries });
+  }
+
+  // Keep the aggregate response available for existing clients.
+  const { results } = await env.DB.prepare(
+    `SELECT departure, arrival, COUNT(*) AS count,
+            GROUP_CONCAT(DISTINCT SUBSTR(flight_number, 1, 2)) AS carriers
+     FROM flights WHERE published = 1 GROUP BY departure, arrival
+     ORDER BY count DESC, departure, arrival`,
+  ).all();
+  return json({ routes: results.map(({ departure, arrival, count, carriers }) => ({
     from: airport(departure), to: arrival ? airport(arrival) : null, count,
+    carriers: arrival && carriers ? carriers.split(",").sort() : [],
   })) });
 }
 
@@ -466,7 +491,9 @@ async function handle(request, env) {
     if (edit && request.method === "PATCH") return updatePhoto(request, env, edit[1]);
     return json({ error: "Not found." }, 404);
   }
-  if (path === "/api/flights" && request.method === "GET") return listFlights(env, false);
+  if (path === "/api/flights" && request.method === "GET") {
+    return listFlights(env, false, url.searchParams.get("view") === "log");
+  }
   if (path === "/api/gallery" && request.method === "GET") return listPhotos(env, false);
   if (path === "/api/home-cover" && request.method === "GET") return coverPhoto(env);
   const image = path.match(mediaPath);

@@ -25,3 +25,5 @@
 .number {display:grid;grid-template-columns:2fr 3fr;gap:12px}
 .number label,.flight-row>div {min-width:0}
 .number input {text-transform:uppercase}
+#airline:empty {display:none}
+.airline-icon {display:inline-block;box-sizing:border-box;vertical-align:middle;margin-right:8px;background:white;border-radius:6px;padding:2px;object-fit:contain}

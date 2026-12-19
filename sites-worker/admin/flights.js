@@ -3,7 +3,8 @@ const form = $("flight");
 const fields = form.elements;
 const submit = form.querySelector('[type="submit"]');
 const api = "/api/photo-admin";
-let airports = {},
+let airlines = {},
+  airports = {},
   codes = [],
   records = [],
   editing = null,
@@ -88,6 +89,27 @@ form.addEventListener("input", () => {
   updateLabel();
 });
 
+function airlineIcon(code) {
+  const img = document.createElement("img");
+  img.className = "airline-icon";
+  img.width = img.height = 28;
+  img.alt = "";
+  img.title = airlines[code];
+  img.onerror = () => img.remove();
+  img.src = "/airlines/" + code + ".png";
+  return img;
+}
+
+function previewAirline() {
+  const code = fields.carrier.value.toUpperCase();
+  const preview = $("airline");
+  preview.replaceChildren();
+  if (code.length !== 2) return;
+  if (airlines[code]) preview.append(airlineIcon(code), airlines[code]);
+  else preview.textContent = "沒有對應標誌，將顯示航空公司代碼。";
+}
+fields.carrier.addEventListener("input", previewAirline);
+
 function flightNumber() {
   return fields.carrier.value.toUpperCase() + fields.digits.value;
 }
@@ -107,6 +129,7 @@ function validateNumber() {
 
 function fill(row = {}) {
   fields.carrier.value = row.flightNumber?.slice(0, 2) ?? "";
+  previewAirline();
   fields.digits.value = row.flightNumber?.slice(2) ?? "";
   editing = row.id ?? null;
   dirty = false;
@@ -151,6 +174,8 @@ function render() {
     ]
       .filter(Boolean)
       .join(" · ");
+    const carrier = row.flightNumber?.slice(0, 2);
+    if (airlines[carrier]) info.append(airlineIcon(carrier));
     info.append(title, badge, details);
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -251,6 +276,7 @@ async function load() {
   $("retry").hidden = true;
   try {
     const [index, data] = await Promise.all([request("/airports"), request("/flights")]);
+    airlines = data.airlines ?? {};
     airports = index;
     codes = Object.keys(airports);
     records = data.flights;

@@ -46,6 +46,8 @@ Cloudflare binding semantics. Before release follow the
 
 Open `/photo-admin/flights.html` as the site owner. Enter an IATA code or search by city. Each leg is a separate record. Leave the destination blank for an airport visit. Dates stay private. Drafts remain private until explicitly published. Existing browser-only entries on the same origin are available to the owner for manual review and entry. They are never bulk uploaded.
 
-The Worker stores records in the existing D1 binding and serves aggregate published routes from `/api/flights`. The build bundles the airport dictionary once in the Worker for search, validation and public coordinates. This feature does not write objects to R2.
+The Worker stores records in the existing D1 binding and serves the ordered public log from `/api/flights?view=log`. Each entry points to a route in the same response. The original `/api/flights` endpoint retains aggregate totals. The build bundles the airport dictionary once in the Worker for search, validation and public coordinates. This feature does not write objects to R2.
 
 Flight numbers and aircraft models are optional and visible only in the owner editor. Enter the two-character airline code and one to four digits together, or leave both fields empty. Aircraft models are entered manually.
+
+The public log includes the airline prefix for each published leg. Full flight numbers stay private. The local name index in `src/data/airlines.json` matches files in `public/airlines`. Unknown codes are shown as text. Marks come from [spydogenesis/airlines-logo, 200x200_v2](https://github.com/spydogenesis/airlines-logo/tree/8c5f1ae3d25538bd1b649a7ad85b902528c612b6/airlines-logo/200x200_v2). The marks belong to their respective airlines. Review the source notice and individual airline usage guidelines before publication.

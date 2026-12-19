@@ -6,6 +6,8 @@ import Reveal from "../../components/ui/Reveal";
 import { education } from "../../data/portfolio";
 import { siteConfig, socialLinks } from "../../data/site";
 
+const idolPhotography = "https://www.instagram.com/jcphotographh/";
+
 export const metadata: Metadata = {
   title: "About",
   description: "Jerry Chung on taking photos, building this site, and studying in Taiwan, Japan, and the US.",
@@ -44,6 +46,27 @@ export default function About() {
 
       <section id="flight-log" className="section" aria-label="Flight log">
         <FlightLog />
+      </section>
+
+      <section id="oshikatsu" className="section about-row oshikatsu" aria-labelledby="oshi-title">
+        <div>
+          <h2 id="oshi-title" lang="ja">推し活</h2>
+          <div className="about-links">
+            <a href={idolPhotography} target="_blank" rel="noopener noreferrer">
+              @jcphotographh <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+        <div className="oshi-preview">
+          <iframe
+            title="Idol photography by @jcphotographh on Instagram"
+            src={`${idolPhotography}embed/`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            width="540"
+            height="586"
+          />
+        </div>
       </section>
 
       <section className="section about-row">
