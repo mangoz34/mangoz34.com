@@ -3,6 +3,8 @@ import os
 
 from playwright.sync_api import expect, sync_playwright
 
+from mango_ui_checks import check_albums, check_print
+
 BASE = "http://127.0.0.1:3000"
 
 
@@ -91,6 +93,7 @@ def check_lab(page):
 
     button("Long metadata").click()
     expect(page.locator(".photo-title")).to_have_count(3)
+    check_albums(page)
     photos.nth(1).click()
     expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
     check_indicator(page, "overlay")
@@ -101,15 +104,7 @@ def check_lab(page):
     original = page.viewport_size
     for size in (original, {"width": 844, "height": 390}, {"width": 320, "height": 450}):
         page.set_viewport_size(size)
-        page.wait_for_function("""() => {
-            const image = document.querySelector('.lightbox-image');
-            const caption = document.querySelector('.lightbox-caption');
-            const rect = document.querySelector('.lightbox-figure').getBoundingClientRect();
-            return image.complete && image.naturalWidth && image.clientHeight > 0
-                && caption.clientWidth >= caption.scrollWidth && caption.clientHeight > 0
-                && rect.top >= 0 && rect.left >= 0
-                && rect.right <= innerWidth && rect.bottom <= innerHeight;
-        }""", timeout=5000)
+        check_print(page)
     page.set_viewport_size(original)
     page.keyboard.press("Escape")
     expect(button("Contact Sheet")).to_have_attribute("aria-pressed", "true")

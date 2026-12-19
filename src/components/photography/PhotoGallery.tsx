@@ -1,5 +1,6 @@
 "use client";
 
+import CountedLabel from "../ui/CountedLabel";
 import Image from "next/image";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FiCamera } from "react-icons/fi";
@@ -124,7 +125,7 @@ export default function PhotoGallery({
               setActivePhotoId(null);
             }}
           >
-            All <span className="album-count">{photos.length}</span>
+            <CountedLabel variant="album" label="All" count={photos.length} />
           </button>
           {visibleAlbums.map((album) => {
             const count = photos.filter((p) => p.albumId === album.id).length;
@@ -139,7 +140,7 @@ export default function PhotoGallery({
                   setActivePhotoId(null);
                 }}
               >
-                {album.title} <span className="album-count">{count}</span>
+                <CountedLabel variant="album" label={album.title} count={count} />
               </button>
             );
           })}

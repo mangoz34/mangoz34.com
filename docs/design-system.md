@@ -164,3 +164,27 @@ In `/design/`, choose **Long metadata**, switch to Contact Sheet and open
 the portrait. Toggle Photo and Details, then resize the window. Keep the
 image and print inside the stage. Allow the caption to scroll vertically
 when needed. The example uses synthetic values and inline illustrations.
+
+### Counts and dates
+
+Use the **Counts and dates** specimens in `/design/#metadata-roles` to compare
+the live classes. The examples use synthetic totals. The body line height
+is 1.65 and Geist Mono supplies the figures.
+
+| Context | Type | Alignment and wrapping |
+| --- | --- | --- |
+| Coding project total, Gallery total, experience date | `.date`, 12px, inherited line height | Align on the heading or row baseline. Allow a line break at spaces. |
+| Album button | `CountedLabel` with `variant="album"`, 11px count, normal line height | First baseline, 6px gap. The selected count inherits the button weight. |
+| Map index | `CountedLabel` with `variant="city"`, 12px count, normal line height | Center the label and count with an 8px gap. The pin stays outside the pair. |
+| Contact sheet date | `.photo-sub`, 11px/1.5, 10px through 650px | Keep below the title and place. The lightbox print uses its own rules. |
+
+Pass plain text as `label` and the visible total as `count`. The native button
+owns focus, activation and `aria-pressed`. Both strings contribute to its
+accessible name. The label can break inside a word. Reserve the count width
+and keep the label direction isolated. Use the full city and country name.
+The parent controls the available width and space between buttons.
+
+Album buttons wrap with 8px between rows and 20px between columns. The 12px
+below the text belongs to each button so the underline stays on its row.
+Try **Long metadata** in Contact Sheet. Select each name with Space, confirm
+the count and visible frames agree, then return to All and open the portrait.

@@ -139,13 +139,17 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .gallery-empty-title { margin:0; font-weight:500; color:var(--fg); }
 .gallery-empty .muted { margin:0; max-width:44ch; font-size:14px; }
 
-.album-bar { display:flex; flex-wrap:wrap; gap:8px 20px; padding-bottom:12px; border-bottom:1px solid var(--line); }
-.album-tab { position:relative; border:0; background:transparent; padding:6px 0; font:14px var(--font-geist),system-ui,sans-serif; color:var(--muted); cursor:pointer; display:inline-flex; align-items:baseline; gap:6px; }
+.album-bar { display:flex; flex-wrap:wrap; gap:var(--space-2) 20px; border-bottom:1px solid var(--line); }
+.album-tab {
+  max-inline-size:100%;
+  position:relative; border:0; background:transparent;
+  padding:6px 0 calc(6px + var(--space-3));
+  font:14px var(--font-geist),system-ui,sans-serif; color:var(--muted); cursor:pointer; display:inline-flex; align-items:baseline;
+}
 .album-tab[aria-pressed="true"] { color:var(--fg); font-weight:500; }
-.album-tab[aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-13px; height:2px; background:var(--accent); }
+.album-tab[aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--accent); }
 .album-tab:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); }
-.album-count { font-family:var(--font-mono),monospace; font-size:11px; color:var(--muted); }
-.album-description { margin:0; max-width:60ch; font-size:15px; }
+.album-description { overflow-wrap:anywhere; margin:0; max-width:60ch; font-size:15px; }
 
 /* Keep Masonry image-only. The lightbox retains full photo details. */
 .photo-grid[data-layout="masonry"] {
@@ -373,6 +377,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .city-pin:hover span,.city-pin:focus-visible span { background:#742f00; }
 .world-canvas .leaflet-tooltip { font:600 13px var(--font-geist),sans-serif; color:#18181b; }
 .map-index { margin:16px 0 10px; }
-.map-index span { color:var(--muted); font:12px var(--font-mono),monospace; }
+.map-index button,.place-clear { max-inline-size:100%; overflow-wrap:anywhere; }
+.map-index button svg,.place-clear svg { flex:none; }
 .world-map small a { text-decoration:underline; }
 .world-map button:focus-visible,.place-clear:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

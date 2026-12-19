@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import CountedLabel from "../../components/ui/CountedLabel";
 import ContrastCheck from "./_lab/contrast-check";
 import ContentTabs from "./_lab/content-tabs";
 import PreviewGallery from "./preview-gallery";
@@ -66,11 +67,11 @@ export default function DesignPreview() {
           </div>
           <div>
             <dt>Album filter</dt>
-            <dd>Study <span className="album-count">12</span></dd>
+            <dd><CountedLabel variant="album" label="Study" count={12} /></dd>
           </div>
           <div>
             <dt>City index</dt>
-            <dd className="map-index">Sample city <span>12</span></dd>
+            <dd><CountedLabel variant="city" label="Sample city" count={12} /></dd>
           </div>
           <div>
             <dt>Contact sheet</dt>

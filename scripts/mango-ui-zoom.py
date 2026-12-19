@@ -5,15 +5,17 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 
+from mango_ui_checks import check_albums, check_print
+
 
 def measure(page):
     page.evaluate("document.fonts.ready")
     return page.locator('[aria-labelledby="metadata-roles"] dd').evaluate_all("""rows =>
         rows.map(row => {
-            const sample = row.querySelector('span:last-child');
+            const sample = row.querySelector('.label-count') || row.querySelector('span:last-child');
             const style = getComputedStyle(sample);
             return [row.previousElementSibling.textContent, style.fontFamily,
-                    style.fontSize, style.lineHeight, getComputedStyle(row.parentElement).alignItems];
+                    style.fontSize, style.lineHeight, getComputedStyle(sample.closest(".counted-label") || row.parentElement).alignItems];
         })""")
 
 
@@ -40,8 +42,15 @@ def check(page, worker):
             assert rows[0][1:] == rows[1][1:]
             assert [row[2] for row in rows] == ["12px", "12px", "11px", "12px", "11px" if initial / factor > 650 else "10px"]
             assert all(row[1] == rows[0][1] for row in rows)
-            print("Album overflow (px)", page.locator(".album-bar").evaluate(
-                "bar => bar.scrollWidth - bar.clientWidth"), flush=True)
+            assert [row[3] for row in rows[2:4]] == ["normal", "normal"]
+            assert [row[4] for row in rows[2:4]] == ["baseline", "center"]
+            check_albums(page)
+            photo = page.locator(".photo-trigger").nth(1)
+            photo.press("Enter")
+            expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
+            check_print(page)
+            page.keyboard.press("Escape")
+            expect(photo).to_be_focused()
 
 
 with TemporaryDirectory() as directory, sync_playwright() as pw:

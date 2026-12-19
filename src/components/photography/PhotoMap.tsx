@@ -1,5 +1,6 @@
 "use client";
 
+import CountedLabel from "../ui/CountedLabel";
 import SectionHeading from "../ui/SectionHeading";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as LeafletMap } from "leaflet";
@@ -146,7 +147,8 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
       <div className="map-index">
         {groups.map(city => (
           <button key={city.id} type="button" aria-pressed={city.id === selected} onClick={() => onSelect(city.id)}>
-            <FiMapPin aria-hidden="true" /> {city.name}, {city.country} <span>{city.frames.length}</span>
+            <FiMapPin aria-hidden="true" />
+            <CountedLabel variant="city" label={`${city.name}, ${city.country}`} count={city.frames.length} />
           </button>
         ))}
       </div>
