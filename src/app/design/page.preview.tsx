@@ -54,6 +54,29 @@ export default function DesignPreview() {
             <dd><code>35 mm · ƒ/2.8 · 1/250 s</code></dd>
           </div>
         </dl>
+        <h3 id="metadata-roles">Counts and dates</h3>
+        <dl className={styles.typeSpecimens} aria-labelledby="metadata-roles">
+          <div>
+            <dt>Section totals</dt>
+            <dd><span className="date">03 items</span> / <span className="date">12 frames</span></dd>
+          </div>
+          <div>
+            <dt>Timeline</dt>
+            <dd><span className="date">2024 – 2026</span></dd>
+          </div>
+          <div>
+            <dt>Album filter</dt>
+            <dd>Study <span className="album-count">12</span></dd>
+          </div>
+          <div>
+            <dt>City index</dt>
+            <dd className="map-index">Sample city <span>12</span></dd>
+          </div>
+          <div>
+            <dt>Contact sheet</dt>
+            <dd className="photo-meta"><span className="photo-sub">2026-12-17</span></dd>
+          </div>
+        </dl>
         <h3>Spacing</h3>
         <ul className={styles.spacing}>
           {[1, 2, 3, 4, 6, 8, 10].map((step) => (
