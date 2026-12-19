@@ -19,6 +19,54 @@ def check_indicator(page, variant):
     assert all(abs(marker[key] - target[key]) < 1 for key in target), (variant, marker, target)
 
 
+def check_viewer_input(page, dialog):
+    close = dialog.get_by_role("button", name="Close photograph viewer")
+    expect(close).to_be_focused()
+    for key in ("Shift+ArrowRight", "Control+ArrowLeft", "Meta+ArrowRight"):
+        close.press(key)
+        expect(dialog).to_have_accessible_name("Horizontal study")
+
+    details = dialog.get_by_role("button", name="Details", exact=True)
+    photo = dialog.get_by_role("button", name="Photo", exact=True)
+    details.press("ArrowRight")
+    expect(photo).to_be_focused()
+    expect(photo).to_have_attribute("aria-pressed", "true")
+    expect(dialog).to_have_accessible_name("Horizontal study")
+    photo.press("ArrowLeft")
+    expect(details).to_be_focused()
+    expect(details).to_have_attribute("aria-pressed", "true")
+    expect(dialog).to_have_accessible_name("Horizontal study")
+
+    # Reproduce exact distances and cancelled sequences independently of
+    # Chromium's scroll heuristics. The CDP swipe below checks native input.
+    image = dialog.locator(".lightbox-image")
+    for gesture in ("short", "vertical", "diagonal", "cancel", "second", "mismatch"):
+        image.evaluate("""async (el, gesture) => {
+            const point = (identifier, clientX, clientY) =>
+                new Touch({identifier, target: el, clientX, clientY});
+            const start = point(1, 180, 210);
+            const other = point(2, 210, 210);
+            function send(type, touches, changedTouches) {
+                el.dispatchEvent(new TouchEvent(type, {bubbles: true, touches, changedTouches}));
+            }
+            send('touchstart', [start], [start]);
+            if (gesture === 'second') {
+                send('touchstart', [start, other], [other]);
+                send('touchend', [start], [other]);
+            }
+            if (gesture === 'cancel') send('touchcancel', [], [start]);
+            const x = gesture === 'short' ? 133 : 100;
+            const y = gesture === 'vertical' ? 70 : gesture === 'diagonal' ? 130 : 210;
+            send('touchend', [], [point(gesture === 'mismatch' ? 2 : 1, x, y)]);
+            await new Promise(requestAnimationFrame);
+        }""", gesture)
+        expect(dialog).to_have_accessible_name("Horizontal study")
+    close.press("ArrowLeft")
+    expect(dialog).to_have_accessible_name("Wide study")
+    close.press("ArrowRight")
+    expect(dialog).to_have_accessible_name("Horizontal study")
+
+
 def check_lab(page):
     page.goto(BASE + "/design/")
     # The palette is measured only after hydration.
@@ -77,6 +125,7 @@ def check_lab(page):
     photos.first.press("Enter")
     dialog = page.get_by_role("dialog")
     expect(dialog).to_have_accessible_name("Horizontal study")
+    check_viewer_input(page, dialog)
     page.keyboard.press("ArrowRight")
     expect(dialog).to_have_accessible_name("Vertical study")
 
@@ -89,6 +138,7 @@ def check_lab(page):
         ]
         session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
     expect(dialog).to_have_accessible_name("Wide study")
+    session.detach()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
     expect(photos.first).to_be_focused()
@@ -98,6 +148,10 @@ def check_lab(page):
     check_albums(page)
     photos.nth(1).click()
     expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
+    caption = dialog.locator(".lightbox-caption")
+    caption.locator("strong").first.click()
+    expect(dialog).to_be_visible()
+    expect(dialog.locator(".lightbox-counter")).to_have_text("02 / 03")
     check_indicator(page, "overlay")
     button("Photo").click()
     check_indicator(page, "overlay")
@@ -110,6 +164,15 @@ def check_lab(page):
     page.set_viewport_size(original)
     page.keyboard.press("Escape")
     expect(button("Contact Sheet")).to_have_attribute("aria-pressed", "true")
+    button("Single").click()
+    photos.first.press("Enter")
+    expect(dialog).to_have_accessible_name("Horizontal study")
+    expect(dialog.get_by_role("button", name="Previous photograph")).to_have_count(0)
+    expect(dialog.get_by_role("button", name="Next photograph")).to_have_count(0)
+    page.keyboard.press("ArrowLeft")
+    expect(dialog).to_have_accessible_name("Horizontal study")
+    dialog.get_by_role("button", name="Close photograph viewer").click()
+    expect(photos.first).to_be_focused()
 
 
 def check_retry(page):

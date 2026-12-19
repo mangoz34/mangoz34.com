@@ -1,12 +1,12 @@
 name: Mango UI review
 on:
   push:
-    branches: [feat/mango-ui-metadata]
+    branches: [feat/mango-ui-viewer-gestures]
     paths-ignore: ['docs/**']
 permissions:
   contents: read
 concurrency:
-  group: mango-ui-metadata
+  group: mango-ui-viewer-gestures
   cancel-in-progress: false
 jobs:
   review:
@@ -40,7 +40,7 @@ jobs:
           trap - EXIT
       - uses: actions/checkout@v6
         with:
-          ref: 0cbf7706d544fb129cde332cb4c7ff054411478e
+          ref: 61df1bd2e506715ebdab97477c4821ad84a9be6e
           path: baseline
           persist-credentials: false
       - name: Compare anonymous static exports
