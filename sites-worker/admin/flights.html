@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Flight Log | mangoz34</title>
+  <link rel="stylesheet" href="/photo-admin/admin.css">
+  <link rel="stylesheet" href="/photo-admin/flights.css">
+  <script type="module" src="/photo-admin/flights.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><a class="back" href="/photo-admin/">← 照片管理</a><h1>Flight Log<span>.</span></h1></div>
+    <a href="/about/#flight-log">查看公開地圖</a>
+  </header>
+  <main class="flight-layout">
+    <section>
+      <h2 id="heading">新增飛行紀錄</h2>
+      <form id="flight">
+        <fieldset disabled>
+          <div class="number">
+            <label>航空公司<input name="carrier" maxlength="2" pattern="(?![0-9]{2})[A-Za-z0-9]{2}" placeholder="BR" autocapitalize="characters" autocomplete="off"></label>
+            <label>航班號<input name="digits" maxlength="4" pattern="[0-9]{1,4}" inputmode="numeric" placeholder="25" autocomplete="off"></label>
+          </div>
+          <label>出發日期（當地時間）<input name="date" type="date"></label>
+          <label>出發或造訪機場
+            <input name="from" required list="airports" placeholder="SEA 或 Seattle" autocomplete="off" autocapitalize="characters">
+            <small id="from-hint"></small>
+          </label>
+          <label>抵達機場
+            <input name="to" list="airports" placeholder="TPE 或 Taipei" autocomplete="off" autocapitalize="characters">
+            <small id="to-hint">只記錄造訪機場時可留空。</small>
+          </label>
+          <datalist id="airports"></datalist>
+          <label>機型（選填）<input name="aircraft" maxlength="80" placeholder="Boeing 787-9"></label>
+          <label class="publish"><input name="published" type="checkbox">在 About 公開</label>
+          <p class="muted">航班號、日期和機型皆選填，僅自己可見。公開地圖只顯示機場、航線和累計次數。每一段航程請分開記錄。</p>
+          <div class="actions"><button class="primary" type="submit">儲存草稿</button><button type="button" id="cancel" hidden>取消編輯</button></div>
+        </fieldset>
+      </form>
+      <p id="feedback" role="status" aria-live="polite">載入中…</p>
+      <button id="retry" hidden>重新載入</button>
+      <details id="legacy" hidden>
+        <summary>這台裝置的舊紀錄</summary>
+        <p class="muted">選擇一筆帶入表單。儲存前不會上傳，原始紀錄會保留在瀏覽器。</p>
+        <div id="previous"></div>
+      </details>
+      <small>機場資料來自 <a href="https://ourairports.com/data/">OurAirports</a></small>
+    </section>
+    <section>
+      <div class="collection-header"><h2>所有紀錄</h2><span id="total" class="muted"></span></div>
+      <div id="records"></div>
+    </section>
+  </main>
+</body>
+</html>

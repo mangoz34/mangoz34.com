@@ -79,6 +79,73 @@ async function bodyJson(request, limit = 8192) {
   return input;
 }
 
+const flightPath = new RegExp(`^/api/photo-admin/flights/(${idPattern})$`);
+
+async function listFlights(env, admin) {
+  if (admin) {
+    const { results } = await env.DB.prepare(
+      'SELECT id, departure AS "from", arrival AS "to", flown_on AS date, flight_number AS flightNumber, aircraft, published FROM flights ORDER BY flown_on DESC, created_at DESC, rowid DESC',
+    ).all();
+    return json({ flights: results.map(row => ({ ...row, published: row.published === 1 })) });
+  }
+
+  // Publish only aggregate routes. Dates, row IDs and drafts stay in the owner API.
+  const { results } = await env.DB.prepare(
+    "SELECT departure, arrival, COUNT(*) AS count FROM flights WHERE published = 1 GROUP BY departure, arrival ORDER BY count DESC, departure, arrival",
+  ).all();
+  function airport(code) {
+    const [city, , lat, lon] = airportIndex[code];
+    return { id: code, label: code, city, lat, lon };
+  }
+  return json({ routes: results.map(({ departure, arrival, count }) => ({
+    from: airport(departure), to: arrival ? airport(arrival) : null, count,
+  })) });
+}
+
+function flightDetails(input) {
+  const date = input.date === "" ? null : input.date ?? null;
+  if (date !== null && (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date)) {
+    throw new RequestError("請確認飛行日期。");
+  }
+  const raw = input.flightNumber ?? "";
+  if (typeof raw !== "string" || (raw && !/^(?![0-9]{2})[a-zA-Z0-9]{2}[0-9]{1,4}$/.test(raw))) {
+    throw new RequestError("請輸入航空公司兩碼和 1 至 4 位航班數字。");
+  }
+  return { date, flightNumber: raw.toUpperCase() || null };
+}
+
+async function writeFlight(request, env, id) {
+  if (request.method === "DELETE") {
+    const deleted = await env.DB.prepare("DELETE FROM flights WHERE id = ? RETURNING id").bind(id).first();
+    if (!deleted) throw new RequestError("找不到這筆紀錄。", 404);
+    return json(deleted);
+  }
+
+  const input = await bodyJson(request);
+  const airport = value => {
+    const code = typeof value === "string" ? value.trim().toUpperCase() : "";
+    if (!Object.hasOwn(airportIndex, code)) throw new RequestError("請選擇有效的三碼機場代號。");
+    return code;
+  };
+  const from = airport(input.from);
+  const to = input.to == null || input.to === "" ? null : airport(input.to);
+  if (from === to) throw new RequestError("出發與抵達機場不能相同。");
+  const { date, flightNumber } = flightDetails(input);
+  if (input.aircraft != null && (typeof input.aircraft !== "string" || input.aircraft.length > 80)) {
+    throw new RequestError("機型請填寫 80 字以內。");
+  }
+  const aircraft = input.aircraft?.trim() || null;
+  if (typeof input.published !== "boolean") throw new RequestError("請確認公開狀態。");
+  const args = [from, to, date, flightNumber, aircraft, Number(input.published), id ?? crypto.randomUUID()];
+  const query = id
+    ? "UPDATE flights SET departure = ?, arrival = ?, flown_on = ?, flight_number = ?, aircraft = ?, published = ? WHERE id = ? RETURNING id"
+    : "INSERT INTO flights (departure, arrival, flown_on, flight_number, aircraft, published, id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id";
+  const result = await env.DB.prepare(query).bind(...args).first();
+  if (!result) throw new RequestError("找不到這筆紀錄。", 404);
+  return json(result, id ? 200 : 201);
+}
+
 async function albumFor(env, key) {
   if (key == null || key === "") return null;
   if (typeof key !== "string" || !/^[0-9a-f-]{32,36}$/.test(key)) throw new RequestError("Invalid album.");
@@ -372,6 +439,13 @@ async function handle(request, env) {
     if (!get && ((sender && sender !== origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
       return json({ error: "Request must come from this site." }, 403);
     }
+    if (path === "/api/photo-admin/airports" && request.method === "GET") return json(airportIndex);
+    if (path === "/api/photo-admin/flights") {
+      if (request.method === "GET") return listFlights(env, true);
+      if (request.method === "POST") return writeFlight(request, env);
+    }
+    const flight = path.match(flightPath);
+    if (flight && ["PUT", "DELETE"].includes(request.method)) return writeFlight(request, env, flight[1]);
     if (path === "/api/photo-admin/photos") {
       if (request.method === "GET") return listPhotos(env, true);
       if (request.method === "POST") return createPhoto(request, env);
@@ -392,6 +466,7 @@ async function handle(request, env) {
     if (edit && request.method === "PATCH") return updatePhoto(request, env, edit[1]);
     return json({ error: "Not found." }, 404);
   }
+  if (path === "/api/flights" && request.method === "GET") return listFlights(env, false);
   if (path === "/api/gallery" && request.method === "GET") return listPhotos(env, false);
   if (path === "/api/home-cover" && request.method === "GET") return coverPhoto(env);
   const image = path.match(mediaPath);

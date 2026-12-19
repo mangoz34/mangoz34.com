@@ -17,7 +17,7 @@ npm run lint
 npm run build
 ```
 
-The build exports Next.js to `out/` and bundles those assets and the photo admin UI into `dist/server/index.js`. Serve the Worker for the complete experience. Static hosting alone omits gallery, cover, media and admin endpoints.
+The build exports Next.js to `out/` and bundles those assets and the photo and flight admin UIs into `dist/server/index.js`. Serve the Worker for the complete experience. Static hosting alone omits gallery, flights, cover, media and admin endpoints.
 
 ## Photo release checkpoint
 
@@ -37,7 +37,15 @@ Cloudflare binding semantics. Before release follow the
 
 ## Runtime
 
-- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql` then `drizzle/0001_albums.sql`. Never replay migrations blindly against existing data.
+- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql` and `drizzle/0003_flight_details.sql` in order. Never replay migrations blindly against existing data.
 - Configure `PHOTO_ADMIN_EMAIL` through the hosting environment. The owner check relies on authenticated Sites identity headers. Only run behind a trusted gateway that strips client-supplied identity headers and injects verified values.
 - Keep the Sites project configuration in the managed checkout. GitHub includes application source and schema. Uploaded images and database contents stay in storage.
 - The existing Pages workflow publishes only static files. Review it before any merge to main. GitHub changes on refactor/v2 do not publish to Sites.
+
+## Flight log
+
+Open `/photo-admin/flights.html` as the site owner. Enter an IATA code or search by city. Each leg is a separate record. Leave the destination blank for an airport visit. Dates stay private. Drafts remain private until explicitly published. Existing browser-only entries on the same origin are available to the owner for manual review and entry. They are never bulk uploaded.
+
+The Worker stores records in the existing D1 binding and serves aggregate published routes from `/api/flights`. The build bundles the airport dictionary once in the Worker for search, validation and public coordinates. This feature does not write objects to R2.
+
+Flight numbers and aircraft models are optional and visible only in the owner editor. Enter the two-character airline code and one to four digits together, or leave both fields empty. Aircraft models are entered manually.

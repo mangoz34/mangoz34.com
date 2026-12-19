@@ -15,6 +15,20 @@
       "when": 1797495122136,
       "tag": "0001_albums",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797667200000,
+      "tag": "0002_flights",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797724800000,
+      "tag": "0003_flight_details",
+      "breakpoints": true
     }
   ]
 }

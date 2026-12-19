@@ -8,7 +8,7 @@ import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
 const image = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsnZ2p/+BiOh/AAA=", "base64");
-const migrations = ["0000_photographs.sql", "0001_albums.sql"];
+const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql"];
 const origin = "https://release-test.invalid";
 const identity = {
   "oai-authenticated-user-email": "owner@example.invalid",
@@ -237,4 +237,76 @@ test("the previous bundled Worker can read candidate data on the same isolated s
     assert.equal(owner.photos.find(photo => photo.id === draft.id)?.published, false);
     assert.equal(objects.size, 4, "neither Worker removes the stored media during rehearsal");
   }
+});
+
+test("flight management and the airport directory are owner only", async t => {
+  const {send} = fixture(t);
+  for (const path of ["/photo-admin/flights.html", "/photo-admin/flights.js", "/photo-admin/flights.css"]) {
+    assert.equal((await send(path)).status,404);
+    assert.equal((await send(path,{owner:true})).status,200);
+  }
+  const endpoint="/api/photo-admin/flights";
+  assert.equal((await send("/api/photo-admin/airports")).status,403);
+  for(const method of ["GET","POST","PUT","DELETE"]) {
+    assert.equal((await send(endpoint,{method})).status,403);
+  }
+  const headers={...identity,Origin:"https://other.invalid"};
+  const res=await worker.fetch(new Request(origin+endpoint,{method:"POST",headers}),{PHOTO_ADMIN_EMAIL:identity["oai-authenticated-user-email"]});
+  assert.equal(res.status,403);
+  for (const body of [
+    {from:"SEA",to:"sea",published:true},
+    {from:"NOPE",published:true},
+    {from:"SEA",to:"TPE",date:"2025-02-29",published:true},
+    {from:"SEA",to:"TPE",published:"false"},
+  ]) assert.equal((await send(endpoint,{owner:true,method:"POST",body})).status,400);
+  assert.deepEqual(await json(await send("/api/flights"),200),{routes:[]});
+});
+
+test("flight drafts, publish, repeated routes, reverse trips, withdrawal and deletion", async t => {
+  const {send,objects}=fixture(t);
+  const endpoint="/api/photo-admin/flights";
+  const write=(body,id)=>send(endpoint+(id?"/"+id:""),{owner:true,method:id?"PUT":"POST",body});
+  const read=async()=> (await json(await send("/api/flights"),200)).routes;
+  const trip={flightNumber:"BR0025",aircraft:"Boeing 787-9",from:"sea",to:"TPE",date:"2024-02-29",published:false};
+  const {id}=await json(await write(trip),201);
+  assert.deepEqual(await read(),[]);
+  const {flights}=await json(await send(endpoint,{owner:true}),200);
+  assert.deepEqual(flights,[{...trip,from:"SEA",id}]);
+  const live={...trip,published:true};
+  await json(await write(live,id),200);
+  const other=await json(await write(live),201);
+  const [route]=await read();
+  assert.equal(route.count,2);
+  assert.deepEqual(Object.keys(route).sort(),["count","from","to"]);
+  assert.equal(route.from.id,"SEA");
+  assert.equal(route.to.id,"TPE");
+  assert.ok(Number.isFinite(route.from.lat)&&Number.isFinite(route.to.lon));
+  await json(await write({...live,from:"TPE",to:"SEA"},other.id),200);
+  assert.equal((await read()).length,2);
+  await json(await write(trip,id),200);
+  assert.equal((await read())[0].from.id,"TPE");
+  const remove=()=>send(endpoint+"/"+other.id,{method:"DELETE",owner:true});
+  await json(await remove(),200);
+  assert.equal((await remove()).status,404);
+  assert.deepEqual(await read(),[]);
+  await json(await write({from:"HND",published:true}),201);
+  assert.equal((await read())[0].to,null);
+  assert.equal(objects.size,0);
+});
+
+test("private flight metadata validates carrier, number and model", async t => {
+  const { send } = fixture(t);
+  const path = "/api/photo-admin/flights";
+  const create = (flightNumber, aircraft) => send(path, {
+    owner: true, method: "POST", body: { from: "SEA", to: "HND", published: true, flightNumber, aircraft },
+  });
+  for (const number of ["AB", "1234", "ABC12", "AB12345", 123]) {
+    assert.equal((await create(number)).status, 400);
+  }
+  assert.equal((await create("U21", "x".repeat(81))).status, 400);
+  await json(await create("5j007", " A320 "), 201);
+  const { flights } = await json(await send(path, { owner: true }), 200);
+  assert.equal(flights[0].flightNumber, "5J007");
+  assert.equal(flights[0].aircraft, "A320");
+  assert.doesNotMatch(await (await send("/api/flights")).text(), /5J007|A320/);
 });

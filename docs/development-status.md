@@ -217,3 +217,17 @@ Added toggle-off city filters, three-second city previews, shared pin and label 
 Published source 0897c8f53e783d3eae6b3ba313cacce7a94d5503 from v25. The release build, typecheck, lint and 28 tests passed, including rollback against v25. The GitHub branch and Sites checkout had identical src trees and globe tests. No changes to hosting access or photo storage.
 
 On mangoz34.com, Chrome verified thumbnail rotation after three seconds, toggle-off on both the Tokyo label and city button (three photos back to five), and scroll containment at both zoom limits and during simulated touch. Checked 1280px and simulated 375px layouts, keyboard preview, reduced motion and normal page scrolling outside both globes. Physical mobile hardware remains untested.
+
+## Local Flight Log management after v26
+
+Added the schema-only 0002_flights migration, owner flight editor and aggregate published routes. The build now bundles the airport index in the Worker. No sample flights or personal dates appear in the public response. Old browser records can be brought into the form individually on the same origin.
+
+Build, typecheck, lint and 30 tests passed, including rollback against the v26 Worker. A local Chrome run used a disposable SQLite database and separate simulated owner and anonymous origins. Verified airport search, draft creation, publication, edit, withdrawal, deletion, anonymous admin denial, date exclusion, 375px and desktop layouts and refresh on a simulated visibility change. No test entries remain. Hosting identity and hosted D1 migration remain unverified. No deployment or GitHub push. Apply only the pending migration on release and verify the owner flow before entering real trips.
+
+## Local flight details · 2026-12-19
+
+Migration 0003 adds nullable flight number and aircraft fields after 0002. Flight details are entered manually. No third-party flight service is used.
+
+## Published v27 · 2026-12-19
+
+Sites source aac4c5f6b4c949f1539500ef18b103b6fe2c4a67 includes the manual Flight Log and migrations 0002 and 0003. Build, typecheck, lint and 31 tests passed including rollback against v26. Local Chrome verified manual entry, reload, publication, edit, withdrawal, deletion and guest visibility at desktop and simulated mobile widths. Hosted D1 now lists flights. On mangoz34.com the public route API and About returned 200 and the anonymous admin API returned 403. Authenticated production writes remain untested. No test records were sent to production.
