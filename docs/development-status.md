@@ -251,3 +251,32 @@ All 24 static comparisons matched again. No deployment, owner uploads,
 live storage or private coordinates were involved. Physical Safari,
 VoiceOver and hosted migration checks remain open. See the
 [next review](v2-design-system-plan.md#next-review).
+
+## Viewer gestures and position
+
+Started from `61df1bd` on `feat/mango-ui-viewer-gestures`. The old viewer
+used horizontal distance alone and treated caption clicks as backdrop clicks.
+The dialog now owns its arrow shortcuts and ignores modified keys. The print
+keeps taps inside, and the stage only accepts a single horizontal swipe.
+The [first GitHub run](https://github.com/mangoz34/mangoz34.com/actions/runs/50541267714)
+passed all 19 Node tests, Chromium checks and 24 static page comparisons.
+
+The follow-up adds a dialog description and live position within the filtered
+set. It preserves the visible counter. The new comparisons use an anonymous
+mock response to open the same synthetic print on both builds. The reference
+for screenshots and the isolated rollback rehearsal is this branch's parent,
+`61df1bd`.
+
+[Final code checks](https://github.com/mangoz34/mangoz34.com/actions/runs/50541592704)
+at `4d1d054` on 2026-12-19 passed TypeScript, lint, build, production lab
+exclusion, 3 Worker smoke tests and 16 release, city and layout tests with
+zero skips. Chromium checked 375, 768 and 1440px, the separate 100% and
+200% zoom script, gesture cancellation and the 47/48px boundary, filtered
+position, display shortcuts, caption taps and focus return. All 36 PNG
+pairs matched in light and dark, including 12 populated viewer comparisons.
+
+Playwright WebKit 27.2 on Linux passed mobile emulation at 390 × 844 and
+844 × 390 in both themes. Tests tapped the caption, changed display mode,
+advanced through wraparound and verified focus after closing. Confirm actual
+speech, scrolling, pinch zoom and VoiceOver gestures on iPhone before drawing
+device conclusions. The hosted preview and production storage were untouched.

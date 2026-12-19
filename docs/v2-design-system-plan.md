@@ -91,12 +91,12 @@ Starting from `61df1bd`, keep the native dialog, the visible counter, and
 the same two display modes. Exercise the current viewer in Mixed, Single,
 Long metadata and the anonymous gallery before changing the public controls.
 
-- Check that only horizontal, single-finger gestures move through photos.
+- [x] Check that only horizontal, single-finger gestures move through photos.
   Keep the caption scrollable and selectable. Preserve backdrop dismissal.
-- Verify the viewer and its display switch handle arrow keys independently.
+- [x] Verify the viewer and its display switch handle arrow keys independently.
   Include wraparound, modified keys and focus return.
-- Expose the position within the filtered set to assistive technology.
-  Inspect the dialog description and live status in Chromium, then confirm
-  the spoken output separately on a physical device.
-- Compare both viewer modes with the previous branch in light and dark.
+- [x] Expose the position within the filtered set to assistive technology.
+  Inspect the dialog description and live status in Chromium.
+- [ ] Confirm the spoken output separately on a physical device.
+- [x] Compare both viewer modes with the previous branch in light and dark.
   Keep the device and hosted checks above open.
