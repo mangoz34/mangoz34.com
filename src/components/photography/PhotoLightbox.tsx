@@ -2,7 +2,7 @@
 
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
@@ -19,6 +19,7 @@ export default function PhotoLightbox({
   onClose,
   onChangeIndex,
 }: PhotoLightboxProps) {
+  const positionId = useId();
   const [photoOnly, setPhotoOnly] = useState(false);
   const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -56,6 +57,7 @@ export default function PhotoLightbox({
   }, [isOpen]);
 
   useLayoutEffect(() => {
+    swipe.current = null;
     const figure = figureRef.current;
     const slot = figure?.parentElement;
     if (!figure || !slot || !currentPhoto) return;
@@ -148,6 +150,7 @@ export default function PhotoLightbox({
       ref={dialogRef}
       className="lightbox"
       aria-label={currentPhoto?.title || currentPhoto?.alt || "Photograph viewer"}
+      aria-describedby={hasMultiple && currentPhoto ? positionId : undefined}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -163,8 +166,13 @@ export default function PhotoLightbox({
           className="lightbox-shell"
           data-photo-only={photoOnly}
         >
+          {hasMultiple && activeIndex !== null && (
+            <span id={positionId} className="sr-only" role="status" aria-atomic="true">
+              Photograph {activeIndex + 1} of {photos.length}
+            </span>
+          )}
           <div className="lightbox-bar">
-            <span className="lightbox-counter">
+            <span className="lightbox-counter" aria-hidden="true">
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}

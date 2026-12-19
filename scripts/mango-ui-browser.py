@@ -19,7 +19,29 @@ def check_indicator(page, variant):
     assert all(abs(marker[key] - target[key]) < 1 for key in target), (variant, marker, target)
 
 
-def check_viewer_input(page, dialog):
+def touch_sequence(target, gesture):
+    target.evaluate("""async (el, gesture) => {
+        const point = (identifier, clientX, clientY) =>
+            new Touch({identifier, target: el, clientX, clientY});
+        const start = point(1, 180, 210);
+        const other = point(2, 210, 210);
+        function send(type, touches, changedTouches) {
+            el.dispatchEvent(new TouchEvent(type, {bubbles: true, touches, changedTouches}));
+        }
+        send('touchstart', [start], [start]);
+        if (gesture === 'second') {
+            send('touchstart', [start, other], [other]);
+            send('touchend', [start], [other]);
+        }
+        if (gesture === 'cancel') send('touchcancel', [], [start]);
+        const x = gesture === 'short' ? 133 : gesture === 'threshold' ? 132 : 100;
+        const y = gesture === 'vertical' ? 70 : gesture === 'diagonal' ? 130 : 210;
+        send('touchend', [], [point(gesture === 'mismatch' ? 2 : 1, x, y)]);
+        await new Promise(requestAnimationFrame);
+    }""", gesture)
+
+
+def check_viewer_input(dialog):
     close = dialog.get_by_role("button", name="Close photograph viewer")
     expect(close).to_be_focused()
     for key in ("Shift+ArrowRight", "Control+ArrowLeft", "Meta+ArrowRight"):
@@ -41,26 +63,12 @@ def check_viewer_input(page, dialog):
     # Chromium's scroll heuristics. The CDP swipe below checks native input.
     image = dialog.locator(".lightbox-image")
     for gesture in ("short", "vertical", "diagonal", "cancel", "second", "mismatch"):
-        image.evaluate("""async (el, gesture) => {
-            const point = (identifier, clientX, clientY) =>
-                new Touch({identifier, target: el, clientX, clientY});
-            const start = point(1, 180, 210);
-            const other = point(2, 210, 210);
-            function send(type, touches, changedTouches) {
-                el.dispatchEvent(new TouchEvent(type, {bubbles: true, touches, changedTouches}));
-            }
-            send('touchstart', [start], [start]);
-            if (gesture === 'second') {
-                send('touchstart', [start, other], [other]);
-                send('touchend', [start], [other]);
-            }
-            if (gesture === 'cancel') send('touchcancel', [], [start]);
-            const x = gesture === 'short' ? 133 : 100;
-            const y = gesture === 'vertical' ? 70 : gesture === 'diagonal' ? 130 : 210;
-            send('touchend', [], [point(gesture === 'mismatch' ? 2 : 1, x, y)]);
-            await new Promise(requestAnimationFrame);
-        }""", gesture)
+        touch_sequence(image, gesture)
         expect(dialog).to_have_accessible_name("Horizontal study")
+    touch_sequence(image, "threshold")
+    expect(dialog).to_have_accessible_name("Vertical study")
+    close.press("ArrowLeft")
+    expect(dialog).to_have_accessible_name("Horizontal study")
     close.press("ArrowLeft")
     expect(dialog).to_have_accessible_name("Wide study")
     close.press("ArrowRight")
@@ -125,9 +133,14 @@ def check_lab(page):
     photos.first.press("Enter")
     dialog = page.get_by_role("dialog")
     expect(dialog).to_have_accessible_name("Horizontal study")
-    check_viewer_input(page, dialog)
+    expect(dialog).to_have_accessible_description("Photograph 1 of 3")
+    position = dialog.get_by_role("status")
+    expect(position).to_have_text("Photograph 1 of 3")
+    check_viewer_input(dialog)
     page.keyboard.press("ArrowRight")
     expect(dialog).to_have_accessible_name("Vertical study")
+
+    expect(position).to_have_text("Photograph 2 of 3")
 
     # Send a left swipe through Chromium's touch input pipeline.
     session = page.context.new_cdp_session(page)
@@ -138,6 +151,7 @@ def check_lab(page):
         ]
         session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})
     expect(dialog).to_have_accessible_name("Wide study")
+    expect(dialog).to_have_accessible_description("Photograph 3 of 3")
     session.detach()
     page.keyboard.press("Escape")
     expect(dialog).to_be_hidden()
@@ -150,6 +164,7 @@ def check_lab(page):
     expect(page.locator(".lightbox-settings")).to_contain_text("ISO 1600")
     caption = dialog.locator(".lightbox-caption")
     caption.locator("strong").first.click()
+    touch_sequence(caption, "threshold")
     expect(dialog).to_be_visible()
     expect(dialog.locator(".lightbox-counter")).to_have_text("02 / 03")
     check_indicator(page, "overlay")
@@ -167,6 +182,8 @@ def check_lab(page):
     button("Single").click()
     photos.first.press("Enter")
     expect(dialog).to_have_accessible_name("Horizontal study")
+    expect(dialog.get_by_role("status")).to_have_count(0)
+    expect(dialog).to_have_accessible_description("")
     expect(dialog.get_by_role("button", name="Previous photograph")).to_have_count(0)
     expect(dialog.get_by_role("button", name="Next photograph")).to_have_count(0)
     page.keyboard.press("ArrowLeft")
@@ -235,6 +252,7 @@ def check_city_filter(page):
             expect(dialog).to_have_accessible_name("Sample 13")
             page.keyboard.press("ArrowRight")
             expect(dialog).to_have_accessible_name("Sample 14")
+            expect(dialog).to_have_accessible_description("Photograph 2 of 12")
             page.keyboard.press("Escape")
             expect(triggers.first).to_be_focused()
         button.press("Enter")

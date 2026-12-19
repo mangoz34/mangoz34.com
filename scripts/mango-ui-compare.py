@@ -40,6 +40,43 @@ def capture(page, url, path):
     return page.screenshot(full_page=True, animations="disabled")
 
 
+def capture_viewer(page, url):
+    page.goto(url + "/photography/")
+    page.locator(".photo-trigger").first.press("Enter")
+    dialog = page.get_by_role("dialog", name="Sample print")
+    expect(dialog).to_be_visible()
+    page.evaluate("document.fonts.ready")
+    page.locator(".lightbox-image").evaluate("image => image.decode()")
+    images = {}
+    for mode in ("Details", "Photo"):
+        if mode == "Photo":
+            page.get_by_role("button", name="Photo", exact=True).press("Enter")
+            expect(page.locator(".lightbox-caption")).to_have_count(0)
+        else:
+            expect(page.locator(".lightbox-caption")).to_be_visible()
+        # Let the print's ResizeObserver settle before capturing either mode.
+        page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        images[mode.lower()] = dialog.screenshot(animations="disabled")
+    return images
+
+
+def compare(name, baseline, candidate):
+    if baseline != candidate:
+        differences.append(name)
+        Path("diffs").mkdir(exist_ok=True)
+        Path(f"diffs/{name}-before.png").write_bytes(baseline)
+        Path(f"diffs/{name}-after.png").write_bytes(candidate)
+    print(name, "matched" if baseline == candidate else "changed", flush=True)
+
+
+sample = {
+    "title": "Sample print", "alt": "Solid teal rectangle",
+    "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20400%20600'%3E%3Crect%20width='400'%20height='600'%20fill='teal'/%3E%3C/svg%3E",
+    "width": 400, "height": 600, "takenAt": "2026-01-01",
+    "caption": "A synthetic portrait with a caption that wraps on a narrow display.",
+}
+
+
 with serve(argv[1]) as before, serve(argv[2]) as after, sync_playwright() as pw:
     browser = pw.chromium.launch()
     differences = []
@@ -57,12 +94,14 @@ with serve(argv[1]) as before, serve(argv[2]) as after, sync_playwright() as pw:
                 baseline = capture(page, before, path)
                 candidate = capture(page, after, path)
                 name = f"{path.strip('/') or 'home'}-{width}-{theme}"
-                if baseline != candidate:
-                    differences.append(name)
-                    Path("diffs").mkdir(exist_ok=True)
-                    Path(f"diffs/{name}-before.png").write_bytes(baseline)
-                    Path(f"diffs/{name}-after.png").write_bytes(candidate)
-                print(name, "matched" if baseline == candidate else "changed", flush=True)
+                compare(name, baseline, candidate)
+            page.route("**/api/gallery", lambda route: route.fulfill(json={"photos": [
+                {**sample, "id": "one"}, {**sample, "id": "two", "title": "Second print"},
+            ]}))
+            reference = capture_viewer(page, before)
+            result = capture_viewer(page, after)
+            for mode in reference:
+                compare(f"viewer-{mode}-{width}-{theme}", reference[mode], result[mode])
             page.close()
     browser.close()
     assert not differences, differences
