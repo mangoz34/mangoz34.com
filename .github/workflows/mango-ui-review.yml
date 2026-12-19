@@ -34,3 +34,15 @@ jobs:
           curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3000/design/ -o /dev/null
           python scripts/mango-ui-zoom.py
           python scripts/mango-ui-browser.py
+          kill $! || true
+          trap - EXIT
+      - uses: actions/checkout@v6
+        with:
+          ref: 0cbf7706d544fb129cde332cb4c7ff054411478e
+          path: baseline
+          persist-credentials: false
+      - name: Compare anonymous static exports
+        run: |
+          mv baseline "$RUNNER_TEMP/baseline"
+          (cd "$RUNNER_TEMP/baseline" && npm ci && npm run build)
+          python scripts/mango-ui-compare.py "$RUNNER_TEMP/baseline/out" out

@@ -1,4 +1,6 @@
 """Optional local browser checks. Start npm run dev first. No live photo access."""
+import gzip
+import json
 import os
 
 from playwright.sync_api import expect, sync_playwright
@@ -123,6 +125,49 @@ def check_retry(page):
     expect(page.locator(".gallery-empty")).to_be_visible()
 
 
+def check_city_filter(page):
+    # Isolate city resolution and tile loading from external services.
+    city = "NorthBankOfTheRiverWithAnUninterruptedName"
+    index = {"countries": {"XX": "Example"}, "regions": {},
+             "cities": [[42, city, "XX", "", 0, 0, []]]}
+    page.route("**/photo-cities.gz", lambda route: route.fulfill(
+        body=gzip.compress(json.dumps(index).encode()), content_type="application/gzip"))
+    page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
+    page.route("**/api/photo-admin/session", lambda route: route.fulfill(json={"canManage": False}))
+    fixture = {
+        "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2010%2010'/%3E",
+        "width": 10, "height": 10, "alt": "Synthetic sample", "albumId": "試作",
+    }
+    photos = [{**fixture, "id": "one", "location": city}, {**fixture, "id": "two"}]
+    page.route("**/api/gallery", lambda route: route.fulfill(json={"photos": photos}))
+    page.goto(BASE + "/photography/")
+    heading = page.locator("h2#gallery")
+    count = page.locator(".gallery-heading-actions .date")
+    button = page.get_by_role("button", name=f"{city}, XX 1", exact=True)
+    expect(button).to_be_visible()
+    expect(count).to_have_text("2 frames")
+    for scheme in ("dark", "light"):
+        page.emulate_media(color_scheme=scheme)
+        expect(page.locator("html")).to_have_css("color-scheme", scheme)
+        expect(button).to_have_attribute("aria-pressed", "false")
+        assert button.evaluate("""button =>
+            button.scrollWidth <= button.clientWidth &&
+            button.getBoundingClientRect().right <= button.parentElement.getBoundingClientRect().right + 1
+        """)
+        button.press("Enter")
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(heading).to_be_focused()
+        expect(count).to_have_text("1 frame")
+        expect(page.get_by_role("button", name="試作 1", exact=True)).to_be_visible()
+        clear = page.get_by_role("button", name="Clear location filter")
+        expect(clear).to_contain_text(city)
+        assert clear.evaluate("el => el.scrollWidth <= el.clientWidth")
+        clear.press("Space")
+        expect(heading).to_be_focused()
+        expect(count).to_have_text("2 frames")
+        expect(page.get_by_role("button", name="試作 2", exact=True)).to_be_visible()
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
     for width in (375, 768, 1440):
@@ -130,6 +175,7 @@ with sync_playwright() as pw:
                                 has_touch=True, reduced_motion="reduce", color_scheme="light")
         check_lab(page)
         check_retry(page)
+        check_city_filter(page)
         page.close()
         print(f"{width}px passed")
     browser.close()
