@@ -202,3 +202,32 @@ to change tab zoom. It checks the actual viewport width at both settings.
 For static pages, `python scripts/mango-ui-compare.py BASE_OUT CANDIDATE_OUT`
 compares anonymous exports with empty data and blank map tiles. It saves
 different PNG pairs under `diffs/` for review.
+
+### Viewer input
+
+In `/design/`, choose **Mixed** and open the first illustration. Close has
+initial focus. Left and Right cycle through the filtered set. In the Photo
+display switch, those keys change the display while keeping the image.
+Modified keys are left to the browser. Escape or Close returns focus to
+the original thumbnail, even after viewing a different frame. When a photo
+change removes a focused caption, focus returns to Close so the next arrow
+key still reaches the dialog. Persistent controls keep their focus.
+
+With multiple frames the dialog name comes from the title or alt text.
+Its description and a polite status give the position within the current
+selection. One frame needs neither a position nor navigation buttons.
+The visible zero-padded counter is hidden from assistive technology to
+avoid reading both representations.
+
+Use **Long metadata** to try selecting text and scrolling a caption. Tapping
+the print keeps it open. Tap outside the print to dismiss it. A swipe on
+the stage needs one uninterrupted touch, at least 48 CSS pixels of horizontal
+travel and more horizontal than vertical movement. Gestures starting on the
+caption or controls are ignored. The browser retains scrolling and pinch zoom.
+
+The Chromium checks cover keyboard routing, short and diagonal gestures,
+cancellation, multiple touches, position and focus. The export comparison
+also opens a synthetic portrait in Details and Photo. For mobile WebKit
+emulation, install the Playwright WebKit browser and run
+`python scripts/mango-ui-webkit.py` against the same development lab.
+Check actual speech, pinch zoom and scrolling separately on a device.

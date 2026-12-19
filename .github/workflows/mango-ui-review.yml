@@ -1,12 +1,12 @@
 name: Mango UI review
 on:
   push:
-    branches: [feat/mango-ui-metadata]
+    branches: [feat/mango-ui-viewer-gestures]
     paths-ignore: ['docs/**']
 permissions:
   contents: read
 concurrency:
-  group: mango-ui-metadata
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   review:
@@ -30,17 +30,19 @@ jobs:
       - name: Exercise the design lab
         run: |
           python -m pip install playwright==1.66.1
-          python -m playwright install chromium
-          npm run dev -- --hostname 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
-          trap 'kill $! || true; tail -80 "$RUNNER_TEMP/dev.log"' EXIT
+          python -m playwright install --with-deps chromium webkit
+          node node_modules/next/dist/bin/next dev --hostname 127.0.0.1 > "$RUNNER_TEMP/dev.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true; tail -80 "$RUNNER_TEMP/dev.log"' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused -fsS http://127.0.0.1:3000/design/ -o /dev/null
+          python scripts/mango-ui-webkit.py
           python scripts/mango-ui-zoom.py
           python scripts/mango-ui-browser.py
-          kill $! || true
+          kill "$server" || true
           trap - EXIT
       - uses: actions/checkout@v6
         with:
-          ref: 0cbf7706d544fb129cde332cb4c7ff054411478e
+          ref: 61df1bd2e506715ebdab97477c4821ad84a9be6e
           path: baseline
           persist-credentials: false
       - name: Compare anonymous static exports
