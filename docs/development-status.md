@@ -215,7 +215,9 @@ changes.
   checks leave actual browser zoom and physical devices unverified.
 - Next, compare metadata type roles and wrapping per the UI plan.
 
-## Mango UI · metadata and filter rows · 2026-12-19
+## Metadata and filter rows
+
+2026-12-19
 
 Started from refactor/v2 at `0cbf770`. Inventory and synthetic albums at
 `20ca75c`. [Initial zoom run](https://github.com/mangoz34/mangoz34.com/actions/runs/50487999965)
@@ -228,6 +230,24 @@ album sample previously inherited the body line height. The lab now uses
 the same normal line height as the button. Contact dates stayed 11px/16.5px
 and 10px/15px. The viewer kept its separate print styles.
 
-The next checks cover a larger mixed album, city filtering, rollback
-against the base Worker and static comparisons. No publication or real
-photo storage changes. Physical touch and assistive technology remain open.
+[Public page comparison](https://github.com/mangoz34/mangoz34.com/actions/runs/50488315453)
+at `46b9d06` matched all 24 PNG pairs against `0cbf770`. Home, Coding,
+Photography and About used mock anonymous responses at 375, 768 and 1440px
+in light and dark. Empty photography and blank tiles isolate the page shell.
+These PNGs do not cover a populated gallery.
+
+[Mixed gallery and rollback](https://github.com/mangoz34/mangoz34.com/actions/runs/50488471381)
+at `082386b` used 24 synthetic frames and a mock city index on Photography.
+At all three widths and in both themes, keyboard selection retained a
+12-frame album across Contact Sheet and Masonry. Viewer navigation and
+focus return passed. A city change reset the album to one frame, and clearing
+the filter restored 24. Counts now use one pass over the photo set followed
+by catalog order. Unassigned photos remain under All.
+
+The final code run passed typecheck, lint, production build, lab exclusion,
+3 Worker smoke tests and all 16 release, city and layout tests (0 skipped).
+The reference Worker read the candidate fixture data during rollback.
+All 24 static comparisons matched again. No deployment, owner uploads,
+live storage or private coordinates were involved. Physical Safari,
+VoiceOver and hosted migration checks remain open. See the
+[next review](v2-design-system-plan.md#next-review).

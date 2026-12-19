@@ -27,6 +27,22 @@ image bytes and draft visibility each time. Use a trusted build of the prior
 source; this command imports the file you point it at. Without the variable,
 the rollback case is skipped. It does not swap a hosted deployment.
 
+### Branch check
+
+The [Mango UI review workflow](../.github/workflows/mango-ui-review.yml)
+runs on code pushes to `feat/mango-ui-metadata` with read-only repository
+access. Documentation-only pushes skip it. The job builds the candidate,
+runs the Worker smoke tests and browser checks, then builds the pinned
+`0cbf770` reference in a separate directory. It runs the Node tests from
+`verify:release` against the existing build with `PHOTO_ROLLBACK_WORKER`
+pointing at that reference. The same reference supplies the static page
+comparisons. No hosted storage or deployment credentials are required.
+
+For release verification, select the actual previous release as the
+rollback reference. The branch pin represents the starting point of
+this UI review. Hosted identity, persistence and migration checks remain
+part of the preview rehearsal.
+
 ## 2. Rehearse in a separately approved hosted preview
 
 - Provision distinct D1 and R2 bindings and verify their IDs are not production.

@@ -67,13 +67,13 @@ real page needs content panels.
 
 ## Metadata review
 
-1. Compare the existing type rules in the lab with the same styles on
-   Coding and Photography. Use the [Astryx principles](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/cli/assets/docs/principles.doc.mjs)
-   for semantic roles and composition. Keep the existing CSS stack.
-2. Exercise spaced and uninterrupted album names in Long metadata. Preserve
-   filter names, counts, focus, selection and the viewer's print styles.
-3. Check light and dark modes, narrow widths and desktop zoom. Record which
-   checks ran on the review branch before considering public adoption.
+[Upstream Text](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/core/src/Text/Text.doc.mjs)
+separates labels from supporting text. Mango UI keeps the name in the
+button foreground and uses the existing muted mono style for the count.
+Both remain visible at narrow widths so visitors can distinguish similar
+album names without hover. The native button supplies interaction semantics.
+See the [type inventory and examples](design-system.md#counts-and-dates)
+and [verification log](development-status.md#metadata-and-filter-rows).
 
 ### Next review
 
