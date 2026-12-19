@@ -3,14 +3,16 @@
 import { useEffect, useRef } from "react";
 import { FiMinus, FiPlus, FiRotateCcw } from "react-icons/fi";
 import { center, globeSize, maxZoom } from "./camera";
-import { paint, type Hit, type GlobeScene } from "./renderGlobe";
-import { useGlobeControls } from "./useGlobeControls";
+import { paint, type GlobeScene } from "./renderGlobe";
+import { hitTest, type Hit } from "./hitTest";
+import { relative, useGlobeControls } from "./useGlobeControls";
 import styles from "./globe.module.css";
 
 export type { Pin, Route } from "./camera";
 
 export interface GlobeProps extends GlobeScene {
   label: string;
+  onHover?: (id: string | null, below: boolean) => void;
   onSelect?: (id: string) => void;
 }
 
@@ -44,17 +46,31 @@ export function GlobeControls({ reset, zoom, level }: Controls) {
 
 export default function Globe(props: GlobeProps) {
   const hits = useRef<Hit[]>([]);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  const hovered = useRef<string | null>(null);
+  function updateHover() {
+    if (!props.onHover || !canvas.current) return;
+    const hit = pointer.current && hitTest(hits.current, pointer.current);
+    const id = hit?.id ?? null;
+    if (hovered.current === id) return;
+    hovered.current = id;
+    canvas.current.style.cursor = id ? "pointer" : "";
+    props.onHover(id, (pointer.current?.y ?? 0) < 0);
+  }
+  function clearHover() {
+    pointer.current = null;
+    updateHover();
+  }
   const focus = props.focus ?? props.routes?.[props.activeRoute ?? -1];
-  const { canvas, level, invalidate, handlers, reset, zoom } = useGlobeControls(
+  const { stage, canvas, level, invalidate, handlers, reset, zoom } = useGlobeControls(
     center(focus),
     (view) => {
       if (canvas.current) hits.current = paint(canvas.current, view, props);
+      updateHover();
     },
     ({ x, y }) => {
       if (!props.onSelect) return;
-      const hit = hits.current.find(
-        (h) => Math.abs(x - h.x) <= h.width / 2 && Math.abs(y - h.y) <= h.height / 2,
-      );
+      const hit = hitTest(hits.current, { x, y });
       if (hit) props.onSelect(hit.id);
     },
   );
@@ -72,7 +88,7 @@ export default function Globe(props: GlobeProps) {
     return () => observer.disconnect();
   }, [canvas, invalidate]);
   return (
-    <div className={styles.stage}>
+    <div ref={stage} className={styles.stage}>
       <canvas
         ref={canvas}
         width={globeSize}
@@ -80,6 +96,15 @@ export default function Globe(props: GlobeProps) {
         tabIndex={0}
         aria-label={props.label + " Pinch, scroll or press plus and minus to zoom."}
         {...handlers}
+        onPointerLeave={clearHover}
+        onPointerDownCapture={clearHover}
+        onPointerMoveCapture={(e) => {
+          if (!props.onHover || e.pointerType === "touch" || e.buttons) return;
+          pointer.current = relative(e.currentTarget, e.clientX, e.clientY);
+          updateHover();
+        }}
+        onWheelCapture={clearHover}
+        onKeyDownCapture={clearHover}
       />
       <GlobeControls reset={reset} zoom={zoom} level={level} />
     </div>

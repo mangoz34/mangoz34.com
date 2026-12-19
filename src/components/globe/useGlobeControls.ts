@@ -4,7 +4,7 @@ import { globeSize, maxZoom, rotate, scaled, type Pixel, type View } from "./cam
 
 import { useGlobeMotion } from "./useGlobeMotion";
 
-function relative(el: HTMLCanvasElement, x: number, y: number): Pixel {
+export function relative(el: HTMLCanvasElement, x: number, y: number): Pixel {
   const box = el.getBoundingClientRect();
   return {
     x: ((x - box.left) * globeSize) / box.width - globeSize / 2,
@@ -17,29 +17,31 @@ export function useGlobeControls(
   draw: (view: View) => void,
   onTap: (pixel: Pixel) => void,
 ) {
+  const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Pixel>());
   const tap = useRef<Pixel | null>(null);
   const { level, update, invalidate, target, release } = useGlobeMotion(origin, draw);
   useEffect(() => {
     const el = canvas.current!;
+    const container = stage.current!;
     function wheel(e: WheelEvent) {
-      if (!e.deltaY) return;
-      // Let the page scroll beyond the zoom limits.
+      // Keep the gesture local even over the controls or at a zoom limit.
+      e.preventDefault();
+      if (!e.deltaY || e.target !== el) return;
       if (
         !e.ctrlKey &&
         ((target.current.zoom === 1 && e.deltaY > 0) ||
           (target.current.zoom === maxZoom && e.deltaY < 0))
       )
         return;
-      e.preventDefault();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1);
       const factor = Math.exp(Math.max(-0.55, Math.min(0.55, -delta * (e.ctrlKey ? 0.01 : 0.002))));
       const cursor = relative(el, e.clientX, e.clientY);
       update((current) => scaled(current, factor, cursor), "zoom");
     }
-    el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
+    container.addEventListener("wheel", wheel, { passive: false });
+    return () => container.removeEventListener("wheel", wheel);
   }, [target, update]);
   useEffect(() => {
     const el = canvas.current!;
@@ -152,5 +154,5 @@ export function useGlobeControls(
       }
     },
   };
-  return { canvas, level, invalidate, handlers, reset, zoom };
+  return { stage, canvas, level, invalidate, handlers, reset, zoom };
 }

@@ -7,17 +7,17 @@ import {
   baseRadius,
   type Pin,
   type Route,
-  type Pixel,
   type Vec,
   type View,
 } from "./camera";
+import type { Hit } from "./hitTest";
 
-export type Hit = Pixel & { id: string; width: number; height: number };
 export interface GlobeScene {
   pins: readonly Pin[];
   routes?: readonly Route[];
   activeRoute?: number;
   focus?: Pin;
+  selectedId?: string;
   labels: "offset" | "compact";
 }
 
@@ -120,7 +120,7 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
 
   // Offset labels for nearby cities without moving their geographic pins.
   const offsetLabels = props.labels === "offset";
-  const highlight = props.focus?.id ?? props.routes?.[props.activeRoute ?? -1]?.from.id;
+  const highlight = props.selectedId ?? props.routes?.[props.activeRoute ?? -1]?.from.id;
   const scale = Math.max(1, 475 / canvas.clientWidth);
   ctx.font = offsetLabels ? `600 ${20 * scale}px system-ui` : `bold ${18 * scale}px monospace`;
   ctx.textBaseline = "middle";
@@ -148,7 +148,7 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
         )
       )
         continue;
-      hits.push({ id: pin.id, x: left, y: top, width, height: h });
+      hits.push({ id: pin.id, x: left, y: top, width, height: h, pinX: x, pinY: y });
       if (offsetLabels)
         path(
           [

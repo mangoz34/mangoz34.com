@@ -1,3 +1,4 @@
+import { hitTest } from "../src/components/globe/hitTest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -101,4 +102,15 @@ test("rotation glides across the longitude wrap without spinning backwards", () 
   assert.ok(mid.lon>359 && mid.lon<362);
   assert.equal(zoomFrame(mid,destination,2000,response.coast),destination);
   assert.equal(zoomFrame(mid,end,0,response.direct),end);
+});
+
+
+test("a city preview and a tap resolve the same offset label or nearest pin", () => {
+  const a = {id:"A", x:90, y:0, width:100, height:46, pinX:0, pinY:0};
+  const b = {...a, id:"B", x:-90, pinX:5};
+  assert.equal(hitTest([a,b], {x:90,y:0}), a);
+  assert.equal(hitTest([a,b], {x:4,y:0}), b);
+  assert.equal(hitTest([a,b], {x:0,y:1}), a);
+  assert.equal(hitTest([a,b], {x:0,y:80}), undefined);
+  assert.equal(hitTest([a,{...b,pinX:90}], {x:90,y:0}), a);
 });

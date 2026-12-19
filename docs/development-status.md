@@ -207,3 +207,13 @@ Added follow and release motion for pinch and rotation, trackpad easing and a lo
 Published source 851453ab53430c6ce677fca01df8d122b64913f8 from v24 with the Mango UI foundations and shared inertial globe. Verified identical src trees, package.json and globe tests between Sites and the GitHub feature branch. The release build, typecheck, lint and 27 tests passed, including rollback against the v24 Worker. Hosting access and photo storage were unchanged.
 
 Verified both globes on mangoz34.com in Chrome at 375px and 1280px. Dragging and releasing produced a glide, pressing stopped it, and holding still before releasing prevented drift. Simulated pinch continued briefly on release. Selecting Tokyo returned three frames and clearing restored all five. Physical phone and Safari trackpad checks remain open.
+
+## Local Photo Map interaction update after v25
+
+Added toggle-off city filters, three-second city previews, shared pin and label hit testing, and local wheel/touch handling. Build, typecheck, lint and all 28 tests passed with v25 as the rollback Worker. Checked Chrome at 1280px and simulated 375px using a public gallery snapshot and live thumbnails. Tokyo toggled between three and five photos on both the map and list. Verified thumbnail changes, keyboard preview, Escape, reduced motion and scrolling outside both globes. The mobile check used simulated touches. No publish or GitHub push.
+
+## Published Sites v26 · 2026-12-18
+
+Published source 0897c8f53e783d3eae6b3ba313cacce7a94d5503 from v25. The release build, typecheck, lint and 28 tests passed, including rollback against v25. The GitHub branch and Sites checkout had identical src trees and globe tests. No changes to hosting access or photo storage.
+
+On mangoz34.com, Chrome verified thumbnail rotation after three seconds, toggle-off on both the Tokyo label and city button (three photos back to five), and scroll containment at both zoom limits and during simulated touch. Checked 1280px and simulated 375px layouts, keyboard preview, reduced motion and normal page scrolling outside both globes. Physical mobile hardware remains untested.
