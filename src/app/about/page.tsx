@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import FlightLog from "../../components/globe/FlightLog";
 import Reveal from "../../components/ui/Reveal";
 import { education } from "../../data/portfolio";
 import { siteConfig, socialLinks } from "../../data/site";
@@ -29,22 +30,21 @@ export default function About() {
           <div className="about-intro">
             <h1>I’m {siteConfig.owner}<span>.</span></h1>
             <p>
-              I like taking my camera out for a walk. If you want to see
-              what caught my eye in Japan, start with Kamakura.
+              I live in Seattle. I like traveling, hiking, and taking my camera
+              out for a walk.
             </p>
             <p>
-              I built a <Link href="/photography#photo-map">photo map</Link> for
-              this site so you can browse those walks by city. You can jump
-              from Kamakura to Tokyo in a click.
-            </p>
-            <p>
-              My <Link href="/coding">other projects</Link> are a little harder
-              to explain in one sentence. Except the Discord music bot.
-              That one plays music.
+              If you want to see what caught my eye, I built a{" "}
+              <Link href="/photography/#photo-map">photo map</Link> here. Feel
+              free to take a look!
             </p>
           </div>
         </section>
       </Reveal>
+
+      <section id="flight-log" className="section" aria-label="Flight log">
+        <FlightLog />
+      </section>
 
       <section className="section about-row">
         <h2>School</h2>

@@ -1,0 +1,87 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { FiMinus, FiPlus, FiRotateCcw } from "react-icons/fi";
+import { center, globeSize, maxZoom } from "./camera";
+import { paint, type Hit, type GlobeScene } from "./renderGlobe";
+import { useGlobeControls } from "./useGlobeControls";
+import styles from "./globe.module.css";
+
+export type { Pin, Route } from "./camera";
+
+export interface GlobeProps extends GlobeScene {
+  label: string;
+  onSelect?: (id: string) => void;
+}
+
+type Controls = Pick<ReturnType<typeof useGlobeControls>, "reset" | "zoom"> & { level: number };
+export function GlobeControls({ reset, zoom, level }: Controls) {
+  return (
+    <div className={styles.controls}>
+      <button
+        type="button"
+        aria-label="Zoom out"
+        disabled={level <= 1}
+        onClick={() => zoom(1 / 1.5)}
+      >
+        <FiMinus />
+      </button>
+      <button type="button" aria-label="Reset globe" onClick={reset}>
+        <FiRotateCcw />
+      </button>
+      <button
+        type="button"
+        aria-label="Zoom in"
+        disabled={level >= maxZoom}
+        onClick={() => zoom(1.5)}
+      >
+        <FiPlus />
+      </button>
+      <small>{level.toFixed(1)}× · Scroll or pinch to zoom</small>
+    </div>
+  );
+}
+
+export default function Globe(props: GlobeProps) {
+  const hits = useRef<Hit[]>([]);
+  const focus = props.focus ?? props.routes?.[props.activeRoute ?? -1];
+  const { canvas, level, invalidate, handlers, reset, zoom } = useGlobeControls(
+    center(focus),
+    (view) => {
+      if (canvas.current) hits.current = paint(canvas.current, view, props);
+    },
+    ({ x, y }) => {
+      if (!props.onSelect) return;
+      const hit = hits.current.find(
+        (h) => Math.abs(x - h.x) <= h.width / 2 && Math.abs(y - h.y) <= h.height / 2,
+      );
+      if (hit) props.onSelect(hit.id);
+    },
+  );
+  useEffect(invalidate, [invalidate, props]);
+  useEffect(() => {
+    const el = canvas.current!;
+    function render() {
+      const size = Math.round(Math.max(globeSize, el.clientWidth * Math.min(devicePixelRatio, 2)));
+      if (el.width === size) return;
+      el.width = el.height = size;
+      invalidate();
+    }
+    const observer = new ResizeObserver(render);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canvas, invalidate]);
+  return (
+    <div className={styles.stage}>
+      <canvas
+        ref={canvas}
+        width={globeSize}
+        height={globeSize}
+        tabIndex={0}
+        aria-label={props.label + " Pinch, scroll or press plus and minus to zoom."}
+        {...handlers}
+      />
+      <GlobeControls reset={reset} zoom={zoom} level={level} />
+    </div>
+  );
+}

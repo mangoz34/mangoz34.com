@@ -22,13 +22,13 @@ The top switch offers Details (default) and Photo. Photo removes the white mat a
 
 The icon-only Gallery and lightbox switches retain accessible labels and title hints, share ModeSwitch and keep independent selections. Contact Sheet crops only thumbnails to squares, five across above 650px and three across at smaller widths. Keep album selection and original photo orientation in the viewer across layout changes.
 
-## Photo Map · Sites v18
+## Photo Map · Shared globe
 
-The map sits below the Photography gallery at `/photography/#photo-map`. Fit all public cities initially. World view zooms out. A cluster expands to cities, and a city selects matching photos in the gallery. Changing cities resets the album and preserves the layout. The URL uses a GeoNames ID. The text list works without map tiles.
+The map sits below the Photography gallery at `/photography/#photo-map`. The globe centers on the selected city or the city with the most photos. Nearby labels use leader lines. Selecting a label or list item filters the gallery. Changing cities resets the album and preserves the layout. The URL uses a GeoNames ID. The keyboard-accessible list includes cities on the hidden hemisphere.
 
-The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. Tiles are requested directly by the browser and expose the viewed area to the provider. No photos or location strings are sent to an external geocoder.
+The owner forms and public gallery share `public/photo-places.js`. Enter a city and country, e.g. Tokyo, JP or Seattle, WA, US. Comma-separated place names and some local aliases work too. Confirm the city shown by the form. Blank, unknown and ambiguous locations stay off the map, while photos remain in the gallery. City centers use rounded coordinates. Never read EXIF GPS. No photos or location strings are sent to an external geocoder.
 
-Use [Leaflet](https://leafletjs.com/) with [OpenStreetMap attribution and tile policy](https://operations.osmfoundation.org/policies/tiles/). The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.
+The local index adapts [GeoNames](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild with `python3 scripts/build-cities.py DIRECTORY` containing cities15000.zip, countryInfo.txt and admin1CodesASCII.txt. The build excludes PPLX subdivisions, selects aliases and rounds coordinates. Run `node --test scripts/photo-places.test.mjs` after refreshing it.
 
 ## Mango UI · Astryx-inspired pilot
 
@@ -117,3 +117,18 @@ The About page pairs a captioned portrait with a first-person introduction. Scho
 - **Components** include SegmentedControl. Pass a group label, options with unique string values, accessible labels and content, a selected value and an onChange handler. Use it for mutually exclusive modes. The buttons expose pressed state and support Home, End and horizontal arrows. Keep filters as independent buttons.
 - **Patterns** include PageIntro. Pass eyebrow, title, lead and description strings once per page for the shared Coding and Photography hierarchy. It owns the h1 and immediate Reveal. Home and About retain their own introductions.
 - **Development** uses `npm run dev` and `/design/` for color, type, spacing, contrast, candidate tabs and local gallery fixtures. Production excludes preview routes via next.config.ts. After building, run `node --test scripts/worker-smoke.test.mjs` to check that boundary.
+
+The flight log under `prototypes/flights` is an offline experiment. The globe uses orthographic projection with pointer and keyboard rotation. The public About and Photography sections share the renderer in src/components/globe. The public Flight log separates example routes from browser-local entries. No trip data is submitted to the Worker. The land dots and airport index come from the Natural Earth and OurAirports inputs documented in prototypes/flights/README.md.
+
+Both globes support 1×–8× magnification. Drag or use the arrow keys to rotate. Pinch or scroll over the globe to zoom near the pointer. Keyboard users can focus the canvas and press +, − or Home. The three buttons remain available. The same city-center and airport locations are used at every zoom level.
+
+### Shared globe composition
+
+Mango UI follows [Astryx’s composition guidance](https://github.com/meta/astryx) using the existing React stack. The globe is local code.
+
+- Foundations in `src/components/globe/camera.ts` handle spherical coordinates, projection, focus, rotation and zoom. No browser or React state is required. Run `node --experimental-strip-types --test scripts/globe.test.mjs` to check them.
+- `renderGlobe.ts` draws a scene and returns the actual label rectangles for hit testing. The base grid and land points are computed once per module.
+- `useGlobeControls` owns the view, keyboard and pointer gestures. `GlobeControls` renders the zoom and reset buttons. `Globe` connects them to the canvas.
+- The FlightLog and PhotoMap patterns own their records, filters and selection. Pass a descriptive label, pins and a label layout to Globe. Use compact labels for short codes and offset labels for nearby cities. Both can take an onSelect handler. Optional focus is a pin. Without one, activeRoute centers the corresponding route by index. Keep a keyboard-accessible list for canvas labels.
+
+Globe zoom uses a single requestAnimationFrame loop per active globe. Wheel, trackpad, keyboard and button zoom use a 92 ms time constant. Drag and pinch follow input with a 36 ms time constant, then coast on release with a 125 ms time constant. Movement remaining at release determines the extra distance. A fresh press, reset or changed focus stops the glide. Reduced motion skips easing. The zoom range and city selection behavior are unchanged.

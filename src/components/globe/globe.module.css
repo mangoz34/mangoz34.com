@@ -1,0 +1,36 @@
+.layout {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,56px)}
+.stage {background:#101418;color:#f6f5f0;border-radius:8px;overflow:hidden;min-width:0}
+.stage canvas {display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab}
+.stage canvas:active {cursor:grabbing}
+.stage canvas:focus-visible {outline:2px solid #ffb454;outline-offset:-4px}
+.controls,.row,.tabs {display:flex;align-items:center;gap:10px}
+.controls {justify-content:center;padding:0 8px 18px;flex-wrap:wrap}
+.controls button,.panel button {cursor:pointer;min-height:40px}
+.controls button {width:40px;display:grid;place-items:center;border:1px solid #424b54;border-radius:6px}
+.controls button:disabled {opacity:.45;cursor:default}
+.controls button:hover,.controls button:focus-visible {color:#ffb454}
+.controls small {color:#c0cad2;font-size:13px}
+.panel {min-width:0;font-size:15px}
+.panel h2 {font-size:clamp(28px,3vw,38px);margin:0 0 12px}
+.panel small {display:block;color:var(--muted);font-size:13px}
+.panel>small {margin-top:20px}
+.panel a {text-decoration:underline;text-underline-offset:3px}
+.panel button {text-align:left}
+.panel button:hover,.panel button[aria-pressed=true] {color:var(--accent)}
+.panel button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.tabs,.row,.count {border-bottom:1px solid var(--line)}
+.tabs {gap:24px}
+.tabs button[aria-pressed=true] {box-shadow:0 1px var(--accent)}
+.count {font:14px var(--font-mono),monospace;color:var(--muted);padding:8px 0 14px;margin-bottom:0}
+.list {max-height:320px;overflow:auto}
+.row {justify-content:space-between;padding:8px 0}
+.row button:first-child {flex:1}
+.row strong {font:600 17px var(--font-mono),monospace}
+.row small {font-size:14px}
+.form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:12px;font-size:14px}
+.form input,.form button {display:block;width:100%;min-width:0;box-sizing:border-box;background:var(--surface);border:1px solid var(--line);border-radius:6px;height:44px;padding:6px 8px;font-size:16px}
+.form button {text-align:center;font-size:14px}
+@media(max-width:800px) {
+  .layout {grid-template-columns:100%;gap:22px}
+  .stage {width:100%;max-width:520px;justify-self:center}
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight log · mangoz34</title>
+<style>/* STYLE */</style>
+<header><b>mangoz34<span>.</span></b><small>Travel journal &nbsp; / &nbsp; Local preview</small></header>
+<main>
+<section class="world">
+<canvas width="720" height="720" tabindex="0" aria-label="Airport globe. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+<div class="controls"><button id="reset">Reset view</button><small>Drag to rotate · Arrow keys</small></div>
+</section>
+<section class="log">
+<h1>Flight log<span>.</span></h1>
+<div class="tabs"><button id="mine">My log</button><button id="sample">Example trips</button></div>
+<p id="note"></p>
+<form hidden>
+<div class="fields">
+<label>From or visited<input id="start" placeholder="SEA" list="matches" required autocomplete="off" maxlength="90"></label>
+<label>To (optional)<input id="end" placeholder="TPE" list="matches" autocomplete="off" maxlength="90"></label>
+<datalist id="matches"></datalist>
+</div>
+<div class="fields"><label>Date (optional)<input id="day" type="date"></label><button class="primary">Add to log</button></div>
+</form>
+<div role="status" id="status"></div>
+<h2 id="count"></h2>
+<div id="trips"></div>
+<button id="save" hidden>Download records (JSON)</button>
+</section>
+</main>
+<footer>Geography from <a href="https://www.naturalearthdata.com/">Natural Earth</a> · Airport data from <a href="https://ourairports.com/data/">OurAirports</a> · Lines show direct connections, not actual flight paths.</footer>
+<script type="application/json" id="land">/* LAND */</script>
+<script type="application/json" id="airports">/* AIRPORTS */</script>
+<script>/* SCRIPT */</script>
+</html>

@@ -173,3 +173,37 @@ Sites v21 was ahead of the local v18 baseline. Applied only the About page and i
 Extracted typography, layout, motion and shared PageIntro. Added spacing specimens to the development lab. No additional deployment. npm run verify:release, npx tsc --noEmit and npm run lint passed. All 18 tests passed with PHOTO_ROLLBACK_WORKER pointing to the v22 build, using isolated storage. The Worker returned 404 for the design lab.
 
 Compared static v22 and candidate Home, Coding, About and Photography at 375, 768 and 1440px in both system color schemes with reduced motion. First run showed raster differences. All 24 PNG pairs matched with GPU disabled and image decoding awaited. Static checks exclude live photo data. On the 375px development lab verified theme keyboard selection, persistence and system mode, fixture counts 0/1/3, Contact Sheet, lightbox opening, ArrowRight and Escape with focus back on a thumbnail. Next review section headings and tab accessibility per the Mango UI plan.
+
+## Local About copy and flight log · 2026-12-18
+
+Applied the owner's Seattle introduction and photo map link. Build, typecheck and lint passed. The standalone globe was checked in an isolated Chrome profile at 1280 and 375px. Verified sample separation, adding an airport and a route, persistence across reload, and removal. Browser-local storage has no cross-device sync. No production changes. Review the prototype and agree on what travel information to share before integrating it into About.
+
+## Sites v23 · 2026-12-18
+
+Published e4fcceadf2cb57a76b661773eadd24d375f0b94e from the v22 Sites source. Seattle introduction, browser-local Flight log and Photo Map share the new globe design. No changes to D1, R2, owner tools or site access. Build, lint, TypeScript and all 18 isolated tests passed with the v22 rollback Worker. At 375px and 1280px on mangoz34.com, checked a local flight across reload, keyboard rotation, reset, Tokyo label selection (3 of 5 photos), clear, Back and Kumagaya list selection (1 photo). No horizontal overflow. Physical touch and cross-device record sync remain outside these checks. GitHub working copy retains the separate Mango UI refactor.
+
+## Sites v24 · Globe zoom
+
+Published d1b4a6429032f4b9730486cf610ceef37d8f9fdc from v23. Only Globe.tsx changed in Sites. Production build, typecheck, lint and 18 isolated tests passed including v23 rollback. Checked both globes locally and on mangoz34.com in Chrome at 375 and 1280px. Verified simulated pinch in and out, continued rotation, wheel, keyboard, 8× limit, reset, city filtering, clear and Back. Physical phones and Safari trackpads were not tested.
+
+## Local globe composition after v24
+
+Split the shared Globe into camera math, canvas rendering, a gesture hook, controls and page-specific composition. Decoupled label layout from selection and added five camera tests to release verification. No new dependency or deployment.
+
+Build, TypeScript, lint and 23 tests passed including rollback against v24. Local Chrome tested 375px dark and 768/1440px light with reduced motion, simulated pinch, drag, wheel, keyboard, reset, flight persistence and city filters with the public gallery snapshot. Five section screenshots matched byte for byte. At 1440px the flight log had 110 pixels of raster variance within the zoom controls, with no differences on the globe. Physical touch and Safari remain unverified.
+
+## Local smooth zoom after globe refactor
+
+Production build, typecheck, lint and 25 tests passed including v24 rollback. A local headless Chrome run with GPU disabled drew 15 zoom steps instead of one for a -200 wheel delta. For 40 successive -14 wheel inputs the longest measured canvas draw interval fell from 49 to 18 ms on About and 50 to 23 ms on Photography. Both finished at 4.5722×. These measurements describe this run only.
+
+Verified simulated pinch, rotation, reset, filters and keyboard at 375/768/1440px. Verified interrupting zoom with reverse input and Home, and toggling reduced motion at 1280px. All six globe images matched after reset, with minor raster differences outside the globe in three section captures. Physical devices and Safari remain untested. No deployment.
+
+## Local globe inertia
+
+Added follow and release motion for pinch and rotation, trackpad easing and a longer wheel response. Turned off redundant shadows after drawing the ocean. Build, lint, typecheck and all 27 tests passed. Chrome at 375px and 1280px verified both globes glide after a flick, stop on a new press, stay still after a held drag and continue zooming briefly after simulated pinch release. Physical phone and Safari trackpad feel still need hands-on review. Local only.
+
+## Published Sites v25 · 2026-12-18
+
+Published source 851453ab53430c6ce677fca01df8d122b64913f8 from v24 with the Mango UI foundations and shared inertial globe. Verified identical src trees, package.json and globe tests between Sites and the GitHub feature branch. The release build, typecheck, lint and 27 tests passed, including rollback against the v24 Worker. Hosting access and photo storage were unchanged.
+
+Verified both globes on mangoz34.com in Chrome at 375px and 1280px. Dragging and releasing produced a glide, pressing stopped it, and holding still before releasing prevented drift. Simulated pinch continued briefly on release. Selecting Tokyo returned three frames and clearing restored all five. Physical phone and Safari trackpad checks remain open.
