@@ -135,8 +135,8 @@ Globe zoom uses a single requestAnimationFrame loop per active globe. Wheel, tra
 
 Photo Map uses the same hit areas for pointer previews and city selection. A second selection of the active city clears it. Hover a pin, label or city button, or focus the button with the keyboard, for a thumbnail. Multiple images cycle every three seconds unless reduced motion is requested. The preview ignores pointer events. Both globe stages contain wheel and touch gestures even at zoom limits. Outside the stages, page scrolling is unchanged.
 
-Flight editor · Keep the two-character carrier and one to four flight digits side by side. Use text inputs to preserve leading zeros. Only an explicit save persists the form. Keep flight numbers, models and dates off the public globe.
+Flight editor · Keep the two-character carrier and one to four flight digits side by side. Use text inputs to preserve leading zeros. Only an explicit save persists the form. Keep dates and drafts private. Explain that published flight numbers and models appear on About.
 
 About · The 推し活 section follows Flight log and uses the existing About columns. Keep a direct account link outside the lazy Instagram profile iframe for visitors blocking embeds. Instagram controls the profile colors and content. Recheck the frame height when the provider changes its grid.
 
-Flight log · Display one 28px carrier mark per flight. A sequence number distinguishes repeat trips without showing the date or flight number. Fall back to two-letter or alphanumeric codes. The editor previews the entered code and name. Do not infer an operating carrier from a codeshare.
+Flight log · Display one 28px carrier mark per flight. Right-align the flight number above the aircraft model. Omit missing values and keep repeated trips selectable. Fall back to two-letter or alphanumeric codes. The editor previews the entered code and name. Do not infer an operating carrier from a codeshare.

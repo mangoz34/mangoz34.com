@@ -23,8 +23,8 @@
 .list {--row-height:70px;max-height:calc(5 * var(--row-height));overflow:auto}
 .panel .row {width:100%;min-height:var(--row-height);padding:10px 4px;gap:12px}
 .trip {flex:1;min-width:0;overflow-wrap:anywhere}
-.serial {font:13px var(--font-mono),monospace;color:var(--muted)}
-.row[aria-pressed=true] .serial {color:inherit}
+.details {max-width:44%;text-align:right;overflow-wrap:anywhere}
+.details strong {white-space:nowrap}
 .row strong {font:600 17px var(--font-mono),monospace}
 .row small {font-size:14px}
 .mark {flex:none}

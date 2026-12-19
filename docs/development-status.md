@@ -255,3 +255,7 @@ About uses /api/flights?view=log for individual published legs in editor order. 
 ## Published v32 · 2026-12-19
 
 Sites source 26d0eab8ead9a2b71adb47a49d591108a35f008d preserves v31 and the hosted photo upload fix. Build, TypeScript, lint and 32 tests passed. At release Chrome on mangoz34.com showed 23 individual flights and 23 marks across 20 routes at 1280px and 375px. Repeated legs selected independently, counts matched the aggregate API and each public entry contained only its route reference and carrier. No database changes or GitHub push.
+
+## Flight number and aircraft layout after v32
+
+Replaced the row sequence label with the full flight number above the aircraft model. On deployment this includes previously published legs. Airport-only visits, drafts, dates and database IDs expose no additional metadata. Updated the editor's publication notice. The aggregate API remains unchanged. Build, typecheck, lint and 32 tests passed including rollback against v32. Chrome verified three widths (320, 375 and 1280px), repeated selection, missing models and draft exclusion using temporary data. No deployment.

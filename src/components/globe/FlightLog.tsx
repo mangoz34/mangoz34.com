@@ -8,7 +8,12 @@ import styles from "./globe.module.css";
 
 type Airport = Pin & { city: string };
 type FlightRoute = { from: Airport; to?: Airport };
-type Entry = { route: number; carrier: string | null };
+type Entry = {
+  route: number;
+  carrier: string | null;
+  flightNumber: string | null;
+  aircraft: string | null;
+};
 type Log = { routes: FlightRoute[]; entries: Entry[] };
 const emptyLog: Log = { routes: [], entries: [] };
 
@@ -83,11 +88,10 @@ export default function FlightLog() {
   }
 
   // Number from the oldest entry so adding a recent flight keeps previous selections.
-  const rows = entries.map(({ route, carrier }, index) => {
-    const { from, to } = routes[route];
-    const number = entries.length - index;
-    const key = [from.id, to?.id, carrier, number].join("-");
-    return { from, to, route, carrier, number, key };
+  const rows = entries.map((entry, index) => {
+    const { from, to } = routes[entry.route];
+    const key = [from.id, to?.id, entry.flightNumber, entries.length - index].join("-");
+    return { ...entry, from, to, key };
   });
   const active = rows.find(row => row.key === selected) ?? rows[0];
   const flights = rows.filter(row => row.to).length;
@@ -129,7 +133,7 @@ export default function FlightLog() {
               {flights === 1 ? "" : "s"}
             </p>
             <div className={styles.list}>
-              {rows.map(({ from, to, carrier, number, key }) => (
+              {rows.map(({ from, to, carrier, flightNumber, aircraft, key }) => (
                 <button
                   className={styles.row}
                   key={key}
@@ -150,7 +154,12 @@ export default function FlightLog() {
                       {to && " to " + to.city}
                     </small>
                   </span>
-                  <span className={styles.serial}>#{String(number).padStart(2, "0")}</span>
+                  {(flightNumber || aircraft) && (
+                    <span className={styles.details}>
+                      {flightNumber && <strong>{flightNumber}</strong>}
+                      {aircraft && <small>{aircraft}</small>}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>

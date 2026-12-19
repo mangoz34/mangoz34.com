@@ -94,22 +94,27 @@ async function listFlights(env, admin, individual = false) {
     return { id: code, label: code, city, lat, lon };
   }
 
-  // Match the editor's order without exposing dates, private IDs or flight numbers.
+  // Match the editor's order without exposing dates or private IDs.
   if (individual) {
     const { results } = await env.DB.prepare(
-      `SELECT departure, arrival, SUBSTR(flight_number, 1, 2) AS carrier
+      `SELECT departure, arrival, flight_number AS flightNumber, aircraft
        FROM flights WHERE published = 1
        ORDER BY flown_on DESC, created_at DESC, rowid DESC`,
     ).all();
     const routes = [];
     const indices = new Map();
-    const entries = results.map(({ departure, arrival, carrier }) => {
+    const entries = results.map(({ departure, arrival, flightNumber, aircraft }) => {
       const key = departure + (arrival ?? "");
       if (!indices.has(key)) {
         indices.set(key, routes.length);
         routes.push({ from: airport(departure), to: arrival ? airport(arrival) : undefined });
       }
-      return { route: indices.get(key), carrier: arrival ? carrier : null };
+      return {
+        route: indices.get(key),
+        carrier: arrival ? flightNumber?.slice(0, 2) ?? null : null,
+        flightNumber: arrival ? flightNumber : null,
+        aircraft: arrival ? aircraft : null,
+      };
     });
     return json({ routes, entries });
   }
