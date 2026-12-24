@@ -22,25 +22,25 @@ export const projects: ProjectItem[] = [
   {
     title: "ResNet-18 CUDA Optimization",
     icon: "cpu",
-    description: "Exploring GPU inference performance through custom CUDA kernels and memory optimization.",
+    description: "Custom CUDA kernels and memory optimizations for ResNet-18 inference.",
     tags: ["CUDA", "C++", "GPU"],
   },
   {
     title: "Discord Music Bot",
     icon: "music",
-    description: "A cloud-hosted Discord music bot built with Node.js and deployed on AWS.",
+    description: "A Discord bot for playing music, written in Node.js and hosted on AWS.",
     tags: ["Node.js", "AWS", "API"],
   },
   {
     title: "ReRAM Computing-in-Memory",
     icon: "layers",
-    description: "Research into computing-in-memory architectures for efficient data processing.",
+    description: "Research on how ReRAM can perform calculations where the data is stored.",
     tags: ["Computer Architecture", "Research"],
   },
   {
     title: "mangoz34.com",
     icon: "globe",
-    description: "I built a globe so you can pick a city and see what I photographed there.",
+    description: "I made two globes for this site. One shows where I took photos and the other shows where I flew.",
     map: "/photography/#photo-map",
     tags: ["Next.js", "TypeScript", "React"],
     href: "https://github.com/mangoz34/mangoz34.com",
@@ -65,10 +65,10 @@ export const education: EducationItem[] = [
 ];
 
 export const technicalInterests = [
-  { title: "Backend & Distributed Systems", description: "Building reliable services and exploring how systems communicate." },
-  { title: "Cloud Infrastructure & DevOps", description: "Deployment, automation, and the infrastructure behind software." },
-  { title: "High Performance Computing", description: "Understanding performance through parallelism and memory behavior." },
-  { title: "Computer Architecture", description: "Exploring the relationship between hardware and software." },
+  "Backends and distributed systems",
+  "Cloud infrastructure and DevOps",
+  "High-performance computing",
+  "Computer architecture",
 ];
 
 export const toolGroups = [

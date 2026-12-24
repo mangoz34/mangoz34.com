@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiServer, FiCloud, FiGithub } from "react-icons/fi";
+import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiGithub } from "react-icons/fi";
 import GalleryDemo from "./GalleryDemo";
 import PageIntro from "../../components/ui/PageIntro";
 import Reveal from "../../components/ui/Reveal";
 import { experience, projects, technicalInterests, toolGroups } from "../../data/portfolio";
 
 const projectIcons = { cpu: FiCpu, music: FiMusic, layers: FiLayers, globe: FiGlobe };
-const interestIcons = [FiServer, FiCloud, FiCpu, FiLayers];
 
 export const metadata: Metadata = {
   title: "Coding",
@@ -25,7 +24,7 @@ export default function Coding() {
       <Reveal immediate delay={220}>
         <section className="section">
           <div className="section-head">
-            <h2>Selected Projects</h2>
+            <h2>Selected projects</h2>
             <span className="date">
               {String(projects.length).padStart(2, "0")} items
             </span>
@@ -60,6 +59,7 @@ export default function Coding() {
                     {content}
                     <div className="links project-links">
                       <Link href={project.map}>Try the photo map ↗</Link>
+                      <Link href="/about/#flight-log">Flight log ↗</Link>
                       <a href={project.href}>GitHub ↗</a>
                     </div>
                   </article>
@@ -110,27 +110,16 @@ export default function Coding() {
 
       <Reveal delay={160}>
         <section className="section" aria-labelledby="technical-interests">
-          <h2 id="technical-interests">Technical Interests</h2>
-          <div className="coding-interests">
-            {technicalInterests.map((interest, index) => {
-              const Icon = interestIcons[index] ?? FiCode;
-              return (
-                <article className="coding-interest" key={interest.title}>
-                  <Icon size={22} aria-hidden="true" />
-                  <div>
-                    <h3>{interest.title}</h3>
-                    <p className="muted">{interest.description}</p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <h2 id="technical-interests">Technical interests</h2>
+          <ul className="coding-interests">
+            {technicalInterests.map(interest => <li key={interest}>{interest}</li>)}
+          </ul>
         </section>
       </Reveal>
 
       <Reveal delay={160}>
         <section className="section" aria-labelledby="coding-tools">
-          <h2 id="coding-tools">Tools I Work With</h2>
+          <h2 id="coding-tools">Tools</h2>
           <div className="coding-tools">
             {toolGroups.map((group) => (
               <div className="coding-tool-group" key={group.title}>
@@ -150,7 +139,7 @@ export default function Coding() {
 
       <Reveal delay={160}>
         <section className="section personal-note">
-          <Link href="/photography">Explore photography ↗</Link>
+          <Link href="/photography">Photography ↗</Link>
         </section>
       </Reveal>
     </>

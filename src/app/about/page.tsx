@@ -37,9 +37,8 @@ export default function About() {
               out for a walk.
             </p>
             <p>
-              If you want to see what caught my eye, I built a{" "}
-              <Link href="/photography/#photo-map">photo map</Link> here. Feel
-              free to take a look!
+              I put my photos on a <Link href="/photography/#photo-map">map</Link>{" "}
+              so you can browse by city.
             </p>
           </div>
         </section>
@@ -75,7 +74,7 @@ export default function About() {
       <section className="section about-row">
         <h2>School</h2>
         <div>
-          <p>I studied computer science in Taiwan and electrical and computer engineering in the US. I also spent time studying in Japan.</p>
+          <p>I studied in Taiwan, Japan, and the US.</p>
           <ul>
             {education.map(({ school, program }) => (
               <li key={school}>
