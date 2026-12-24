@@ -57,8 +57,8 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 
 /* Personal homepage — open editorial layout */
 .personal-hero { padding-bottom:clamp(48px,8vw,88px); }
-.site-status { margin:20px 0 0; padding-left:12px; border-left:2px solid var(--accent); color:var(--muted); font-size:14px; }
-.social-links { display:flex; gap:16px; margin-top:24px; color:var(--muted); }
+.site-status { margin:0; padding-left:12px; border-left:2px solid var(--accent); color:var(--muted); font-size:14px; }
+.social-links { display:flex; align-items:center; gap:16px; margin-top:24px; color:var(--muted); }
 .social-links a { display:grid; place-items:center; min-width:32px; min-height:32px; }
 .editorial-interest { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:clamp(24px,7vw,80px); padding:clamp(24px,4vw,44px) 0; border-top:1px solid var(--line); color:var(--fg); }
 .editorial-interest:hover { color:var(--fg); }
@@ -69,8 +69,9 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .editorial-cta { display:inline-flex; align-items:center; gap:8px; font-size:14px; font-weight:500; }
 .editorial-cta svg { color:var(--accent); }
 .editorial-visual { position:relative; aspect-ratio:4/3; display:grid; place-items:center; min-width:0; color:var(--muted); }
-.editorial-visual.editorial-code { aspect-ratio:16/9; }
-.editorial-code pre { margin:0; font:clamp(14px,2vw,22px)/1.8 var(--font-mono),monospace; }
+.editorial-visual.editorial-code { aspect-ratio:16/9; container-type:inline-size; }
+.editorial-code pre { max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; }
+.editorial-code pre { margin:0; font:clamp(11px,1.28vw,17px)/1.8 var(--font-mono),monospace; }
 .syntax-keyword { color:var(--accent); }
 .editorial-photo { background:color-mix(in srgb,var(--accent) 4%,var(--bg)); border-radius:4px; }
 .home-photography-cover { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:4px; }
@@ -427,3 +428,4 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .map-index span { color:var(--muted); font:12px var(--font-mono),monospace; }
 .world-map small a { text-decoration:underline; }
 .world-map button:focus-visible,.place-clear:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.editorial-row .project-links { grid-column:2/-1; font-size:14px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--accent); }

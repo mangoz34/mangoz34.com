@@ -24,7 +24,7 @@ export default function HomePhotographyCover() {
       ) : (
         <>
           <div className="viewfinder" aria-hidden="true"><FiCamera size={42}/></div>
-          <span className="photo-caption" aria-hidden="true">A different perspective.</span>
+          <span className="photo-caption" aria-hidden="true">mangoz34 / 01</span>
         </>
       )}
     </div>

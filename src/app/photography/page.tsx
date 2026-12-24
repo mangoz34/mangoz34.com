@@ -7,17 +7,15 @@ import { albums, photos } from "../../data/photos";
 
 export const metadata: Metadata = {
   title: "Photography",
-  description: "The world through my lens — places, moments, and details worth remembering.",
+  description: "Jerry Chung’s photo gallery and map.",
 };
 
 export default function Photography() {
   return (
     <>
       <PageIntro
-        eyebrow="01 / Exploring"
+        eyebrow="01"
         title="Photography."
-        lead="Finding beauty in the everyday."
-        description="Places, moments, and quiet details worth remembering."
       />
 
       <Reveal immediate delay={220}>
@@ -28,7 +26,7 @@ export default function Photography() {
 
       <Reveal immediate delay={420}>
         <section className="section personal-note">
-          <Link href="/coding">Explore coding ↗</Link>
+          <Link href="/coding">Coding ↗</Link>
         </section>
       </Reveal>
     </>

@@ -14,8 +14,7 @@ export const siteConfig = {
   owner: "Jerry Chung",
   url: "https://mangoz34.com",
   email: "jerryh.chung@outlook.com",
-  tagline: "Building things, capturing moments.",
-  description: "A personal space for coding, photography, and curiosity.",
+  description: "Jerry Chung’s photos, code and flight log. Based in Seattle.",
 } as const;
 
 export const navItems: NavItem[] = [

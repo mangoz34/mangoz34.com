@@ -3,8 +3,8 @@ import Reveal from "./Reveal";
 interface PageIntroProps {
   eyebrow: string;
   title: string;
-  lead: string;
-  description: string;
+  lead?: string;
+  description?: string;
 }
 
 export default function PageIntro({ eyebrow, title, lead, description }: PageIntroProps) {
@@ -13,8 +13,8 @@ export default function PageIntro({ eyebrow, title, lead, description }: PageInt
       <section className="hero page-hero">
         <p className="eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
-        <p className="lead">{lead}</p>
-        <p className="muted prose">{description}</p>
+        {lead && <p className="lead">{lead}</p>}
+        {description && <p className="muted prose">{description}</p>}
       </section>
     </Reveal>
   );

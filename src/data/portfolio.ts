@@ -9,6 +9,7 @@ export interface ProjectItem {
   description: string;
   tags: string[];
   href?: string;
+  map?: string;
   icon?: "cpu" | "music" | "layers" | "globe";
 }
 
@@ -39,7 +40,8 @@ export const projects: ProjectItem[] = [
   {
     title: "mangoz34.com",
     icon: "globe",
-    description: "My own little corner of the internet, bringing code and photography together.",
+    description: "I built a globe so you can pick a city and see what I photographed there.",
+    map: "/photography/#photo-map",
     tags: ["Next.js", "TypeScript", "React"],
     href: "https://github.com/mangoz34/mangoz34.com",
   },

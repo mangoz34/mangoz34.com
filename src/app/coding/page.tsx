@@ -17,10 +17,8 @@ export default function Coding() {
   return (
     <>
       <PageIntro
-        eyebrow="02 / Creating"
+        eyebrow="02"
         title="Coding."
-        lead="Turning ideas into working systems."
-        description="I enjoy building software, exploring computer systems, and figuring out how things work."
       />
 
       <Reveal immediate delay={220}>
@@ -41,7 +39,7 @@ export default function Coding() {
                   <div className="editorial-row-body">
                     <h3>
                       {project.title}
-                      {project.href && (
+                      {project.href && !project.map && (
                         <FiArrowUpRight
                           className="inline-arrow"
                           size={16}
@@ -55,6 +53,17 @@ export default function Coding() {
                 </>
               );
 
+              if (project.map) {
+                return (
+                  <article key={project.title} className="editorial-row">
+                    {content}
+                    <div className="links project-links">
+                      <Link href={project.map}>Try the photo map ↗</Link>
+                      <a href={project.href}>GitHub ↗</a>
+                    </div>
+                  </article>
+                );
+              }
               if (project.href) {
                 return (
                   <a
