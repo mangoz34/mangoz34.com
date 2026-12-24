@@ -279,3 +279,14 @@ Chrome covered direct cover links, retry after a failed image, clipboard fallbac
 Physical-device Safari and the external Instagram embed remain unverified. The admin port uses isolated storage and the visitor preview reads the published gallery and flight list. Hosted release checks are still pending.
 
 A 288-case browser sweep on 34bd270 checked six views across 16 widths and three theme settings for horizontal overflow, headings and unlabeled controls. No findings. On 548c0e9, two explicit Tokyo location jumps after manual rotation at 2.3× correctly returned to 1.0× centred on Tokyo.
+
+## Oshikatsu LiveArchive · feat/oshikatsu-live-archive · 2026-12-23 PST
+
+Branched from `origin/plan/personal-site-next` (`fbebb50`) in an isolated worktree without modifying the base branch or production data. `src/data/shows.ts` remains an empty array pending owner-approved public records.
+
+- Extended the `Show` contract (`id`, `date`, `artist`, `venue`, optional `title`, `city`, `href`) and added pure validation/grouping helpers in `src/app/about/showArchive.ts` (calendar date checks without timezone shift, duplicate `id` rejection, and Instagram `/p/` and `/reel/` URL normalization).
+- Updated `src/app/about/LiveArchive.tsx`, `src/app/about/page.tsx`, and `.live-archive` container-query rules (`@container (max-width: 440px)`) plus visible keyboard focus styles in `src/app/globals.css`.
+- Added `scripts/show-archive.test.mjs` covering empty state, cross-year sorting, frozen-input immutability, same-day stability, leap-day/timezone checks, URL allowlist/rejection, React SSR escaping, and built `out/about/index.html` invariants; wired into `npm run verify:release`.
+- Verified on Node 26.11.1: `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` passed (54/54 passed, 0 failed, 0 skipped with `PHOTO_ROLLBACK_WORKER` set to the local `plan/personal-site-next` Worker; 53 passed / 1 skipped without `PHOTO_ROLLBACK_WORKER`).
+- Verified in offline headless Chromium across 44 viewport/theme combinations (320, 375, 390, 500, 501, 650, 651, 768, 700×320, 1280, 1440px × light/dark) for both empty production HTML and an isolated synthetic SSR fixture: 0 horizontal overflows, focus ring visible, and Instagram-blocked state keeps content and direct link readable.
+- Still unverified: Node 22 CI environment, live Instagram embed loading in an online browser, physical mobile Safari, and real owner-approved concert entries. No merge or deployment.

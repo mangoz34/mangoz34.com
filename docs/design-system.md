@@ -139,6 +139,8 @@ Flight editor · Keep the two-character carrier and one to four flight digits si
 
 About · The 推し活 section follows Flight log and uses the existing About columns. Keep a direct account link outside the lazy Instagram profile iframe for visitors blocking embeds. Instagram controls the profile colors and content. Recheck the frame height when the provider changes its grid.
 
+Live archive · Static show records live in `src/data/shows.ts` with stable lowercase-hyphen `id`, local calendar `date` (`YYYY-MM-DD`), required `artist` and `venue`, and optional `title`, `city`, and Instagram `/p/` or `/reel/` `href`. `src/app/about/showArchive.ts` validates and groups entries descending by year and date while preserving same-day source order and stripping URL tracking parameters. `LiveArchive` returns `null` when empty and switches to a two-column date-plus-stack layout at `@container (max-width: 440px)` inside `.oshi-preview`. Only add entries Jerry has explicitly approved for publication; reuse `id` when editing, remove `href` if a post becomes unavailable, and delete the entry and rebuild to withdraw it.
+
 Flight log · Display one 28px carrier mark per flight. Right-align the flight number above the aircraft model. Omit missing values and keep repeated trips selectable. Fall back to two-letter or alphanumeric codes. The editor previews the entered code and name. Do not infer an operating carrier from a codeshare.
 
 ## Personal site preview

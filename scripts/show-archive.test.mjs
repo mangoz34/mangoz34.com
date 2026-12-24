@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
+import { createRequire } from "node:module";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { shows } from "../src/data/shows.ts";
 import {
   formatShowDate,
@@ -11,6 +17,35 @@ import {
 
 const IG_DOMAIN = ["instagram", "com"].join(".");
 const HTTPS = "https:";
+
+function loadLiveArchiveComponent() {
+  const sourcePath = resolve("src/app/about/LiveArchive.tsx");
+  const source = readFileSync(sourcePath, "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    fileName: sourcePath,
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      jsx: ts.JsxEmit.React,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true,
+    },
+  });
+  const localRequire = createRequire(sourcePath);
+  const customRequire = (specifier) => {
+    if (specifier === "react") return React;
+    if (specifier === "../../data/shows") return { shows };
+    if (specifier === "./showArchive") {
+      return { formatShowDate, formatShowLinkLabel, groupShows };
+    }
+    return localRequire(specifier);
+  };
+  const mod = { exports: {} };
+  const fn = new Function("require", "module", "exports", "React", outputText);
+  fn(customRequire, mod, mod.exports, React);
+  return mod.exports.default;
+}
+
+const LiveArchive = loadLiveArchiveComponent();
 
 test("empty input returns no year groups and production shows remain valid", () => {
   assert.deepEqual(groupShows([]), []);
@@ -220,4 +255,78 @@ test("accessible link label includes artist, optional title, date, and new-tab h
     }),
     "Fixture Act, Evening, 2025-05-03 (opens in a new tab)",
   );
+});
+
+test("LiveArchive renders empty null state, linked and unlinked shows, and escapes special characters", () => {
+  assert.equal(renderToStaticMarkup(React.createElement(LiveArchive, { entries: [] })), "");
+
+  const postUrl = `${HTTPS}//${IG_DOMAIN}/p/DemoPost123/?utm_source=ig`;
+  const html = renderToStaticMarkup(
+    React.createElement(LiveArchive, {
+      entries: [
+        {
+          id: "synth-xss",
+          date: "2025-08-15",
+          artist: `Fixture <script>alert("x")</script> & 「推し活・テスト」`,
+          venue: "Fixture Hall <B>",
+          title: "   ",
+          city: "   ",
+        },
+        {
+          id: "synth-linked-1",
+          date: "2026-04-02",
+          artist: "Fixture Group",
+          venue: "Fixture Arena",
+          title: "Evening",
+          city: "Tokyo",
+          href: postUrl,
+        },
+        {
+          id: "synth-linked-2",
+          date: "2026-04-02",
+          artist: "Fixture Group",
+          venue: "Fixture Arena",
+          title: "Matinee",
+        },
+      ],
+    }),
+  );
+
+  assert.match(html, /aria-label="Live archive"/);
+  assert.ok(html.indexOf("<h3>2026</h3>") < html.indexOf("<h3>2025</h3>"));
+  assert.match(html, /<time dateTime="2026-04-02" class="date live-archive-date">04\.02<\/time>/);
+  assert.match(
+    html,
+    new RegExp(
+      `href="${HTTPS}//www\\.${IG_DOMAIN.replace(".", "\\.")}/p/DemoPost123/"`,
+    ),
+  );
+  assert.match(html, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(html, /aria-label="Fixture Group, Evening, 2026-04-02 \(opens in a new tab\)"/);
+  assert.match(html, /<span class="live-archive-arrow" aria-hidden="true"> ↗<\/span>/);
+  // Only one linked entry -> only one anchor and one arrow
+  assert.equal((html.match(/<a /g) ?? []).length, 1);
+  assert.equal((html.match(/↗/g) ?? []).length, 1);
+  // Same-day entries both rendered in source order
+  assert.ok(html.indexOf("Evening") < html.indexOf("Matinee"));
+  // Special characters escaped as text, no injected script tags
+  assert.doesNotMatch(html, /<script/);
+  assert.match(html, /&lt;script&gt;alert\(&quot;x&quot;\)&lt;\/script&gt; &amp; 「推し活・テスト」/);
+  // Blank optional fields on synth-xss do not render empty spans
+  assert.equal((html.match(/live-archive-detail/g) ?? []).length, 2);
+  assert.equal((html.match(/live-archive-city/g) ?? []).length, 1);
+});
+
+test("built About HTML preserves oshikatsu structure and omits empty archive or test fixtures", () => {
+  const aboutHtmlPath = resolve("out/about/index.html");
+  if (!existsSync(aboutHtmlPath)) return;
+
+  const html = readFileSync(aboutHtmlPath, "utf8");
+  assert.equal((html.match(/id="oshikatsu"/g) ?? []).length, 1);
+  assert.equal((html.match(/id="oshi-title"/g) ?? []).length, 1);
+  assert.equal((html.match(/<iframe[^>]+jcphotographh\/embed\//g) ?? []).length, 1);
+  if (shows.length === 0) {
+    assert.doesNotMatch(html, /aria-label="Live archive"/);
+  }
+  assert.doesNotMatch(html, /Fixture Act|Fixture Dome|DemoPost123/);
 });
