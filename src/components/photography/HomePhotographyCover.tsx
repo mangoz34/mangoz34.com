@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCamera } from "react-icons/fi";
+import Link from "next/link";
+import { FiCamera, FiMaximize2 } from "react-icons/fi";
 
 interface Cover { id: string; src: string; alt: string }
 
@@ -15,18 +16,24 @@ export default function HomePhotographyCover() {
       .catch(() => {});
     return () => controller.abort();
   }, []);
+  if (!photo) {
+    return (
+      <div className="editorial-visual editorial-photo" aria-hidden="true">
+        <div className="viewfinder"><FiCamera size={42} /></div>
+        <span className="photo-caption">mangoz34 / 01</span>
+      </div>
+    );
+  }
   return (
-    <div className="editorial-visual editorial-photo">
-      {photo ? (
-        // The Worker serves user-uploaded, already optimized image variants.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img className="home-photography-cover" src={photo.src} alt={photo.alt} onError={() => setPhoto(null)} />
-      ) : (
-        <>
-          <div className="viewfinder" aria-hidden="true"><FiCamera size={42}/></div>
-          <span className="photo-caption" aria-hidden="true">mangoz34 / 01</span>
-        </>
-      )}
-    </div>
+    <Link
+      href={`/photography/?photo=${encodeURIComponent(photo.id)}`}
+      aria-label={`View photograph: ${photo.alt}`}
+      className="editorial-visual editorial-photo"
+    >
+      {/* The Worker already supplies the optimized image. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="home-photography-cover" src={photo.src} alt={photo.alt} onError={() => setPhoto(null)} />
+      <span className="cover-expand" aria-hidden="true"><FiMaximize2 /></span>
+    </Link>
   );
 }

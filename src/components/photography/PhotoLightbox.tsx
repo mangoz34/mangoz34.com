@@ -1,5 +1,6 @@
 "use client";
 
+import FullPhoto from "./FullPhoto";
 import CopyLink from "./CopyLink";
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
@@ -224,15 +225,7 @@ export default function PhotoLightbox({
 
             <div className="lightbox-slot">
               <figure key={currentPhoto.id} ref={figureRef} className="lightbox-figure">
-                <Image
-                  src={currentPhoto.src}
-                  alt={currentPhoto.alt}
-                  width={currentPhoto.width}
-                  height={currentPhoto.height}
-                  sizes="(max-width: 1200px) 92vw, 1120px"
-                  priority
-                  className="lightbox-image"
-                />
+                <FullPhoto photo={currentPhoto} />
                 {!photoOnly && (place || currentPhoto.takenAt || currentPhoto.caption || camera || exif?.lens || settings) && (
                   <figcaption className="lightbox-caption">
                     <div className="lightbox-details">

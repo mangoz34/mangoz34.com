@@ -21,14 +21,14 @@ export default function Home() {
     </Reveal>
     <section className="editorial-interests" aria-label="Explore my interests">
       <Reveal immediate delay={220}>
-        <Link href="/photography" className="editorial-interest editorial-reverse">
-          <div className="editorial-copy">
+        <div className="editorial-interest editorial-reverse">
+          <Link href="/photography/" className="editorial-copy">
             <p className="eyebrow">01</p>
             <h2>Photography.</h2>
             <span className="editorial-cta">Browse photos <FiArrowUpRight aria-hidden="true"/></span>
-          </div>
+          </Link>
           <HomePhotographyCover />
-        </Link>
+        </div>
       </Reveal>
       <Reveal delay={400}>
         <Link href="/coding" className="editorial-interest">

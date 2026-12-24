@@ -94,13 +94,13 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   .header nav { row-gap:8px; }
 }
 @media(hover:hover) and (pointer:fine) {
-  .editorial-interest:hover .editorial-cta { color:var(--accent); }
+  :is(a.editorial-interest,a.editorial-copy):hover .editorial-cta { color:var(--accent); }
 }
 @media(prefers-reduced-motion:no-preference) {
   .editorial-cta,.editorial-cta svg,.editorial-visual > pre,.viewfinder,.social-links a { transition:transform var(--motion-control) ease,color 200ms ease; }
   @media(hover:hover) and (pointer:fine) {
-    .editorial-interest:hover .editorial-cta svg { transform:translate(3px,-3px); }
-    .editorial-interest:hover .editorial-visual > pre,.editorial-interest:hover .viewfinder { transform:scale(1.035); }
+    :is(a.editorial-interest,a.editorial-copy):hover .editorial-cta svg { transform:translate(3px,-3px); }
+    .editorial-interest:hover .editorial-visual > pre { transform:scale(1.035); }
     .social-links a:hover { transform:translateY(-2px); }
   }
 }
@@ -493,3 +493,22 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .city-flights a { font:13px var(--font-mono),monospace; color:var(--fg); padding-block:8px; }
 .city-flights a:hover { color:var(--accent); }
 #flight-log { scroll-margin-top:12px; }
+
+a.editorial-copy:hover { color:var(--fg); }
+a.editorial-photo { cursor:zoom-in; }
+.cover-expand {
+  position:absolute; bottom:12px; right:12px; padding:8px;
+  color:white; background:#101418a8; border-radius:50%;
+}
+@media(hover:hover) and (pointer:fine) {
+  .editorial-photo:not(:hover,:focus-visible) .cover-expand { opacity:0; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .cover-expand { transition:opacity var(--motion-fast); }
+}
+.lightbox-error {
+  display:grid; place-content:center; min-height:0; width:100%;
+  padding:10px; background:#f5f5f4; color:#18181b; text-align:center;
+  font-size:14px; overflow:auto; cursor:auto;
+}
+.lightbox-error button { text-decoration:underline; text-underline-offset:3px; cursor:pointer; min-height:40px; }

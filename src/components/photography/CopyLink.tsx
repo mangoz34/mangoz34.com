@@ -7,7 +7,7 @@ export default function CopyLink({ id }: { id: string }) {
   const request = useRef(0);
   useEffect(() => {
     setResult("");
-    return () => { request.current++; };
+    request.current++;
   }, [id]);
   useEffect(() => {
     if (result !== "Copied") return;

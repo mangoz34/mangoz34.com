@@ -11,7 +11,7 @@ import {
   type Vec,
   type View,
 } from "./camera";
-import { placeLabels, type ProjectedPin, type Hit } from "./hitTest";
+import { placeLabels, type ProjectedPin } from "./hitTest";
 
 export interface GlobeScene {
   pins: readonly Pin[];
