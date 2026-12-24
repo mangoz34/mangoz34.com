@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, refactor/v2]
+    branches: [main, refactor/v2, plan/personal-site-next]
   pull_request:
-    branches: [main]
+    branches: [main, plan/personal-site-next]
 
 jobs:
   verify:
@@ -28,5 +28,5 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build static export
-        run: npm run build
+      - name: Release verification gate
+        run: npm run verify:release
