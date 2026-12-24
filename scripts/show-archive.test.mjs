@@ -1,0 +1,223 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { shows } from "../src/data/shows.ts";
+import {
+  formatShowDate,
+  formatShowLinkLabel,
+  groupShows,
+  isValidShowDate,
+  normalizeShowHref,
+} from "../src/app/about/showArchive.ts";
+
+const IG_DOMAIN = ["instagram", "com"].join(".");
+const HTTPS = "https:";
+
+test("empty input returns no year groups and production shows remain valid", () => {
+  assert.deepEqual(groupShows([]), []);
+  assert.ok(Array.isArray(shows));
+  assert.doesNotThrow(() => groupShows(shows));
+});
+
+test("cross-year unsorted entries sort descending by year and date without mutating input", () => {
+  const input = Object.freeze([
+    Object.freeze({
+      id: "synth-2024-jan",
+      date: "2024-01-15",
+      artist: "Fixture Act A",
+      venue: "Fixture Hall A",
+    }),
+    Object.freeze({
+      id: "synth-2026-mar",
+      date: "2026-03-08",
+      artist: "Fixture Act B",
+      venue: "Fixture Hall B",
+      city: "Tokyo",
+    }),
+    Object.freeze({
+      id: "synth-2024-nov",
+      date: "2024-11-02",
+      artist: "Fixture Act C",
+      venue: "Fixture Hall C",
+    }),
+    Object.freeze({
+      id: "synth-2025-jul",
+      date: "2025-07-20",
+      artist: "Fixture Act D",
+      venue: "Fixture Hall D",
+    }),
+  ]);
+
+  const groups = groupShows(input);
+  assert.deepEqual(
+    groups.map((group) => group.year),
+    ["2026", "2025", "2024"],
+  );
+  assert.deepEqual(
+    groups[2].entries.map((entry) => entry.id),
+    ["synth-2024-nov", "synth-2024-jan"],
+  );
+  assert.equal(input[0].id, "synth-2024-jan");
+});
+
+test("same-day entries with distinct ids are preserved in source order; duplicate ids fail", () => {
+  const input = [
+    {
+      id: "synth-day-1",
+      date: "2025-05-03",
+      artist: "Fixture Group",
+      venue: "Fixture Dome",
+      title: "Matinee",
+    },
+    {
+      id: "synth-day-2",
+      date: "2025-05-03",
+      artist: "Fixture Group",
+      venue: "Fixture Dome",
+      title: "Evening",
+    },
+  ];
+
+  const groups = groupShows(input);
+  assert.equal(groups.length, 1);
+  assert.deepEqual(
+    groups[0].entries.map((entry) => [entry.id, entry.title]),
+    [
+      ["synth-day-1", "Matinee"],
+      ["synth-day-2", "Evening"],
+    ],
+  );
+
+  assert.throws(
+    () =>
+      groupShows([
+        { id: "dup-id", date: "2025-05-03", artist: "Act", venue: "Venue" },
+        { id: "dup-id", date: "2025-05-04", artist: "Act 2", venue: "Venue 2" },
+      ]),
+    /shows\[1\] \(id "dup-id"\): duplicate "id"/,
+  );
+});
+
+test("date validation checks calendar validity and formats without timezone shift", () => {
+  assert.equal(isValidShowDate("2024-02-29"), true);
+  assert.equal(isValidShowDate("2025-01-01"), true);
+
+  for (const bad of [
+    "2025-02-29",
+    "2025-04-31",
+    "2025-13-01",
+    "2025-00-10",
+    "2025-5-3",
+    "2025-05-03T18:00:00Z",
+    " 2025-05-03",
+    "2025/05/03",
+    "",
+  ]) {
+    assert.equal(isValidShowDate(bad), false, bad);
+    assert.throws(
+      () => groupShows([{ id: "bad-date", date: bad, artist: "Act", venue: "Venue" }]),
+      /field "date"/,
+      bad,
+    );
+  }
+
+  const prevTz = process.env.TZ;
+  try {
+    process.env.TZ = "America/Los_Angeles";
+    assert.equal(formatShowDate("2024-02-29"), "02.29");
+    process.env.TZ = "Asia/Tokyo";
+    assert.equal(formatShowDate("2024-02-29"), "02.29");
+    process.env.TZ = "Pacific/Honolulu";
+    assert.equal(formatShowDate("2025-01-01"), "01.01");
+  } finally {
+    if (prevTz === undefined) delete process.env.TZ;
+    else process.env.TZ = prevTz;
+  }
+});
+
+test("required fields reject whitespace and optional blank fields are omitted", () => {
+  for (const field of ["id", "artist", "venue"]) {
+    const entry = {
+      id: "valid-id",
+      date: "2025-06-10",
+      artist: "Act",
+      venue: "Venue",
+      [field]: "   ",
+    };
+    assert.throws(() => groupShows([entry]), new RegExp(`field "${field}"`), field);
+  }
+
+  assert.throws(
+    () =>
+      groupShows([
+        { id: "Invalid_ID", date: "2025-06-10", artist: "Act", venue: "Venue" },
+      ]),
+    /field "id"/,
+  );
+
+  const [group] = groupShows([
+    {
+      id: "trimmed-entry",
+      date: "2025-06-10",
+      artist: "  Fixture Act  ",
+      venue: "  Fixture Arena  ",
+      title: "   ",
+      city: "\t",
+      href: "  ",
+    },
+  ]);
+
+  assert.deepEqual(group.entries[0], {
+    id: "trimmed-entry",
+    date: "2025-06-10",
+    artist: "Fixture Act",
+    venue: "Fixture Arena",
+  });
+  assert.equal("title" in group.entries[0], false);
+  assert.equal("city" in group.entries[0], false);
+  assert.equal("href" in group.entries[0], false);
+});
+
+test("href accepts Instagram posts and reels, strips tracking params, and rejects unsafe URLs", () => {
+  assert.equal(normalizeShowHref(undefined), undefined);
+  assert.equal(normalizeShowHref("   "), undefined);
+  assert.equal(
+    normalizeShowHref(`${HTTPS}//${IG_DOMAIN}/p/AbC123_-/?igsh=abc&utm_source=ig#top`),
+    `${HTTPS}//www.${IG_DOMAIN}/p/AbC123_-/`,
+  );
+  assert.equal(
+    normalizeShowHref(`${HTTPS}//www.${IG_DOMAIN}/reel/XyZ789`),
+    `${HTTPS}//www.${IG_DOMAIN}/reel/XyZ789/`,
+  );
+
+  for (const bad of [
+    `http://www.${IG_DOMAIN}/p/AbC123/`,
+    `//www.${IG_DOMAIN}/p/AbC123/`,
+    "javascript:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    `${HTTPS}//user:pass@www.${IG_DOMAIN}/p/AbC123/`,
+    `${HTTPS}//www.${IG_DOMAIN}:8443/p/AbC123/`,
+    `${HTTPS}//evil.${IG_DOMAIN}/p/AbC123/`,
+    `${HTTPS}//${IG_DOMAIN}.evil.example/p/AbC123/`,
+    `${HTTPS}//www.${IG_DOMAIN}/jcphotographh/`,
+    `${HTTPS}//www.${IG_DOMAIN}/p/AbC123/extra/`,
+    `${HTTPS}//www.${IG_DOMAIN}/stories/jcphotographh/123/`,
+    "/p/AbC123/",
+  ]) {
+    assert.throws(() => normalizeShowHref(bad), /field "href"/, bad);
+  }
+});
+
+test("accessible link label includes artist, optional title, date, and new-tab hint", () => {
+  assert.equal(
+    formatShowLinkLabel({ artist: "Fixture Act", date: "2025-05-03" }),
+    "Fixture Act, 2025-05-03 (opens in a new tab)",
+  );
+  assert.equal(
+    formatShowLinkLabel({
+      artist: "Fixture Act",
+      title: "Evening",
+      date: "2025-05-03",
+    }),
+    "Fixture Act, Evening, 2025-05-03 (opens in a new tab)",
+  );
+});
