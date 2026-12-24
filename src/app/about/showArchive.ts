@@ -9,9 +9,15 @@ const SHOW_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHOW_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INSTAGRAM_HOSTS = new Set(["instagram.com", "www.instagram.com"]);
 const INSTAGRAM_POST_PATH = /^\/(p|reel)\/([A-Za-z0-9_-]+)\/?$/;
+const INTERNAL_PHOTO_ROUTES = new Set(["/oshikatsu", "/oshikatsu/", "/photography", "/photography/"]);
+const PHOTO_PUBLIC_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 function formatEntryRef(index: number, id?: string): string {
   return id ? `shows[${index}] (id "${id}")` : `shows[${index}]`;
+}
+
+export function isInternalShowHref(href: string): boolean {
+  return href.startsWith("/");
 }
 
 export function isValidShowDate(value: string): boolean {
@@ -52,6 +58,33 @@ export function normalizeShowHref(
 
   if (trimmed.startsWith("//")) {
     throw new Error(`${entryRef}: field "href" must not be protocol-relative`);
+  }
+
+  if (trimmed.startsWith("/")) {
+    let parsedInternal: URL;
+    try {
+      parsedInternal = new URL(trimmed, "https://mangoz34.local");
+    } catch {
+      throw new Error(`${entryRef}: field "href" is not a valid internal photo URL`);
+    }
+    if (
+      parsedInternal.origin !== "https://mangoz34.local" ||
+      !INTERNAL_PHOTO_ROUTES.has(parsedInternal.pathname)
+    ) {
+      throw new Error(
+        `${entryRef}: field "href" must be an Instagram /p/ or /reel/ URL, or an internal /oshikatsu/?photo=<id> or /photography/?photo=<id> link`,
+      );
+    }
+    const photoId = parsedInternal.searchParams.get("photo")?.trim() ?? "";
+    if (!PHOTO_PUBLIC_ID_PATTERN.test(photoId)) {
+      throw new Error(
+        `${entryRef}: field "href" internal photo link requires a valid photo query id`,
+      );
+    }
+    const basePath = parsedInternal.pathname.endsWith("/")
+      ? parsedInternal.pathname
+      : `${parsedInternal.pathname}/`;
+    return `${basePath}?photo=${encodeURIComponent(photoId)}`;
   }
 
   let parsed: URL;
@@ -111,10 +144,15 @@ function readOptionalText(
   return trimmed ? trimmed : undefined;
 }
 
-export function formatShowLinkLabel(show: Pick<Show, "artist" | "date" | "title">): string {
+export function formatShowLinkLabel(
+  show: Pick<Show, "artist" | "date" | "title" | "href">,
+): string {
   const parts = [show.artist];
   if (show.title) parts.push(show.title);
   parts.push(show.date);
+  if (show.href && isInternalShowHref(show.href)) {
+    return `${parts.join(", ")} (view photo)`;
+  }
   return `${parts.join(", ")} (opens in a new tab)`;
 }
 

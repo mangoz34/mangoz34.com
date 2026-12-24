@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { shows } from "../../data/shows";
 import type { Show } from "../../data/shows";
 import {
   formatShowDate,
   formatShowLinkLabel,
   groupShows,
+  isInternalShowHref,
 } from "./showArchive";
 
 interface LiveArchiveProps {
@@ -28,15 +30,25 @@ export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
                 <div className="live-archive-act">
                   <strong>
                     {show.href ? (
-                      <a
-                        href={show.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={formatShowLinkLabel(show)}
-                      >
-                        {show.artist}
-                        <span className="live-archive-arrow" aria-hidden="true"> ↗</span>
-                      </a>
+                      isInternalShowHref(show.href) ? (
+                        <Link
+                          href={show.href}
+                          aria-label={formatShowLinkLabel(show)}
+                        >
+                          {show.artist}
+                          <span className="live-archive-arrow" aria-hidden="true"> →</span>
+                        </Link>
+                      ) : (
+                        <a
+                          href={show.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={formatShowLinkLabel(show)}
+                        >
+                          {show.artist}
+                          <span className="live-archive-arrow" aria-hidden="true"> ↗</span>
+                        </a>
+                      )
                     ) : (
                       show.artist
                     )}

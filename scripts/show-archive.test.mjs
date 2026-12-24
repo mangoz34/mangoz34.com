@@ -11,6 +11,7 @@ import {
   formatShowDate,
   formatShowLinkLabel,
   groupShows,
+  isInternalShowHref,
   isValidShowDate,
   normalizeShowHref,
 } from "../src/app/about/showArchive.ts";
@@ -31,11 +32,14 @@ function loadLiveArchiveComponent() {
     },
   });
   const localRequire = createRequire(sourcePath);
+  const MockLink = ({ href, children, ...props }) =>
+    React.createElement("a", { href, ...props }, children);
   const customRequire = (specifier) => {
     if (specifier === "react") return React;
+    if (specifier === "next/link") return { __esModule: true, default: MockLink };
     if (specifier === "../../data/shows") return { shows };
     if (specifier === "./showArchive") {
-      return { formatShowDate, formatShowLinkLabel, groupShows };
+      return { formatShowDate, formatShowLinkLabel, groupShows, isInternalShowHref };
     }
     return localRequire(specifier);
   };
@@ -212,7 +216,7 @@ test("required fields reject whitespace and optional blank fields are omitted", 
   assert.equal("href" in group.entries[0], false);
 });
 
-test("href accepts Instagram posts and reels, strips tracking params, and rejects unsafe URLs", () => {
+test("href accepts Instagram posts, reels, and internal photo deep links while rejecting unsafe URLs", () => {
   assert.equal(normalizeShowHref(undefined), undefined);
   assert.equal(normalizeShowHref("   "), undefined);
   assert.equal(
@@ -223,6 +227,16 @@ test("href accepts Instagram posts and reels, strips tracking params, and reject
     normalizeShowHref(`${HTTPS}//www.${IG_DOMAIN}/reel/XyZ789`),
     `${HTTPS}//www.${IG_DOMAIN}/reel/XyZ789/`,
   );
+  assert.equal(
+    normalizeShowHref("/oshikatsu?photo=abc_123-XYZ&extra=1#gallery"),
+    "/oshikatsu/?photo=abc_123-XYZ",
+  );
+  assert.equal(
+    normalizeShowHref("/photography/?photo=pub-photo-9"),
+    "/photography/?photo=pub-photo-9",
+  );
+  assert.equal(isInternalShowHref("/oshikatsu/?photo=abc_123-XYZ"), true);
+  assert.equal(isInternalShowHref(`${HTTPS}//www.${IG_DOMAIN}/p/AbC123/`), false);
 
   for (const bad of [
     `http://www.${IG_DOMAIN}/p/AbC123/`,
@@ -237,12 +251,17 @@ test("href accepts Instagram posts and reels, strips tracking params, and reject
     `${HTTPS}//www.${IG_DOMAIN}/p/AbC123/extra/`,
     `${HTTPS}//www.${IG_DOMAIN}/stories/jcphotographh/123/`,
     "/p/AbC123/",
+    "/oshikatsu/",
+    "/oshikatsu/?photo=",
+    "/oshikatsu/?photo=bad/id",
+    "/oshikatsu/?photo=../secret",
+    "/photo-admin/?photo=abc",
   ]) {
     assert.throws(() => normalizeShowHref(bad), /field "href"/, bad);
   }
 });
 
-test("accessible link label includes artist, optional title, date, and new-tab hint", () => {
+test("accessible link label differentiates external new-tab links and internal photo links", () => {
   assert.equal(
     formatShowLinkLabel({ artist: "Fixture Act", date: "2025-05-03" }),
     "Fixture Act, 2025-05-03 (opens in a new tab)",
@@ -255,9 +274,18 @@ test("accessible link label includes artist, optional title, date, and new-tab h
     }),
     "Fixture Act, Evening, 2025-05-03 (opens in a new tab)",
   );
+  assert.equal(
+    formatShowLinkLabel({
+      artist: "Fixture Act",
+      title: "Evening",
+      date: "2025-05-03",
+      href: "/oshikatsu/?photo=abc123",
+    }),
+    "Fixture Act, Evening, 2025-05-03 (view photo)",
+  );
 });
 
-test("LiveArchive renders empty null state, linked and unlinked shows, and escapes special characters", () => {
+test("LiveArchive renders empty null state, external and internal links, unlinked shows, and escapes special characters", () => {
   assert.equal(renderToStaticMarkup(React.createElement(LiveArchive, { entries: [] })), "");
 
   const postUrl = `${HTTPS}//${IG_DOMAIN}/p/DemoPost123/?utm_source=ig`;
@@ -287,6 +315,7 @@ test("LiveArchive renders empty null state, linked and unlinked shows, and escap
           artist: "Fixture Group",
           venue: "Fixture Arena",
           title: "Matinee",
+          href: "/oshikatsu?photo=demo_photo_01",
         },
       ],
     }),
@@ -304,9 +333,14 @@ test("LiveArchive renders empty null state, linked and unlinked shows, and escap
   assert.match(html, /target="_blank" rel="noopener noreferrer"/);
   assert.match(html, /aria-label="Fixture Group, Evening, 2026-04-02 \(opens in a new tab\)"/);
   assert.match(html, /<span class="live-archive-arrow" aria-hidden="true"> ↗<\/span>/);
-  // Only one linked entry -> only one anchor and one arrow
-  assert.equal((html.match(/<a /g) ?? []).length, 1);
+  assert.match(html, /href="\/oshikatsu\/\?photo=demo_photo_01"/);
+  assert.match(html, /aria-label="Fixture Group, Matinee, 2026-04-02 \(view photo\)"/);
+  assert.match(html, /<span class="live-archive-arrow" aria-hidden="true"> →<\/span>/);
+  // Two linked entries (1 external + 1 internal), 1 unlinked
+  assert.equal((html.match(/<a /g) ?? []).length, 2);
+  assert.equal((html.match(/target="_blank"/g) ?? []).length, 1);
   assert.equal((html.match(/↗/g) ?? []).length, 1);
+  assert.equal((html.match(/→/g) ?? []).length, 1);
   // Same-day entries both rendered in source order
   assert.ok(html.indexOf("Evening") < html.indexOf("Matinee"));
   // Special characters escaped as text, no injected script tags
