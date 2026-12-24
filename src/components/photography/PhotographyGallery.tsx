@@ -6,7 +6,6 @@ import { FiColumns, FiGrid, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
 import ModeSwitch from "./ModeSwitch";
 import PhotoGallery from "./PhotoGallery";
-
 import { usePublicPhotos } from "./usePublicPhotos";
 
 interface Props {

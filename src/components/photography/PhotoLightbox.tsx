@@ -4,7 +4,7 @@ import CopyLink from "./CopyLink";
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiX } from "react-icons/fi";
+import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiShuffle, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
 interface PhotoLightboxProps {
@@ -163,7 +163,7 @@ export default function PhotoLightbox({
         >
           <div className="lightbox-bar">
             <span className="lightbox-counter">
-              {shuffled && <span aria-label="Shuffle">⤨ </span>}
+              {shuffled && <FiShuffle aria-label="Shuffle" style={{ display: "inline", marginRight: 5 }} />}
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}

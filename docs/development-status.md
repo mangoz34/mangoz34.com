@@ -259,3 +259,13 @@ Sites source 26d0eab8ead9a2b71adb47a49d591108a35f008d preserves v31 and the host
 ## Flight number and aircraft layout after v32
 
 Replaced the row sequence label with the full flight number above the aircraft model. On deployment this includes previously published legs. Airport-only visits, drafts, dates and database IDs expose no additional metadata. Updated the editor's publication notice. The aggregate API remains unchanged. Build, typecheck, lint and 32 tests passed including rollback against v32. Chrome verified three widths (320, 375 and 1280px), repeated selection, missing models and draft exclusion using temporary data. No deployment.
+
+## Personal site preview · plan/personal-site-next · 2026-12-23 PST
+
+Built from 38028c4. The earlier refactor/v2 and Sites v26 notes predate the flight log. No deployment or schema changes.
+
+- Production build, TypeScript and lint passed. All 34 Node tests passed with PHOTO_ROLLBACK_WORKER pointing to a separate build of 38028c4.
+- Chrome checked Home, Photography, Coding, About and Site history at 375, 768 and 1440 px with reduced motion, dark on mobile and light on larger screens. No horizontal overflow. Verified the administrator link on 4441 and visitor pages on 4442.
+- Followed TPE → HND to three Tokyo photos, shuffled across rounds, went back one image, copied and reopened a clean link and returned to the selected flight. Tested JP album selection, Escape focus restoration, forward/back navigation and unavailable IDs.
+- The workspace preview helper can opt into read-only visitor data via MANGO_PUBLIC_PREVIEW=1. Admin data stays local. No owner credentials go upstream. This helper lives outside the site repository.
+- No concert dates supplied. Instagram was blocked in browser tests. Real-device gestures and the populated show list remain unverified. The history illustrations are reconstructions. Check content with Jerry before publishing.

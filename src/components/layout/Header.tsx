@@ -12,8 +12,8 @@ export default function Header() {
       </Link>
       <nav aria-label="Main navigation">
         <NavLinks />
-        <ThemeToggle />
       </nav>
+      <ThemeToggle />
     </header>
   );
 }

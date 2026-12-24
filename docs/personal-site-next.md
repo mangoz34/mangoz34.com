@@ -64,3 +64,7 @@
 - [ ] 實作後跑 TypeScript、lint、建置與相關測試。相簿補上網址解析、篩選後抽選、跨輪去重和返回行為測試。
 - [ ] 從工作區根目錄依工作區 AGENTS.md 在背景執行 `node preview.mjs`。用訪客 4442 和管理員 4441 檢查公開範圍。在 375、768、1440px 檢查明暗色、系統偏好、鍵盤、觸控與減少動態效果。
 - [ ] 把實測結果記在[開發紀錄](development-status.md)。合併與發布另行確認。
+
+## 本機成品
+
+以上是最初的規劃清單。[驗證紀錄](development-status.md#personal-site-preview--planpersonal-site-next--2026-12-23-pst) 記載實作與測試範圍。分享和 Shuffle 一起交付。航班兩端都可以連到公開的城市照片。演出紀錄等有確實資料才顯示。歷代頁面用 Git 原始碼重繪，保留原始版本編號。

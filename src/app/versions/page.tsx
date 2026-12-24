@@ -40,7 +40,7 @@ function Sketch({ version }: { version: string }) {
 const versions = [
   ["globe", "Dec 19, 2026", "Flight log", "38028c4", "Two flights can follow the same route. Each flight now has its own line, down to the flight number and aircraft.", "/about/#flight-log", "Spin the globe"],
   ["home", "Dec 17, 2026", "A home for photos", "1ad9c3f", "Photography and coding got equal space on the homepage. The cover photo can change without a new build.", "/photography/", "Browse photos"],
-  ["sidebar", "Aug 29, 2025", "The sidebar", "37e7726", "Everything opened in tabs next to a picture of a cat. My job title was “404 Not Found :Ｄ”.", "/about/", "About me today"],
+  ["sidebar", "Aug 29, 2025", "The sidebar", "37e7726", "Everything opened in tabs next to a Pikachu avatar. The line under my name read “404 Not Found :Ｄ”.", "/about/", "About me today"],
 ];
 
 export default function Versions() {

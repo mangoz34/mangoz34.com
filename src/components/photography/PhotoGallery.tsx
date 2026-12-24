@@ -20,7 +20,8 @@ interface PhotoGalleryProps {
 }
 
 export default function PhotoGallery({
-  ready = true, layout,
+  ready = true,
+  layout,
   photos,
   albums = [],
 }: PhotoGalleryProps) {
@@ -35,12 +36,18 @@ export default function PhotoGallery({
     function sync() {
       const id = new URLSearchParams(location.search).get("photo");
       setActivePhotoId(id);
-      if (!id && trigger.current) trigger.current.focus({ preventScroll: true });
     }
     sync();
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
+
+  // A modal makes the rest of the document inert until its layout cleanup runs.
+  useEffect(() => {
+    if (activePhotoId !== null || !trigger.current) return;
+    const frame = requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [activePhotoId]);
 
   const visibleAlbums = useMemo(
     () =>
@@ -111,6 +118,17 @@ export default function PhotoGallery({
     setActivePhotoId(id);
   }
 
+  function chooseAlbum(albumId: string | null) {
+    if (unavailable) {
+      const url = new URL(location.href);
+      url.searchParams.delete("photo");
+      history.replaceState({}, "", url);
+    }
+    setDeck([]);
+    setSelectedAlbumId(albumId);
+    setActivePhotoId(null);
+  }
+
   function startShuffle(source: HTMLButtonElement) {
     const round = shuffleRound(visiblePhotos.map(photo => photo.id), deck[0]);
     previousRound.current = [];
@@ -167,18 +185,15 @@ export default function PhotoGallery({
       {(visibleAlbums.length > 0 || visiblePhotos.length > 1) && (
         <div className="album-bar" role="group" aria-label="Browse photographs">
           {visibleAlbums.length > 0 && (
-          <button
-            type="button"
-            className="album-tab"
-            aria-pressed={selectedAlbumId === null}
-            onClick={() => {
-              setDeck([]);
-              setSelectedAlbumId(null);
-              setActivePhotoId(null);
-            }}
-          >
-            All <span className="album-count">{photos.length}</span>
-          </button>)}
+            <button
+              type="button"
+              className="album-tab"
+              aria-pressed={selectedAlbumId === null}
+              onClick={() => chooseAlbum(null)}
+            >
+              All <span className="album-count">{photos.length}</span>
+            </button>
+          )}
           {visibleAlbums.map((album) => {
             const count = photos.filter((p) => p.albumId === album.id).length;
             return (
@@ -187,11 +202,7 @@ export default function PhotoGallery({
                 type="button"
                 className="album-tab"
                 aria-pressed={selectedAlbumId === album.id}
-                onClick={() => {
-                  setDeck([]);
-                  setSelectedAlbumId(album.id);
-                  setActivePhotoId(null);
-                }}
+                onClick={() => chooseAlbum(album.id)}
               >
                 {album.title} <span className="album-count">{count}</span>
               </button>

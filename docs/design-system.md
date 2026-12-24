@@ -140,3 +140,9 @@ Flight editor · Keep the two-character carrier and one to four flight digits si
 About · The 推し活 section follows Flight log and uses the existing About columns. Keep a direct account link outside the lazy Instagram profile iframe for visitors blocking embeds. Instagram controls the profile colors and content. Recheck the frame height when the provider changes its grid.
 
 Flight log · Display one 28px carrier mark per flight. Right-align the flight number above the aircraft model. Omit missing values and keep repeated trips selectable. Fall back to two-letter or alphanumeric codes. The editor previews the entered code and name. Do not infer an operating carrier from a codeshare.
+
+## Personal site preview
+
+The brand is the home link. On small screens, the theme switch shares the first row with it and the three section links sit below. Home uses one sentence, a Seattle clock and a snippet from galleryLayout.ts. Keep the dynamic cover and alternating sections. Site history uses labeled sketches based on source revisions, not screenshots.
+
+Shuffle follows the visible city and album. The viewer owns one browser history entry. Copy link produces a clean public photo URL without the viewing context. Flight links identify cities only. The show listing stays hidden until public records are available in src/data/shows.ts.
