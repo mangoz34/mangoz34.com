@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import SketchViewer from "./SketchViewer";
 import styles from "./versions.module.css";
 
 export const metadata: Metadata = {
@@ -52,7 +53,9 @@ export default function Versions() {
       </section>
       {versions.map(([version, date, title, commit, note, href, action]) => (
         <section key={version} className={`section ${styles.entry}`}>
-          <div className={styles.sketch} aria-hidden="true"><Sketch version={version} /></div>
+          <SketchViewer title={title} date={date} description={note}>
+            <Sketch version={version} />
+          </SketchViewer>
           <div>
             <p className="date">{date} · {commit}</p>
             <h2>{title}</h2>
