@@ -1,6 +1,8 @@
 # mangoz34.com · 推し活實作交接
 
-> 給第一次接手的 agent。工作入口是 [About 的推し活區塊](https://mangoz34.com/about/#oshikatsu)。請先辨認手上的程式版本，再照本文完成第一版。正式站可能與手上的原始碼不同。
+> **Jerry 指定的開發起點是 [plan/personal-site-next](https://github.com/mangoz34/mangoz34.com/tree/plan/personal-site-next) 最新遠端提交。** 請先依第 2 節建立獨立功能分支 `feat/oshikatsu-live-archive`，再開始修改。這次只做第 1 至 9 節，第 10 節留待後續。
+>
+> 訪客入口為 `/about/#oshikatsu`。[正式站](https://mangoz34.com/about/#oshikatsu) 可能落後於開發分支，請用原始碼和本次建置驗收。
 
 ## 1. 要做出的體驗
 
@@ -15,39 +17,79 @@ Jerry 的個人網站以攝影和寫程式為主。About 目前包含生活照�
 - 不抓取 Instagram，不要求登入，不導入第三方小工具或新套件。沿用現有官方 profile iframe。
 - 第一版不新增後台、API、D1 表、R2 物件、CMS、演出地圖或獨立路由。需要這些功能時另開範圍，見第 10 節。
 
-## 2. 先確認拿到哪一個版本
+## 2. 從指定基底開新分支
 
-Repository 為 [mangoz34/mangoz34.com](https://github.com/mangoz34/mangoz34.com)。工作區有多個同名舊目錄。正確的 Git 根目錄是工作區下的 `mangoz34.com/`，可看到 `src/app/`、`sites-worker/`、`drizzle/` 和 `package.json`。不要改平行的預覽副本、舊版或匯出目錄。
+Repository 為 [mangoz34/mangoz34.com](https://github.com/mangoz34/mangoz34.com)。Jerry 的工作區下有多個平行副本，正確的 Git 根目錄是 `mangoz34.com/`，包含 `src/app/`、`sites-worker/`、`drizzle/` 和 `package.json`。先讀工作區和專案的 AGENTS.md。這次 Jerry 已指定基底，取代舊文件預設的 `refactor/v2`。不要從 `main`、`docs/oshikatsu-handoff`、`feat/mango-ui-about-v22` 或舊 commit 開工。
 
-| 你看到的版本 | 核對方法 | 接下來做什麼 |
-| --- | --- | --- |
-| GitHub 文件分支 `docs/oshikatsu-handoff` | 從 [38028c4](https://github.com/mangoz34/mangoz34.com/commit/38028c4827fad74a100d8a5518baaace8ec7009e) 建立。About 已有推し活和 iframe，沒有 LiveArchive 或 shows.ts | 按第 5 節建立缺少的檔案。可獨立完成，不需拿到本機未推送的分支 |
-| 本機 `plan/personal-site-next` | 已核對至 `548c0e9`。有 `src/app/about/LiveArchive.tsx`、`src/data/shows.ts` 和 `.live-archive` 規則 | 先看現有實作，補驗證、同日場次識別、細節和測試。不要再插第二個清單或 iframe |
-| 其他分支或較新版本 | 搜尋下列符號並讀實際檔案。舊版文件可能寫著 `refactor/v2` | 若缺少整個 Flight log 或推し活區塊，先核對任務指定的基底，避免用舊 About 覆蓋新頁面 |
+### 2.1 找到工作目錄
 
-在 Git 根目錄執行下列唯讀檢查。先看工作區及專案的 AGENTS.md，再看套件腳本。
+**已有 checkout** 時進入 Git 根目錄，跳過 clone。**全新環境**才執行以下兩行。
+
+```sh
+git clone --branch plan/personal-site-next https://github.com/mangoz34/mangoz34.com.git
+cd mangoz34.com
+```
+
+在 Git 根目錄先檢查現況，確認 origin 指向上述 repo。先看套件腳本，再執行安裝與建置。
 
 ```sh
 git status --short --branch
 git log -5 --oneline
 git remote -v
-git branch -a
 cat AGENTS.md
 cat package.json
-rg -n 'oshikatsu|oshi-title|oshi-preview|idolPhotography|jcphotographh|LiveArchive|live-archive' src
+git fetch origin
+git rev-parse --verify origin/plan/personal-site-next
+git log -1 --oneline origin/plan/personal-site-next
+git branch -a --list '*oshikatsu*'
 ```
 
-如果是另一台機器的新 checkout，需要先拿到這份文件的基底，可使用以下指令。已在 Jerry 的工作區就跳過 clone。文件分支是交接快照，實作請依任務指定基底另開功能分支。若本機已有新版，從該版分支出去可減少日後整合衝突。工作樹有其他人的進度時先保留，勿 reset、清檔或覆蓋。
+如果環境只抓取了單一分支，且找不到指定遠端追蹤分支，可明確抓取它，再重新核對。找不到時不要從其他分支猜一個起點。
 
 ```sh
-git clone --branch docs/oshikatsu-handoff https://github.com/mangoz34/mangoz34.com.git
-cd mangoz34.com
-git status --short --branch
-# 只在選好基底、工作樹乾淨且尚無同名功能分支時執行
-git switch -c feat/oshikatsu-live-archive
+git fetch origin refs/heads/plan/personal-site-next:refs/remotes/origin/plan/personal-site-next
 ```
 
-若後續要把 GitHub 版整合回本機版，先對照兩邊的 About、資料型別和 CSS，只搬需要的差異。保留新版的航班篩選、城市相簿、照片分享、導覽和版本頁。不要整檔替換 About 或 globals.css。
+### 2.2 建立自己的工作分支
+
+先記下遠端基底 SHA。若目前工作樹乾淨、沒有人共用這個 checkout，且本機和 GitHub 都沒有同名功能分支，執行下列指令。使用 `--no-track` 可避免後續誤將基底當成 push 目標。
+
+```sh
+git switch --no-track -c feat/oshikatsu-live-archive origin/plan/personal-site-next
+git status --short --branch
+git rev-parse HEAD origin/plan/personal-site-next
+git diff --stat origin/plan/personal-site-next...HEAD
+```
+
+剛建立時，兩行 SHA 應相同，diff 應為空。基底會持續更新，不要把本文提到的歷史 SHA 當成固定起點。
+
+- **Jerry 或其他 agent 同時使用原目錄，或有未提交修改**　保留原 checkout 的分支和檔案。改在另一個工作目錄執行下列指令，取代上面的 switch。勿 reset、清檔、強推或擅自 stash 別人的進度。
+- **同名分支已存在**　先檢查是否為自己正在續做的工作。這次要求新開分支，若名稱已被別人使用，改用未占用的名稱，例如 `feat/oshikatsu-live-archive-2`，同步調整下方指令和交付說明。
+
+```sh
+git worktree add --no-track -b feat/oshikatsu-live-archive ../mangoz34-oshikatsu origin/plan/personal-site-next
+cd ../mangoz34-oshikatsu
+git status --short --branch
+git rev-parse HEAD origin/plan/personal-site-next
+```
+
+### 2.3 先確認做過的部分
+
+```sh
+rg -n 'oshikatsu|oshi-title|oshi-preview|idolPhotography|jcphotographh|LiveArchive|live-archive' src
+cat src/data/shows.ts
+cat src/app/about/LiveArchive.tsx
+```
+
+| 指定基底已具備 | 接手後要完成 |
+| --- | --- |
+| [About](../src/app/about/page.tsx) 已把 LiveArchive 放在 Instagram iframe 前面，保留獨立帳號連結 | 沿用這個位置和錨點，勿重複插入區塊 |
+| [場次資料](../src/data/shows.ts) 已有 Show 型別和空陣列 | 增加穩定 id、選填場次名與城市，驗證日期、必填值、重複 id 和個別貼文網址 |
+| [LiveArchive](../src/app/about/LiveArchive.tsx) 已有年份分組、日期降冪、選填連結和空狀態 | 抽出可測試的整理函式。改掉日期、演出者和場地組成的 key，避免同一天的午晚場衝突 |
+| [樣式](../src/app/globals.css) 已有清單及窄螢幕規則 | 驗證容器寬度、長團名、鍵盤、主題、第三方失效及鄰近區塊，依實測調整 |
+| [發行檢查](../package.json) 已含 Worker smoke tests 和相簿、地球測試 | 加入場次專用測試，保留現有測試。更新維護說明和實測紀錄 |
+
+如果上述檔案缺失，先檢查目前分支與遠端基底的差異。若有後續提交，先讀新內容再調整工作範圍。不要從舊文件分支搬整頁覆蓋新版。
 
 ## 3. 專案地圖與限制
 
@@ -56,7 +98,7 @@ git switch -c feat/oshikatsu-live-archive
 | [專案規則](../AGENTS.md)、[README](../README.md) | 技術棧、部署邊界、驗證規範。Jerry 工作區的本機預覽規則優先於 README 一般開發指令 |
 | [設計方向](v2-agent-handoff.md)、[設計計畫](v2-design-system-plan.md)、[開發優先序](v2-refactor-plan.md) | 先讀這三份，再核對 [設計系統](design-system.md) 和 [實測紀錄](development-status.md) |
 | [About](../src/app/about/page.tsx) | Server Component。目標區塊在 `#flight-log` 後、School 前。原有 `idolPhotography` 是 profile 網址且以斜線結尾 |
-| [全域樣式](../src/app/globals.css) | 搜尋 `.about-row`、`.oshikatsu`、`.oshi-preview`。新版另有 `.live-archive`。檢查後方 media queries 的覆寫 |
+| [全域樣式](../src/app/globals.css) | 搜尋 `.about-row`、`.oshikatsu`、`.oshi-preview`。同時檢查 `.live-archive`。檢查後方 media queries 的覆寫 |
 | [色彩與間距](../src/styles/tokens.css)、[排版](../src/styles/typography.css)、[佈局](../src/styles/layout.css)、[動態](../src/styles/motion.css) | 使用現有語意色彩、Geist 與 Geist Mono，維持明暗和系統三種模式 |
 | [Next 設定](../next.config.ts)、[建置腳本](../sites-worker/build.mjs) | Next.js 15 App Router、React 19、TypeScript。靜態輸出 `out/`，再打包成 `dist/server/index.js`。不要編輯生成物 |
 | [Worker](../sites-worker/index.mjs)、[照片型別](../src/data/photos.ts) | 站內照片及航班有自己的公開與管理界線。這次只需理解邊界，不用改這兩處 |
@@ -109,7 +151,7 @@ My concert photos           [MM.DD]   [演出者] ↗       [場地]
 
 ### A. 整理資料契約
 
-檔案為 `src/data/shows.ts`。本機版已有 `date`、`artist`、`venue`、`href?`。下列是為處理重複場次而建議的目標型別，尚未全部實作。若已有真實紀錄，先保留原值並逐筆遷移。
+檔案為 `src/data/shows.ts`。指定基底已有 `date`、`artist`、`venue`、`href?`。下列是為處理重複場次而建議的目標型別，尚未全部實作。若已有真實紀錄，先保留原值並逐筆遷移。
 
 ```ts
 export interface Show {
@@ -152,10 +194,10 @@ function groupShows(input: readonly Show[]): ShowYear[];
 4. 走訪排序結果一次，依日期前四碼附加到年份群組。空輸入回傳空陣列。無需 React state、日期套件或執行期請求。
 5. 建議把 href 正規化與日期檢查分開成小函式。測試直接呼叫正式程式使用的函式，避免複製一份排序演算法在測試中。
 
-### C. 接入 About
+### C. 擴充既有 About 元件
 
-1. 建立或修改 `src/app/about/LiveArchive.tsx`，使用 Server Component。可讓上層傳入 `entries: readonly Show[]`，也可保留既有靜態 import。用 `groupShows` 取得年份，沒有場次就直接回傳 null。
-2. 在 `src/app/about/page.tsx` 的 `#oshikatsu` 區塊內，將清單放在右欄 iframe 前面。本機版已完成這個位置。保留原本的 `id="oshikatsu"`、`aria-labelledby="oshi-title"` 及 `id="oshi-title"`，避免外部書籤失效。
+1. 修改既有的 `src/app/about/LiveArchive.tsx`，使用 Server Component。可讓上層傳入 `entries: readonly Show[]`，也可保留既有靜態 import。用 `groupShows` 取得年份，沒有場次就直接回傳 null。
+2. 保持 `src/app/about/page.tsx` 裡 `#oshikatsu` 右欄現有的清單與 iframe 順序。保留原本的 `id="oshikatsu"`、`aria-labelledby="oshi-title"` 及 `id="oshi-title"`，避免外部書籤失效。
 3. 維持 `idolPhotography = "https://www.instagram.com/jcphotographh/"` 作為單一來源。iframe 網址在這個值後面加 `embed/`。保留 title、lazy loading、no-referrer、540 × 586 的初始尺寸與原有容器比例規則。全頁只放一個 profile iframe。
 4. 使用 `show.id` 作為列的 key，`year` 作為年份的 key。顯示順序遵守第 4 節。React 直接輸出文字，勿注入第三方 HTML。每筆只顯示有值的欄位，避免孤立的點、括號和箭頭。
 5. 如果使用新的 CSS Module，將舊的 `.live-archive` 規則一併整理，避免同時維護兩套。不要改全站的 `.about-row li`，它也影響 School。若把清單從 iframe 容器拆出，保留負責 iframe 高度計算的獨立容器。
@@ -206,7 +248,7 @@ git diff --check
 git status --short --branch
 ```
 
-`verify:release` 已包括 `npm run build`。若該分支未把 smoke tests 放入 verify 腳本，建置後再執行 `node --test scripts/worker-smoke.test.mjs`。沒有舊版 Worker 時，rollback 測試可能跳過，要分開報告 passed、failed 與 skipped。不要把本機測試寫成已驗證正式託管環境。
+`verify:release` 已包括 `npm run build`。指定基底的腳本也會跑 Worker smoke tests。沒有舊版 Worker 時，rollback 測試可能跳過，要分開報告 passed、failed 與 skipped。不要把本機測試寫成已驗證正式託管環境。
 
 ### Jerry 工作區的預覽方式
 
@@ -238,14 +280,26 @@ node preview.mjs &
 | 提交 | 改動 | 可獨立檢查的結果 |
 | --- | --- | --- |
 | 1 | 資料契約、驗證、分組、單元測試 | 空資料合法，無效資料可定位，同日場次保留 |
-| 2 | LiveArchive、About 接入、局部 CSS | 能以實際元件驗證桌面與手機。既有 profile 入口仍可用 |
+| 2 | LiveArchive、About 整合檢查、局部 CSS | 能以實際元件驗證桌面與手機。既有 profile 入口仍可用 |
 | 3 | Worker 回歸測試、維護流程、設計與驗證紀錄 | 檢查提交範圍，寫明資料來源、未驗證部分與下一步 |
 
 更新 [design-system.md](design-system.md) 和 [development-status.md](development-status.md)。請勿提交 `out/`、`dist/`、私人資料、測試截圖中的個資或無關格式化修改。不要自行合併 main、觸發 Pages 或發布 Sites。GitHub 分支與正式站是分開的。
 
+### 交付分支
+
+只在功能分支提交。以第 2 節記下的基底 SHA 檢查自己的變更，確認沒有帶入其他 agent 的工作。若 Jerry 要求推送，只推新功能分支並將它設為自己的 upstream。未獲要求時先保留本機提交。後續 PR 的目標分支為 `plan/personal-site-next`。不要直接改動基底、合併 PR 或部署。
+
+```sh
+git branch --show-current
+git status --short --branch
+git log --oneline origin/plan/personal-site-next..HEAD
+git diff --stat origin/plan/personal-site-next...HEAD
+git diff --check origin/plan/personal-site-next...HEAD
+```
+
 ## 9. 完成交接前逐項核對
 
-- [ ] 已說明使用哪個基底，以及原本有無 LiveArchive。
+- [ ] 已從 `origin/plan/personal-site-next` 建立新功能分支，記下基底 SHA，且未修改共用分支。
 - [ ] About 只有一個 `#oshikatsu`、一個日文標題、一個 Instagram profile iframe。
 - [ ] 有資料時訪客能從指定場次找到正確貼文。無資料時保留原有入口。
 - [ ] 已完成排序、同日、日期、連結、空狀態和長文字測試。若未完成，列出缺口。
@@ -256,7 +310,7 @@ node preview.mjs &
 
 ## 10. 後續選項，先不併入第一版
 
-**站內照片連結**　新版支援 `/photography/?photo=<public-id>`，舊基底未必能解讀，先查 `src/components/photography/PhotoGallery.tsx`。若將來支援，使用公開照片 id 並實測未登入視窗、撤下後的失效狀態與返回行為。不要拿可變的相簿名、管理員 albumKey 或原始媒體 URL 當永久連結。
+**站內照片連結**　指定基底支援 `/photography/?photo=<public-id>`，先查 `src/components/photography/PhotoGallery.tsx`。若將來支援，使用公開照片 id 並實測未登入視窗、撤下後的失效狀態與返回行為。不要拿可變的相簿名、管理員 albumKey 或原始媒體 URL 當永久連結。
 
 **後台管理**　如果 Jerry 希望之後不改程式就能加場次，再參考 `sites-worker/admin/flights.html`、`flights.js`、`sites-worker/index.mjs` 與 Drizzle 現有遷移方式，另立資料表與 API 計畫。需要先決定公開欄位、草稿、排序、撤下、刪除、授權、匯入和回退流程。特別注意航班日期目前是私密欄位，演出日期需要獨立的公開同意。
 
