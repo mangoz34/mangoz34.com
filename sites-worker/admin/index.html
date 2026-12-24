@@ -17,6 +17,7 @@
   <main class="workspace">
     <aside class="sidebar" aria-label="相簿導覽">
       <p class="section-label"><a href="/photo-admin/flights.html">飛行紀錄 · Flight Log</a></p>
+      <p class="section-label"><a href="/oshikatsu/">推し活相簿 · Oshikatsu</a></p>
       <p class="section-label">LIBRARY</p>
       <nav id="library" aria-label="照片總覽"></nav>
       <div class="album-header"><p class="section-label">ALBUMS</p><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div>
@@ -65,8 +66,9 @@
           <img id="preview" alt="選取照片預覽">
           <label>標題<input name="title" maxlength="120"></label>
           <label>地點<input name="location" maxlength="120"></label>
+          <label>分類<select name="collection"><option value="photography">Photography · 攝影集</option><option value="oshikatsu">推し活 · Concert photos</option></select></label>
           <label>相簿<select name="albumKey"></select></label>
-          <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 公開攝影集</option></select></label>
+          <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 公開</option></select></label>
           <label>拍攝日期<input name="takenAt" type="date"></label>
           <details open>
             <summary>EXIF 拍攝資訊</summary>
@@ -97,8 +99,9 @@
       <p id="file-count" class="muted"></p>
       <img id="upload-preview" alt="選取照片預覽" hidden>
       <label>標題<input name="title" maxlength="120" placeholder="照片標題（選填）"></label>
+      <label>分類<select name="collection"><option value="photography">Photography · 攝影集</option><option value="oshikatsu">推し活 · Concert photos</option></select></label>
       <label>相簿<select name="albumKey"></select></label>
-      <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 直接顯示在攝影集</option></select></label>
+      <label>可見性<select name="published"><option value="false">Private · 僅自己</option><option value="true">Public · 直接公開顯示</option></select></label>
       <label>地點<input name="location" maxlength="120"></label>
       <label>拍攝日期<input name="takenAt" type="date"></label>
       <details open>

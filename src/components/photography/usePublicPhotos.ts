@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoItem } from "../../data/photos";
 
-export function usePublicPhotos(local: readonly PhotoItem[], onReady?: () => void) {
+export function usePublicPhotos(
+  local: readonly PhotoItem[],
+  onReady?: () => void,
+  endpoint = "/api/gallery",
+) {
   const [uploaded, setUploaded] = useState<PhotoItem[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -9,7 +13,7 @@ export function usePublicPhotos(local: readonly PhotoItem[], onReady?: () => voi
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/gallery", { signal: controller.signal })
+    fetch(endpoint, { signal: controller.signal })
       .then(response => {
         if (!response.ok) throw new Error("Gallery unavailable");
         return response.json();
@@ -24,7 +28,7 @@ export function usePublicPhotos(local: readonly PhotoItem[], onReady?: () => voi
       .catch(() => { if (!controller.signal.aborted) setStatus("error"); })
       .finally(() => { if (!controller.signal.aborted) retryPending.current = false; });
     return () => controller.abort();
-  }, [attempt, onReady]);
+  }, [attempt, endpoint, onReady]);
   function retry() {
     if (status !== "error" || retryPending.current) return;
     retryPending.current = true;

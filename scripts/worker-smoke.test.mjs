@@ -7,7 +7,7 @@ import worker from "../dist/server/index.js";
 const request = (path) => worker.fetch(new Request(`https://preview.example${path}`), {});
 
 test("the built Worker serves portfolio HTML and a referenced static asset", async () => {
-  for (const path of ["/", "/photography/", "/coding/", "/about/", "/versions/"]) {
+  for (const path of ["/", "/photography/", "/oshikatsu/", "/coding/", "/about/", "/versions/"]) {
     const response = await request(path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
@@ -38,6 +38,7 @@ test("deep links resolve to the correct public page without a server-side record
   for (const [path, title] of [
     ["/photography/?photo=unavailable", "Photography"],
     ["/photography/?place=1850147", "Photography"],
+    ["/oshikatsu/?photo=unavailable", "推し活"],
     ["/about/?airport=HND", "About"],
     ["/versions/", "Site history"],
   ]) {

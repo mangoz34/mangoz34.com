@@ -78,7 +78,10 @@ function optionsFor(select, key = "") {
 function viewPhotos() {
   const visibility = $("#visibility-filter").value;
   const list = photos.filter(photo =>
-    (view === "all" || (view === "unsorted" ? !photo.albumKey : photo.albumKey === view)) &&
+    (view === "all"
+      || (view === "photography" && photo.collection !== "oshikatsu")
+      || (view === "oshikatsu" && photo.collection === "oshikatsu")
+      || (view === "unsorted" ? !photo.albumKey : photo.albumKey === view)) &&
     (visibility === "all" || photo.published === (visibility === "public"))
   );
   const sort = $("#sort").value;
@@ -123,6 +126,8 @@ function folderButton(key, label, icon, count, movable) {
 function renderNav() {
   $("#library").replaceChildren(
     folderButton("all", "所有照片", "▧", photos.length, false),
+    folderButton("photography", "攝影集", "◫", photos.filter(photo => photo.collection !== "oshikatsu").length, false),
+    folderButton("oshikatsu", "推し活", "★", photos.filter(photo => photo.collection === "oshikatsu").length, false),
     folderButton("unsorted", "未分類", "▤", photos.filter(photo => !photo.albumKey).length, true)
   );
   $("#albums").replaceChildren(...albums.map(album => {
@@ -148,7 +153,7 @@ function photoCard(photo) {
   const img = document.createElement("img"); img.src = photo.thumbnailSrc; img.alt = photo.alt; img.loading = "lazy"; img.decoding = "async"; img.draggable = false;
   const meta = document.createElement("div"); meta.className = "photo-meta";
   const title = document.createElement("span"); title.className = "photo-title"; title.textContent = photo.title || "未命名照片";
-  const sub = document.createElement("span"); sub.className = "photo-sub"; sub.textContent = [albumLabel(photo.albumKey),photo.details.takenAt].filter(Boolean).join(" · ");
+  const sub = document.createElement("span"); sub.className = "photo-sub"; sub.textContent = [photo.collection === "oshikatsu" ? "推し活" : null, albumLabel(photo.albumKey), photo.details.takenAt].filter(Boolean).join(" · ");
   meta.append(title,sub); open.append(img,meta); card.append(open);
   open.addEventListener("click", () => setActive(photo.id));
   const label = document.createElement("label"); label.className = "photo-check";
@@ -173,7 +178,7 @@ function renderGrid() {
   const list = viewPhotos();
   const current = new Set(list.map(photo => photo.id));
   selected = new Set([...selected].filter(id => current.has(id)));
-  $("#collection-title").textContent = view === "all" ? "所有照片" : view === "unsorted" ? "未分類" : albumLabel(view);
+  $("#collection-title").textContent = view === "all" ? "所有照片" : view === "photography" ? "攝影集" : view === "oshikatsu" ? "推し活" : view === "unsorted" ? "未分類" : albumLabel(view);
   $("#collection-count").textContent = `${list.length} 張照片 · ${list.filter(p=>p.published).length} Public · ${list.filter(p=>!p.published).length} Private`;
   $("#album-rename").hidden = !albums.some(album => album.id === view);
   $("#photos").replaceChildren(...list.map(photoCard));
@@ -193,6 +198,7 @@ function renderInspector() {
   if (!photo) return;
   for (const key of detailNames) input[key].value = photo.details[key] ?? "";
   showCity(input.location);
+  input.collection.value = photo.collection === "oshikatsu" ? "oshikatsu" : "photography";
   optionsFor(input.albumKey, photo.albumKey);
   input.published.value = String(photo.published);
   $("#preview").src = photo.src;
@@ -224,7 +230,7 @@ function setBusy(value) {
 async function refresh() {
   const [p,a,c] = await Promise.all([request("/photos"),request("/albums"),request("/cover")]);
   photos = p.photos; albums = a.albums; cover = c.photo;
-  if (view !== "all" && view !== "unsorted" && !albums.some(album=>album.id===view)) view = "all";
+  if (!["all", "photography", "oshikatsu", "unsorted"].includes(view) && !albums.some(album=>album.id===view)) view = "all";
   if (!currentPhoto() || !viewPhotos().some(photo => photo.id === activeId)) activeId = null;
   selected = new Set([...selected].filter(id=>photos.some(photo=>photo.id===id)));
   dirty = false; render();
@@ -235,7 +241,7 @@ form.addEventListener("change", () => { dirty = true; });
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const photo = currentPhoto(); if (!photo || processing) return;
-  const body = {...Object.fromEntries(detailNames.map(key=>[key,input[key].value.trim()])), albumKey:input.albumKey.value || null, published:input.published.value === "true"};
+  const body = {...Object.fromEntries(detailNames.map(key=>[key,input[key].value.trim()])), collection:input.collection.value, albumKey:input.albumKey.value || null, published:input.published.value === "true"};
   setBusy(true); message("正在儲存照片資訊…");
   try {
     await jsonRequest("/photos/"+photo.id,"PATCH",body);
@@ -321,6 +327,7 @@ function openUpload() {
   if (processing || !confirmDiscard()) return;
   uploadForm.reset(); pendingPhoto = null; uploadPreparing = false; selectionVersion++;
   clearUploadPreview();
+  uploadForm.elements.collection.value = view === "oshikatsu" ? "oshikatsu" : "photography";
   optionsFor(uploadForm.elements.albumKey, albums.some(album=>album.id===view) ? view : "");
   $("#file-count").textContent = "尚未選擇照片";
   $("#upload-progress").textContent = ""; $("#upload-progress").dataset.error = "false";
@@ -512,6 +519,7 @@ uploadForm.addEventListener("submit",async event=>{
   event.preventDefault(); if(uploadRunning || uploadPreparing || !pendingPhoto) return;
   const settings={
     ...Object.fromEntries(detailNames.map(key=>[key,uploadForm.elements[key].value.trim()])),
+    collection:uploadForm.elements.collection.value,
     albumKey:uploadForm.elements.albumKey.value||null,
     published:uploadForm.elements.published.value==="true",
   };
@@ -522,7 +530,7 @@ uploadForm.addEventListener("submit",async event=>{
   try {
     saved=await uploadOne(pendingPhoto,settings);
     pendingPhoto=null;
-    view=settings.albumKey||"unsorted";activeId=saved.id;selected.clear();
+    view=settings.collection==="oshikatsu"?"oshikatsu":(settings.albumKey||"unsorted");activeId=saved.id;selected.clear();
     $("#visibility-filter").value="all"; await refresh();
     $("#upload-dialog").close(); message("照片已上傳。");
   } catch(error) {

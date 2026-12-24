@@ -53,6 +53,7 @@ export default function About() {
           <h2 id="oshi-title" lang="ja">推し活</h2>
           <p className="muted">My concert photos</p>
           <div className="about-links">
+            <Link href="/oshikatsu/">Gallery →</Link>
             <a
               href={idolPhotography}
               target="_blank"

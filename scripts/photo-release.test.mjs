@@ -82,7 +82,7 @@ async function json(response, expectedStatus) {
 
 test("the built Worker serves all portfolio pages and their referenced CSS", async (t) => {
   const { send } = fixture(t);
-  for (const path of ["/", "/photography/", "/coding/", "/about/", "/versions/"]) {
+  for (const path of ["/", "/photography/", "/oshikatsu/", "/coding/", "/about/", "/versions/"]) {
     const response = await send(path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
@@ -343,4 +343,29 @@ test("public log keeps each published leg in editor order and shares globe route
     ["SEA","TPE"], ["HND",undefined], ["TPE","SEA"],
   ]);
   assert.doesNotMatch(JSON.stringify(log), /2025-|UA999|A380|flown_on|created_at/);
+});
+
+test("oshikatsu collection photos stay separate from the main photography gallery", async (t) => {
+  const { send } = fixture(t);
+  const owner = (path, method = "GET", body) => send(`/api/photo-admin/${path}`, { owner: true, method, body });
+  assert.deepEqual(await json(await send("/api/gallery?collection=oshikatsu"), 200), { photos: [] });
+  assert.equal((await send("/api/gallery?collection=unknown")).status, 400);
+  assert.equal((await owner("photos", "POST", uploadForm({ collection: "unknown", published: true }))).status, 400);
+
+  const regular = await json(await owner("photos", "POST", uploadForm({ title: "Regular frame", published: true })), 201);
+  const draftOshi = await json(await owner("photos", "POST", uploadForm({ title: "Oshi draft", collection: "oshikatsu", published: false })), 201);
+  const pubOshi = await json(await owner("photos", "POST", uploadForm({ title: "Oshi public", collection: "oshikatsu", published: true })), 201);
+  assert.equal(regular.collection, "photography");
+  assert.equal(pubOshi.collection, "oshikatsu");
+
+  const mainGallery = await json(await send("/api/gallery"), 200);
+  assert.deepEqual(mainGallery.photos.map((photo) => photo.id), [regular.id]);
+  const oshiGallery = await json(await send("/api/gallery?collection=oshikatsu"), 200);
+  assert.deepEqual(oshiGallery.photos.map((photo) => photo.id), [pubOshi.id]);
+  assert.equal((await send(draftOshi.src)).status, 404);
+
+  // Switching collection via PATCH moves the photo between public galleries.
+  await json(await owner(`photos/${pubOshi.id}`, "PATCH", { ...pubOshi.details, collection: "photography", published: true }), 200);
+  assert.deepEqual((await json(await send("/api/gallery?collection=oshikatsu"), 200)).photos, []);
+  assert.equal((await json(await send("/api/gallery"), 200)).photos.length, 2);
 });

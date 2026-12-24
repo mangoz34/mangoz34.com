@@ -27,6 +27,16 @@ function isOwner(request, env) {
   return Boolean(owner && email === owner && request.headers.get("oai-authenticated-user-id"));
 }
 
+const collections = new Set(["photography", "oshikatsu"]);
+
+function parseCollection(value, fallback = "photography") {
+  if (value == null || value === "") return fallback;
+  if (typeof value !== "string" || !collections.has(value)) {
+    throw new RequestError("Invalid collection.");
+  }
+  return value;
+}
+
 function details(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new RequestError("Invalid photo details.");
@@ -40,12 +50,17 @@ function details(input) {
     }
     if (value.trim()) result[name] = value.trim();
   }
+  if (Object.hasOwn(input, "collection")) {
+    const collection = parseCollection(input.collection);
+    if (collection === "oshikatsu") result.collection = "oshikatsu";
+  }
   return result;
 }
 
 function dto(row, admin = false) {
   const info = JSON.parse(row.details);
   const { album, title, alt, caption, location, takenAt } = info;
+  const collection = info.collection === "oshikatsu" ? "oshikatsu" : "photography";
   const exif = Object.fromEntries(exifFields.filter((name) => info[name]).map((name) => [name, info[name]]));
   const base = `/photo-media/${row.id}`;
   const photo = {
@@ -53,13 +68,17 @@ function dto(row, admin = false) {
     src: `${base}/display`, thumbnailSrc: `${base}/thumb`,
     albumId: row.album_name ?? album, title, caption, location, takenAt, exif,
   };
-  return admin ? { ...photo, details: info, albumKey: row.album_id ?? null, createdAt: row.created_at, published: row.published === 1 } : photo;
+  return admin ? { ...photo, collection, details: info, albumKey: row.album_id ?? null, createdAt: row.created_at, published: row.published === 1 } : photo;
 }
 
-async function listPhotos(env, admin) {
-  const where = admin ? "" : "WHERE p.published = 1";
+async function listPhotos(env, admin, collection = "photography") {
+  const filter = admin
+    ? ""
+    : collection === "oshikatsu"
+      ? "WHERE p.published = 1 AND json_extract(p.details, '$.collection') = 'oshikatsu'"
+      : "WHERE p.published = 1 AND COALESCE(json_extract(p.details, '$.collection'), 'photography') != 'oshikatsu'";
   const { results } = await env.DB.prepare(
-    `SELECT p.*, a.name AS album_name FROM photographs p LEFT JOIN albums a ON a.id = p.album_id ${where} ORDER BY p.created_at DESC, p.id DESC`,
+    `SELECT p.*, a.name AS album_name FROM photographs p LEFT JOIN albums a ON a.id = p.album_id ${filter} ORDER BY p.created_at DESC, p.id DESC`,
   ).all();
   return json({ photos: results.map((row) => dto(row, admin)) });
 }
@@ -412,6 +431,7 @@ async function updatePhoto(request, env, id) {
   const oldInfo = JSON.parse(old.details);
   // Hidden metadata is not lost when the new inspector saves editable fields.
   for (const key of ["alt", "caption"]) if (oldInfo[key] && !info[key]) info[key] = oldInfo[key];
+  if (!Object.hasOwn(input, "collection") && oldInfo.collection === "oshikatsu") info.collection = "oshikatsu";
   const album = await albumFor(env, Object.hasOwn(input, "albumKey") ? input.albumKey : old.album_id);
   delete info.album;
   const row = await env.DB.prepare(
@@ -499,7 +519,10 @@ async function handle(request, env) {
   if (path === "/api/flights" && request.method === "GET") {
     return listFlights(env, false, url.searchParams.get("view") === "log");
   }
-  if (path === "/api/gallery" && request.method === "GET") return listPhotos(env, false);
+  if (path === "/api/gallery" && request.method === "GET") {
+    const collection = parseCollection(url.searchParams.get("collection"));
+    return listPhotos(env, false, collection);
+  }
   if (path === "/api/home-cover" && request.method === "GET") return coverPhoto(env);
   const image = path.match(mediaPath);
   if (image && get) return servePhoto(env, image[1], image[2], owner, head);
