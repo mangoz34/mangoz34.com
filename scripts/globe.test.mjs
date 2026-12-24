@@ -1,3 +1,4 @@
+import { flightView, cityByAirport, publicAirports } from "../src/components/globe/flightData.ts";
 import { hitTest } from "../src/components/globe/hitTest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -113,4 +114,46 @@ test("a city preview and a tap resolve the same offset label or nearest pin", ()
   assert.equal(hitTest([a,b], {x:0,y:1}), a);
   assert.equal(hitTest([a,b], {x:0,y:80}), undefined);
   assert.equal(hitTest([a,{...b,pinX:90}], {x:90,y:0}), a);
+});
+
+
+const stops = Object.fromEntries(["SEA", "HND", "NRT", "TPE", "FAI"].map(id => [id, { id }]));
+const log = {
+  routes: [
+    { from: stops.SEA, to: stops.FAI },
+    { from: stops.HND, to: stops.TPE },
+    { from: stops.TPE, to: stops.HND },
+    { from: stops.NRT },
+  ],
+  entries: [0, 1, 2, 1, 3].map(route => ({ route, flightNumber: null })),
+};
+
+test("airport selection keeps both directions and repeated flights in editor order", () => {
+  const all = flightView(log, "");
+  const view = flightView(log, "HND");
+  assert.equal(all.airports.size, 5);
+  assert.equal(view.airport.id, "HND");
+  assert.deepEqual(view.rows.map(row => row.key), all.rows.slice(1, 4).map(row => row.key));
+  assert.equal(new Set(view.rows.map(row => row.key)).size, 3);
+  assert.deepEqual(view.rows.map(row => row.route), [0, 1, 0]);
+  assert.deepEqual(view.available, log.routes.slice(1, 3));
+  for (const row of view.rows) {
+    assert.equal(row.from, view.available[row.route].from);
+    assert.equal(row.to, view.available[row.route].to);
+  }
+});
+
+test("an airport pin can exist without a flight and an unknown filter shows all", () => {
+  const view = flightView(log, "NRT");
+  assert.equal(view.rows.length, 1);
+  assert.equal(view.rows[0].to, undefined);
+  assert.deepEqual(flightView(log, "XXX"), flightView(log, ""));
+  assert.equal(flightView({routes: [], entries: []}, "HND").rows.length, 0);
+});
+
+test("only published airports in the selected city appear on a return link", () => {
+  const tokyo = routes => [...publicAirports(routes).keys()].filter(id => cityByAirport[id] === "1850147");
+  assert.deepEqual(tokyo(log.routes), ["HND", "NRT"]);
+  assert.deepEqual(tokyo(log.routes.slice(0, 2)), ["HND"]);
+  assert.deepEqual(tokyo(log.routes.slice(0, 1)), []);
 });

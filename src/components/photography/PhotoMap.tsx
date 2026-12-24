@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import previewStyles from "./PhotoMap.module.css";
+import CityFlights from "./CityFlights";
 import Globe from "../globe/Globe";
 import styles from "../globe/globe.module.css";
 import { FiMapPin } from "react-icons/fi";
@@ -153,6 +154,7 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
               <span>View photos in {active.name} ↑</span>
             </button>
           )}
+          {active && <CityFlights city={active.id} />}
           <div className="map-index">
             {groups.map((city) => (
               <button

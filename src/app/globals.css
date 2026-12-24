@@ -489,3 +489,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   .lightbox-prev { justify-self:end; }
   .lightbox-next { justify-self:start; }
 }
+.city-flights { display:flex; align-items:center; gap:12px; flex-wrap:wrap; color:var(--muted); font-size:14px; }
+.city-flights a { font:13px var(--font-mono),monospace; color:var(--fg); padding-block:8px; }
+.city-flights a:hover { color:var(--accent); }
+#flight-log { scroll-margin-top:12px; }

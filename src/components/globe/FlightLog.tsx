@@ -1,23 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import airlineNames from "../../data/airlines.json";
 import { photos } from "../../data/photos";
 import { usePublicPhotos } from "../photography/usePublicPhotos";
 import { usePhotoPlaces } from "../photography/PhotoMap";
-import Globe, { type Pin } from "./Globe";
+import Globe from "./Globe";
+import { cityByAirport, flightView, loadLog, type FlightRoute, type Log } from "./flightData";
 import styles from "./globe.module.css";
 
-type Airport = Pin & { city: string };
-type FlightRoute = { from: Airport; to?: Airport };
-type Entry = {
-  route: number;
-  carrier: string | null;
-  flightNumber: string | null;
-  aircraft: string | null;
-};
-type Log = { routes: FlightRoute[]; entries: Entry[] };
 const emptyLog: Log = { routes: [], entries: [] };
 
 function AirlineMark({ code }: { code: string }) {
@@ -35,12 +27,6 @@ function AirlineMark({ code }: { code: string }) {
     />
   );
 }
-
-// Metro areas served by the airport, keyed to the gallery's GeoNames IDs.
-const cityByAirport: Record<string, string> = {
-  HND: "1850147", NRT: "1850147", DCA: "4140963", FAI: "5861897",
-  SEA: "5809844", TPE: "1668341",
-};
 
 function FlightPhotos({ from, to }: FlightRoute) {
   const { items } = usePublicPhotos(photos);
@@ -62,6 +48,8 @@ function FlightPhotos({ from, to }: FlightRoute) {
 
 export default function FlightLog() {
   const [{ routes, entries }, setLog] = useState<Log>(emptyLog);
+  const [airportId, setAirportId] = useState("");
+  const list = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string>();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -82,12 +70,8 @@ export default function FlightLog() {
       const request = new AbortController();
       pending = request;
       try {
-        const response = await fetch("/api/flights?view=log", { signal: request.signal });
-        if (!response.ok) throw new Error();
-        const data: Log = await response.json();
+        const data = await loadLog(request.signal);
         if (request.signal.aborted) return;
-        if (!Array.isArray(data.routes) || !Array.isArray(data.entries) ||
-            data.entries.some(entry => !data.routes[entry.route])) throw new Error();
         setLog(data);
         setStatus("ready");
       } catch {
@@ -109,42 +93,49 @@ export default function FlightLog() {
   }, [attempt]);
 
   useEffect(() => {
-    if (status !== "ready") return;
-    const key = history.state?.selectedFlight;
-    if (typeof key === "string") setSelected(key);
-  }, [status]);
-
-  useEffect(() => {
-    if (!selected) return;
-    const row = document.querySelector<HTMLElement>("#flight-log button[aria-pressed=true]");
-    if (row?.parentElement) {
-      const list = row.parentElement;
-      const delta = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
-      if (delta < 0 || delta + row.offsetHeight > list.clientHeight) list.scrollTop += delta;
+    function restore() {
+      const requested = new URLSearchParams(location.search).get("airport");
+      setAirportId(requested?.toUpperCase() ?? "");
+      const key = history.state?.selectedFlight;
+      setSelected(typeof key === "string" ? key : undefined);
     }
-  }, [selected]);
+    restore();
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
 
-  const airports = new Map<string, Airport>();
-  for (const { from, to } of routes) {
-    airports.set(from.id, from);
-    if (to) airports.set(to.id, to);
-  }
-
-  // Number from the oldest entry so adding a recent flight keeps previous selections.
-  const rows = entries.map((entry, index) => {
-    const { from, to } = routes[entry.route];
-    const key = [from.id, to?.id, entry.flightNumber, entries.length - index].join("-");
-    return { ...entry, from, to, key };
-  });
+  const { airports, airport, available, rows } = useMemo(
+    () => flightView({ routes, entries }, airportId), [routes, entries, airportId]);
   const active = rows.find(row => row.key === selected) ?? rows[0];
   const flights = rows.filter(row => row.to).length;
+
+  useEffect(() => {
+    const panel = list.current;
+    const row = panel?.querySelector<HTMLElement>("button[aria-pressed=true]");
+    if (!panel || !row) return;
+    const delta = row.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (delta < 0 || delta + row.offsetHeight > panel.clientHeight) panel.scrollTop += delta;
+  }, [active?.key, airportId]);
+
+  function filterAirport(id: string) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set("airport", id);
+    else url.searchParams.delete("airport");
+    url.hash = "flight-log";
+    history.replaceState({}, "", url);
+    setAirportId(id);
+    setSelected(undefined);
+    if (list.current) list.current.scrollTop = 0;
+  }
 
   return (
     <div className={styles.layout}>
       <Globe
         label="Flight globe. Drag or use arrow keys to rotate."
         pins={[...airports.values()]}
-        routes={routes}
+        routes={available}
+        selectedId={airport?.id}
+        onSelect={id => filterAirport(airport?.id === id ? "" : id)}
         labels="compact"
         activeRoute={active?.route}
       />
@@ -171,11 +162,20 @@ export default function FlightLog() {
         </div>
         {routes.length > 0 && (
           <>
-            <p className={styles.count}>
-              {airports.size} airport{airports.size === 1 ? "" : "s"} · {flights} flight
-              {flights === 1 ? "" : "s"}
-            </p>
-            <div className={styles.list}>
+            <div className={styles.count}>
+              <select
+                aria-label="Filter flights by airport"
+                value={airport?.id ?? ""}
+                onChange={e => filterAirport(e.target.value)}
+              >
+                <option value="">All airports ({airports.size})</option>
+                {[...airports.values()].sort((a, b) => a.id.localeCompare(b.id)).map(pin => (
+                  <option key={pin.id} value={pin.id}>{pin.id} · {pin.city}</option>
+                ))}
+              </select>
+              <span role="status">{flights} flight{flights === 1 ? "" : "s"}</span>
+            </div>
+            <div className={styles.list} ref={list}>
               {rows.map(({ from, to, carrier, flightNumber, aircraft, key }) => (
                 <button
                   className={styles.row}

@@ -49,13 +49,13 @@ export default function Globe(props: GlobeProps) {
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const hovered = useRef<string | null>(null);
   function updateHover() {
-    if (!props.onHover || !canvas.current) return;
+    if ((!props.onHover && !props.onSelect) || !canvas.current) return;
     const hit = pointer.current && hitTest(hits.current, pointer.current);
     const id = hit?.id ?? null;
     if (hovered.current === id) return;
     hovered.current = id;
     canvas.current.style.cursor = id ? "pointer" : "";
-    props.onHover(id, (pointer.current?.y ?? 0) < 0);
+    props.onHover?.(id, (pointer.current?.y ?? 0) < 0);
   }
   function clearHover() {
     pointer.current = null;
@@ -99,7 +99,7 @@ export default function Globe(props: GlobeProps) {
         onPointerLeave={clearHover}
         onPointerDownCapture={clearHover}
         onPointerMoveCapture={(e) => {
-          if (!props.onHover || e.pointerType === "touch" || e.buttons) return;
+          if ((!props.onHover && !props.onSelect) || e.pointerType === "touch" || e.buttons) return;
           pointer.current = relative(e.currentTarget, e.clientX, e.clientY);
           updateHover();
         }}

@@ -1,0 +1,56 @@
+import type { Pin } from "./camera";
+
+export type Airport = Pin & { city: string };
+export type FlightRoute = { from: Airport; to?: Airport };
+export type Entry = {
+  route: number;
+  carrier: string | null;
+  flightNumber: string | null;
+  aircraft: string | null;
+};
+export type Log = { routes: FlightRoute[]; entries: Entry[] };
+
+// A city can be served by multiple airports. These are GeoNames city IDs,
+// not evidence that an individual frame belongs to a particular journey.
+export const cityByAirport: Readonly<Record<string, string>> = {
+  HND: "1850147", NRT: "1850147", DCA: "4140963", FAI: "5861897",
+  SEA: "5809844", TPE: "1668341",
+};
+
+export function publicAirports(routes: readonly FlightRoute[]) {
+  const airports = new Map<string, Airport>();
+  for (const { from, to } of routes) {
+    airports.set(from.id, from);
+    if (to) airports.set(to.id, to);
+  }
+  return airports;
+}
+
+export function flightView({ routes, entries }: Log, requested: string) {
+  const airports = publicAirports(routes);
+  const airport = airports.get(requested);
+  const available = routes.filter(({ from, to }) =>
+    !airport || from.id === airport.id || to?.id === airport.id);
+  const indices = new Map(available.map((route, i) => [route, i]));
+  const rows = entries.flatMap((entry, index) => {
+    const route = routes[entry.route];
+    const routeIndex = indices.get(route);
+    if (routeIndex === undefined) return [];
+    // Count from the oldest entry before filtering so keys survive new flights and filters.
+    const key = [route.from.id, route.to?.id, entry.flightNumber, entries.length - index].join("-");
+    return [{ ...entry, ...route, route: routeIndex, key }];
+  });
+  return { airports, airport, rows, available };
+}
+
+export async function loadLog(signal: AbortSignal): Promise<Log> {
+  const response = await fetch("/api/flights?view=log", { signal });
+  if (!response.ok) throw new Error("Flights unavailable");
+  const data: Log = await response.json();
+  if (!Array.isArray(data.routes) || !Array.isArray(data.entries) ||
+      data.routes.some(route => !route?.from?.id || (route.to && !route.to.id)) ||
+      data.entries.some(entry => !Number.isInteger(entry.route) || !data.routes[entry.route])) {
+    throw new Error("Invalid flight log");
+  }
+  return data;
+}
