@@ -2,6 +2,7 @@ import SeattleTime from "../components/layout/SeattleTime";
 import Link from "next/link";
 import { FiArrowUpRight, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
 import Reveal from "../components/ui/Reveal";
+import GalleryCode from "../components/photography/GalleryCode";
 import HomePhotographyCover from "../components/photography/HomePhotographyCover";
 
 export default function Home() {
@@ -37,7 +38,7 @@ export default function Home() {
             <span className="editorial-cta">View projects <FiArrowUpRight aria-hidden="true"/></span>
           </div>
           <div className="editorial-visual editorial-code" aria-hidden="true">
-            <pre><span className="date">{"// galleryLayout.ts"}</span>{"\n"}<span className="syntax-keyword">const</span>{" top = Math.min(...heights);\n"}<span className="syntax-keyword">const</span>{" column = heights.indexOf(top);"}</pre>
+            <GalleryCode />
           </div>
         </Link>
       </Reveal>

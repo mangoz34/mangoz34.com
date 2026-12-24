@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiServer, FiCloud, FiGithub } from "react-icons/fi";
+import GalleryDemo from "./GalleryDemo";
 import PageIntro from "../../components/ui/PageIntro";
 import Reveal from "../../components/ui/Reveal";
 import { experience, projects, technicalInterests, toolGroups } from "../../data/portfolio";
@@ -87,6 +88,8 @@ export default function Coding() {
           </div>
         </section>
       </Reveal>
+
+      <GalleryDemo />
 
       <Reveal delay={400}>
         <section className="section">
