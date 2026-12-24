@@ -146,3 +146,9 @@ Flight log · Display one 28px carrier mark per flight. Right-align the flight n
 The brand is the home link. On small screens, the theme switch shares the first row with it and the three section links sit below. Home uses one sentence, a Seattle clock and a snippet from galleryLayout.ts. Keep the dynamic cover and alternating sections. Site history uses labeled sketches based on source revisions, not screenshots.
 
 Shuffle follows the visible city and album. The viewer owns one browser history entry. Copy link produces a clean public photo URL without the viewing context. Flight links identify cities only. The show listing stays hidden until public records are available in src/data/shows.ts.
+
+## Second visitor preview
+
+Home has two photography targets. The cover opens that photograph, while the text opens the whole gallery. The Coding walkthrough and Home share the gallery code excerpt. The walkthrough uses public thumbnails and the actual packing algorithm. It stays hidden with fewer than four frames.
+
+Keep year headings in Contact Sheet only. On portrait phones, the viewer puts navigation below the photograph. A photo location explicitly resets the globe to its city. The map shortcut preserves a manually rotated view. Airport filters work in both directions and only show connected pins. The airport list remains usable from the keyboard.

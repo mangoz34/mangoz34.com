@@ -269,3 +269,13 @@ Built from 38028c4. The earlier refactor/v2 and Sites v26 notes predate the flig
 - Followed TPE → HND to three Tokyo photos, shuffled across rounds, went back one image, copied and reopened a clean link and returned to the selected flight. Tested JP album selection, Escape focus restoration, forward/back navigation and unavailable IDs.
 - The workspace preview helper can opt into read-only visitor data via MANGO_PUBLIC_PREVIEW=1. Admin data stays local. No owner credentials go upstream. This helper lives outside the site repository.
 - No concert dates supplied. Instagram was blocked in browser tests. Real-device gestures and the populated show list remain unverified. The history illustrations are reconstructions. Check content with Jerry before publishing.
+
+## Second preview · plan/personal-site-next · 2026-12-23 PST
+
+Source revision 548c0e9. Both the workspace and an isolated Git archive using the installed dependencies passed build, TypeScript, lint and all 45 tests with the rollback Worker from 38028c4. No schema changes or publication.
+
+Chrome covered direct cover links, retry after a failed image, clipboard fallback, invalid IDs, gallery retry, a single frame, multi-touch and directional swipes, repeated Shuffle sessions, browser history, city links, airport filters and the site history viewer. The 72-frame layout check used repeated public photos in a browser-only fixture with an 80-character album name. No fixture was uploaded. The concert archive used a separate local render fixture to check empty data, optional links and descending dates. No real show data was added.
+
+Physical-device Safari and the external Instagram embed remain unverified. The admin port uses isolated storage and the visitor preview reads the published gallery and flight list. Hosted release checks are still pending.
+
+A 288-case browser sweep on 34bd270 checked six views across 16 widths and three theme settings for horizontal overflow, headings and unlabeled controls. No findings. On 548c0e9, two explicit Tokyo location jumps after manual rotation at 2.3× correctly returned to 1.0× centred on Tokyo.
