@@ -27,6 +27,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
   const [canManage, setCanManage] = useState(false);
   const { groups, resolving, failed } = usePhotoPlaces(items);
   const [placeId, setPlaceId] = useState("");
+  const [mapVisit, setMapVisit] = useState(0);
   const cityByPhoto = useMemo(() => {
     const cities = new Map<string, { id: string; name: string }>();
     for (const { id, name, frames } of groups) {
@@ -65,6 +66,9 @@ export default function PhotographyGallery({ photos, albums }: Props) {
     const url = placeLink(location.href, id, target);
     if (url.href !== location.href) history.pushState({ contact }, "", url);
     setPlaceId(id);
+    // An explicit location jump should centre the city even after a visitor has
+    // rotated away from it. Simply scrolling back to the map keeps their view.
+    if (target === "photo-map") setMapVisit(visit => visit + 1);
     requestAnimationFrame(() => {
       const section = document.getElementById(target);
       section?.focus({ preventScroll: true });
@@ -161,7 +165,14 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         />
       )}
       {(!loadingGallery || hasRetried || items.length > 0) && (
-        <PhotoMap groups={groups} selected={place?.id} onSelect={selectPlace} failed={failed} resolving={resolving} />
+        <PhotoMap
+          groups={groups}
+          selected={place?.id}
+          visit={mapVisit}
+          onSelect={selectPlace}
+          failed={failed}
+          resolving={resolving}
+        />
       )}
     </>
   );

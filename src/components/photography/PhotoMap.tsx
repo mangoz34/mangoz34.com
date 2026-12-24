@@ -52,6 +52,7 @@ export function usePhotoPlaces(items: readonly PhotoItem[]) {
 interface Props {
   groups: Group[];
   selected?: string;
+  visit: number;
   onSelect: (id: string) => void;
   failed: boolean;
   resolving: boolean;
@@ -98,7 +99,7 @@ function CityPreview({ city, below }: { city: Group; below: boolean }) {
   );
 }
 
-export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Props) {
+export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving }: Props) {
   const [preview, setPreview] = useState<{ id: string; below: boolean } | null>(null);
   const hovered = groups.find((city) => city.id === preview?.id);
   function showPreview(id: string | null, below = false) {
@@ -125,6 +126,7 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
       <div className={styles.layout}>
         <div className={previewStyles.map}>
           <Globe
+            key={visit}
             label="Photographed cities. Drag or use arrow keys to rotate."
             pins={pins}
             labels="offset"
