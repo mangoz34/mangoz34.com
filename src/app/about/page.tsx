@@ -1,3 +1,4 @@
+import LiveArchive from "./LiveArchive";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -51,6 +52,7 @@ export default function About() {
       <section id="oshikatsu" className="section about-row oshikatsu" aria-labelledby="oshi-title">
         <div>
           <h2 id="oshi-title" lang="ja">推し活</h2>
+          <p className="muted">My concert photos</p>
           <div className="about-links">
             <a href={idolPhotography} target="_blank" rel="noopener noreferrer">
               @jcphotographh <span aria-hidden="true">↗</span>
@@ -58,6 +60,7 @@ export default function About() {
           </div>
         </div>
         <div className="oshi-preview">
+          <LiveArchive />
           <iframe
             title="Idol photography by @jcphotographh on Instagram"
             src={`${idolPhotography}embed/`}

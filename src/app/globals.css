@@ -440,3 +440,8 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   .lightbox-shell { padding-inline:8px; }
   .lightbox-counter { letter-spacing:0; font-size:10px; }
 }
+.live-archive { margin-bottom:28px; }
+.live-archive h3 { margin-top:18px; }
+.live-archive li { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); border-bottom:1px solid var(--line); padding-bottom:12px; overflow-wrap:anywhere; align-items:baseline; }
+.live-archive a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
+@media(max-width:500px) { .live-archive li span { grid-column:2; } .live-archive li { grid-template-columns:auto minmax(0,1fr); } }
