@@ -429,3 +429,14 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .world-map small a { text-decoration:underline; }
 .world-map button:focus-visible,.place-clear:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .editorial-row .project-links { grid-column:2/-1; font-size:14px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--accent); }
+
+.album-tab.shuffle { margin-left:auto; align-items:center; color:var(--fg); }
+.shuffle svg { color:var(--accent); }
+.viewer-actions { display:flex; justify-self:end; gap:6px; }
+.photo-share { position:relative; }
+.photo-share input,.photo-share span:not(:empty) { position:absolute; right:0; top:46px; background:#18181b; color:white; padding:8px 12px; border-radius:6px; z-index:3; font-size:14px; }
+.photo-share input { width:min(68vw,380px); }
+@media(max-width:360px) {
+  .lightbox-shell { padding-inline:8px; }
+  .lightbox-counter { letter-spacing:0; font-size:10px; }
+}

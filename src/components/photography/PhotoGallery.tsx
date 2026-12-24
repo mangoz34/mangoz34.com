@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { FiCamera } from "react-icons/fi";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { shuffleRound } from "./galleryNavigation";
+import { FiCamera, FiShuffle } from "react-icons/fi";
 import {
   filterPhotosByAlbum,
   type PhotoAlbum,
@@ -12,20 +13,34 @@ import { byCaptureDate, packPhotos } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
 
 interface PhotoGalleryProps {
+  ready?: boolean;
   layout: "masonry" | "contact";
   photos: readonly PhotoItem[];
   albums?: readonly PhotoAlbum[];
 }
 
 export default function PhotoGallery({
-  layout,
+  ready = true, layout,
   photos,
   albums = [],
 }: PhotoGalleryProps) {
   const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
   const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
-  const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const lastOpenedPhotoId = useRef<string | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const [deck, setDeck] = useState<string[]>([]);
+  const previousRound = useRef<string[][]>([]);
+  const nextRound = useRef<string[][]>([]);
+
+  useEffect(() => {
+    function sync() {
+      const id = new URLSearchParams(location.search).get("photo");
+      setActivePhotoId(id);
+      if (!id && trigger.current) trigger.current.focus({ preventScroll: true });
+    }
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   const visibleAlbums = useMemo(
     () =>
@@ -75,25 +90,64 @@ export default function PhotoGallery({
     [visibleAlbums, selectedAlbumId],
   );
 
-  // A gallery retry can prepend uploads while a local photograph is open.
-  const activeIndex = activePhotoId === null
-    ? -1
-    : visiblePhotos.findIndex(photo => photo.id === activePhotoId);
+  const ordered = useMemo(() => {
+    if (!deck.length) return visiblePhotos;
+    const byId = new Map(visiblePhotos.map(photo => [photo.id, photo]));
+    return deck.flatMap(id => byId.get(id) ?? []);
+  }, [deck, visiblePhotos]);
+  const activeIndex = ordered.findIndex(photo => photo.id === activePhotoId);
+  const unavailable = ready && activePhotoId !== null && activeIndex < 0;
+  const notice = unavailable && <p role="status">Photo unavailable.</p>;
 
-  const handleOpen = useCallback((photoId: string) => {
-    lastOpenedPhotoId.current = photoId;
-    setActivePhotoId(photoId);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setActivePhotoId(null);
-    const triggerId = lastOpenedPhotoId.current;
-    if (triggerId) {
-      requestAnimationFrame(() => {
-        triggerRefs.current.get(triggerId)?.focus();
-      });
+  function show(id: string, source?: HTMLButtonElement) {
+    const url = new URL(location.href);
+    url.searchParams.set("photo", id);
+    if (source) {
+      trigger.current = source;
+      history.pushState({ viewer: true }, "", url);
+    } else {
+      history.replaceState({ viewer: history.state?.viewer }, "", url);
     }
-  }, []);
+    setActivePhotoId(id);
+  }
+
+  function startShuffle(source: HTMLButtonElement) {
+    const round = shuffleRound(visiblePhotos.map(photo => photo.id), deck[0]);
+    previousRound.current = [];
+    nextRound.current = [];
+    setDeck(round);
+    show(round[0], source);
+  }
+
+  function step(direction: 1 | -1) {
+    const index = activeIndex + direction;
+    if (deck.length && (index < 0 || index >= ordered.length)) {
+      const forward = direction === 1;
+      const past = forward ? previousRound.current : nextRound.current;
+      const future = forward ? nextRound.current : previousRound.current;
+      past.push(deck);
+      const round = future.pop() ?? (forward
+        ? shuffleRound(deck, deck.at(-1))
+        : shuffleRound(deck, deck[0]).reverse());
+      setDeck(round);
+      show(round[forward ? 0 : round.length - 1]);
+      return;
+    }
+    show(ordered[(index + ordered.length) % ordered.length].id);
+  }
+
+  function handleClose() {
+    if (trigger.current && history.state?.viewer) {
+      history.back();
+      return;
+    }
+    const url = new URL(location.href);
+    url.searchParams.delete("photo");
+    url.hash = "gallery";
+    history.replaceState({}, "", url);
+    setActivePhotoId(null);
+    requestAnimationFrame(() => document.getElementById("gallery")?.focus());
+  }
 
   if (photos.length === 0) {
     return (
@@ -101,29 +155,30 @@ export default function PhotoGallery({
         <div className="gallery-empty-frame" aria-hidden="true">
           <FiCamera size={28} />
         </div>
-        <p className="gallery-empty-title">Photographs coming soon.</p>
-        <p className="muted">
-          Original frames from places, walks, and quiet moments will live here.
-        </p>
+        {notice || <p className="gallery-empty-title">No photos yet.</p>}
+
       </div>
     );
   }
 
   return (
     <div className="gallery-container">
-      {visibleAlbums.length > 0 && (
-        <div className="album-bar" role="group" aria-label="Filter photographs by album">
+      {notice}
+      {(visibleAlbums.length > 0 || visiblePhotos.length > 1) && (
+        <div className="album-bar" role="group" aria-label="Browse photographs">
+          {visibleAlbums.length > 0 && (
           <button
             type="button"
             className="album-tab"
             aria-pressed={selectedAlbumId === null}
             onClick={() => {
+              setDeck([]);
               setSelectedAlbumId(null);
               setActivePhotoId(null);
             }}
           >
             All <span className="album-count">{photos.length}</span>
-          </button>
+          </button>)}
           {visibleAlbums.map((album) => {
             const count = photos.filter((p) => p.albumId === album.id).length;
             return (
@@ -133,6 +188,7 @@ export default function PhotoGallery({
                 className="album-tab"
                 aria-pressed={selectedAlbumId === album.id}
                 onClick={() => {
+                  setDeck([]);
                   setSelectedAlbumId(album.id);
                   setActivePhotoId(null);
                 }}
@@ -141,6 +197,11 @@ export default function PhotoGallery({
               </button>
             );
           })}
+          {visiblePhotos.length > 1 && (
+            <button className="album-tab shuffle" type="button" onClick={e => startShuffle(e.currentTarget)}>
+              <FiShuffle aria-hidden="true" /> Shuffle
+            </button>
+          )}
         </div>
       )}
 
@@ -160,10 +221,6 @@ export default function PhotoGallery({
           return (
             <figure key={photo.id} className="photo-item" style={packed?.positions[index]}>
               <button
-                ref={(node) => {
-                  if (node) triggerRefs.current.set(photo.id, node);
-                  else triggerRefs.current.delete(photo.id);
-                }}
                 type="button"
                 className="photo-trigger"
                 aria-label={
@@ -171,7 +228,7 @@ export default function PhotoGallery({
                     ? `View photograph: ${photo.title}`
                     : `View photograph: ${photo.alt}`
                 }
-                onClick={() => handleOpen(photo.id)}
+                onClick={e => { setDeck([]); show(photo.id, e.currentTarget); }}
               >
                 <span className="photo-frame">
                   <Image
@@ -203,10 +260,11 @@ export default function PhotoGallery({
       </div>
 
       <PhotoLightbox
-        photos={visiblePhotos}
+        photos={ordered}
+        shuffled={deck.length > 0}
         activeIndex={activeIndex < 0 ? null : activeIndex}
         onClose={handleClose}
-        onChangeIndex={index => setActivePhotoId(visiblePhotos[index].id)}
+        onStep={step}
       />
     </div>
   );

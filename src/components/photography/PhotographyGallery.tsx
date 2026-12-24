@@ -85,6 +85,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
 
   function selectPlace(id: string) {
     const url = new URL(window.location.href);
+    url.searchParams.delete("photo");
     if (id) url.searchParams.set("place", id);
     else url.searchParams.delete("place");
     url.hash = "gallery";
@@ -165,7 +166,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         )}
       </div>
       {showGallery && (
-        <PhotoGallery key={placeId} layout={contact ? "contact" : "masonry"} photos={visible} albums={[...catalog.values()]} />
+        <PhotoGallery ready={status === "ready"} key={placeId} layout={contact ? "contact" : "masonry"} photos={visible} albums={[...catalog.values()]} />
       )}
       {(!loadingGallery || hasRetried || items.length > 0) && (
         <PhotoMap groups={groups} selected={place?.id} onSelect={selectPlace} failed={failed} resolving={resolving} />

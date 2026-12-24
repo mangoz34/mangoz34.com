@@ -1,5 +1,6 @@
 "use client";
 
+import CopyLink from "./CopyLink";
 import ModeSwitch from "./ModeSwitch";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,14 +11,15 @@ interface PhotoLightboxProps {
   photos: readonly PhotoItem[];
   activeIndex: number | null;
   onClose: () => void;
-  onChangeIndex: (nextIndex: number) => void;
+  onStep: (direction: 1 | -1) => void;
+  shuffled: boolean;
 }
 
 export default function PhotoLightbox({
   photos,
   activeIndex,
   onClose,
-  onChangeIndex,
+  onStep, shuffled,
 }: PhotoLightboxProps) {
   const [photoOnly, setPhotoOnly] = useState(false);
   const figureRef = useRef<HTMLElement>(null);
@@ -91,29 +93,29 @@ export default function PhotoLightbox({
       if (event.defaultPrevented || !hasMultiple || activeIndex === null) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
-        onChangeIndex((activeIndex - 1 + photos.length) % photos.length);
+        onStep(-1);
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        onChangeIndex((activeIndex + 1) % photos.length);
+        onStep(1);
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, hasMultiple, activeIndex, photos.length, onChangeIndex]);
+  }, [isOpen, hasMultiple, activeIndex, onStep]);
 
   function handlePrev() {
     if (!hasMultiple || activeIndex === null) return;
-    onChangeIndex((activeIndex - 1 + photos.length) % photos.length);
+    onStep(-1);
   }
 
   function handleNext() {
     if (!hasMultiple || activeIndex === null) return;
-    onChangeIndex((activeIndex + 1) % photos.length);
+    onStep(1);
   }
 
   function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target instanceof Element && !event.target.closest("button, img, .mode-switch") && window.getSelection()?.isCollapsed !== false) {
+    if (event.target instanceof Element && !event.target.closest("button, img, .mode-switch, .photo-share") && window.getSelection()?.isCollapsed !== false) {
       onClose();
     }
   }
@@ -161,6 +163,7 @@ export default function PhotoLightbox({
         >
           <div className="lightbox-bar">
             <span className="lightbox-counter">
+              {shuffled && <span aria-label="Shuffle">⤨ </span>}
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}
@@ -174,15 +177,18 @@ export default function PhotoLightbox({
               second={photoOnly}
               onChange={setPhotoOnly}
             />
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="lightbox-btn"
-              aria-label="Close photograph viewer"
-              onClick={onClose}
-            >
-              <FiX size={20} aria-hidden="true" />
-            </button>
+            <div className="viewer-actions">
+              <CopyLink id={currentPhoto.id} />
+              <button
+                ref={closeButtonRef}
+                type="button"
+                className="lightbox-btn"
+                aria-label="Close photograph viewer"
+                onClick={onClose}
+              >
+                <FiX size={20} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
           <div
