@@ -47,3 +47,13 @@
   .preview img { animation: appear 220ms ease-out; }
 }
 @keyframes appear { from { opacity: .45; } }
+
+.selected {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin:18px 0;
+  font-size:15px;
+}
+.selected img { width:64px; height:48px; border-radius:3px; object-fit:cover; }
+.selected span { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }

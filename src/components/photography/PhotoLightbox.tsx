@@ -13,19 +13,24 @@ interface PhotoLightboxProps {
   onClose: () => void;
   onStep: (direction: 1 | -1) => void;
   shuffled: boolean;
+  city?: { id: string; name: string };
+  onLocate?: (cityId: string) => void;
 }
 
 export default function PhotoLightbox({
   photos,
   activeIndex,
   onClose,
-  onStep, shuffled,
+  onStep,
+  shuffled,
+  city,
+  onLocate,
 }: PhotoLightboxProps) {
   const [photoOnly, setPhotoOnly] = useState(false);
   const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const touchStartX = useRef<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < photos.length;
   const currentPhoto = isOpen ? photos[activeIndex] : null;
@@ -42,8 +47,13 @@ export default function PhotoLightbox({
       const previousOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
       closeButtonRef.current?.focus();
+      // Fragment traversal can move focus after a history navigation finishes.
+      const frame = requestAnimationFrame(() => {
+        if (!dialog.contains(document.activeElement)) closeButtonRef.current?.focus();
+      });
 
       return () => {
+        cancelAnimationFrame(frame);
         document.body.style.overflow = previousOverflow;
         if (dialog.open) {
           dialog.close();
@@ -90,7 +100,9 @@ export default function PhotoLightbox({
     if (!isOpen || activeIndex === null) return;
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || !hasMultiple || activeIndex === null) return;
+      if (event.defaultPrevented || !hasMultiple || activeIndex === null ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          event.target instanceof HTMLInputElement) return;
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         onStep(-1);
@@ -115,25 +127,26 @@ export default function PhotoLightbox({
   }
 
   function handleBackdropClick(event: React.MouseEvent<HTMLDialogElement>) {
-    if (event.target instanceof Element && !event.target.closest("button, img, .mode-switch, .photo-share") && window.getSelection()?.isCollapsed !== false) {
+    if (event.target instanceof Element && !event.target.closest("button, figure, .mode-switch, .photo-share") && window.getSelection()?.isCollapsed !== false) {
       onClose();
     }
   }
 
   function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
-    if (!hasMultiple || event.touches.length !== 1) return;
-    touchStartX.current = event.touches[0].clientX;
+    touchStart.current = null;
+    if (!hasMultiple || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return;
+    const { clientX, clientY } = event.touches[0];
+    touchStart.current = { x: clientX, y: clientY };
   }
 
   function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
-    if (!hasMultiple || touchStartX.current === null || event.changedTouches.length !== 1) {
-      touchStartX.current = null;
-      return;
-    }
-    const deltaX = event.changedTouches[0].clientX - touchStartX.current;
-    touchStartX.current = null;
-    if (Math.abs(deltaX) < 48) return;
-    if (deltaX > 0) handlePrev();
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || event.touches.length || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    if (dx > 0) handlePrev();
     else handleNext();
   }
 
@@ -162,7 +175,7 @@ export default function PhotoLightbox({
           data-photo-only={photoOnly}
         >
           <div className="lightbox-bar">
-            <span className="lightbox-counter">
+            <span className="lightbox-counter" aria-live="polite" aria-atomic="true">
               {shuffled && <FiShuffle aria-label="Shuffle" style={{ display: "inline", marginRight: 5 }} />}
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
@@ -196,6 +209,7 @@ export default function PhotoLightbox({
             data-multiple={hasMultiple}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
+            onTouchCancel={() => { touchStart.current = null; }}
           >
             {hasMultiple && (
               <button
@@ -225,7 +239,22 @@ export default function PhotoLightbox({
                       {(place || currentPhoto.takenAt) && (
                         <div>
                           {currentPhoto.takenAt && <strong>{currentPhoto.takenAt}</strong>}
-                          {place && <p>{place}</p>}
+                          {place && (
+                            <p>
+                              {currentPhoto.title}
+                              {currentPhoto.title && currentPhoto.location && " · "}
+                              {city && onLocate && currentPhoto.location ? (
+                                <button
+                                  type="button"
+                                  aria-label={`Show ${currentPhoto.location} on the photo map`}
+                                  title={`Show ${city.name} on the map`}
+                                  onClick={() => onLocate(city.id)}
+                                >
+                                  {currentPhoto.location} ↗
+                                </button>
+                              ) : currentPhoto.location}
+                            </p>
+                          )}
                         </div>
                       )}
                       {(camera || exif?.lens) && (

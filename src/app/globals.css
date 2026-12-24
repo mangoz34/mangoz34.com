@@ -464,3 +464,28 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 }
 .sheet-year .date { font-weight:400; }
 .sheet-year:not(:first-child) { margin-top:12px; padding-top:24px; border-top:1px solid var(--line); }
+
+.gallery-map-link { cursor:pointer; min-height:40px; display:inline-flex; gap:6px; align-items:center; font-size:14px; }
+.gallery-map-link svg { color:var(--accent); }
+.album-bar { align-items:center; }
+#photo-map:focus { outline:none; }
+.lightbox-caption button {
+  color:inherit; cursor:pointer; text-decoration:underline;
+  text-decoration-color:#ac6d27; text-underline-offset:3px;
+}
+.lightbox-caption button:hover { color:#874207; }
+.lightbox-caption button:focus-visible { outline:2px solid #874207; }
+
+/* In portrait, keep both edges of the print clear. */
+@media(max-width:650px) and (min-height:560px) {
+  .lightbox-stage[data-multiple="true"] {
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:minmax(0,1fr) auto;
+    gap:12px 24px;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .lightbox-slot { grid-column:1/-1; grid-row:1; }
+  .lightbox-nav { position:static; transform:none; width:46px; height:46px; grid-row:2; }
+  .lightbox-prev { justify-self:end; }
+  .lightbox-next { justify-self:start; }
+}

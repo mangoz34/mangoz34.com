@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
-import { FiColumns, FiGrid, FiX } from "react-icons/fi";
+import { FiColumns, FiGrid, FiMapPin, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
 import ModeSwitch from "./ModeSwitch";
 import PhotoGallery from "./PhotoGallery";
+import { galleryContext, placeLink } from "./galleryNavigation";
 import { usePublicPhotos } from "./usePublicPhotos";
 
 interface Props {
@@ -26,6 +27,13 @@ export default function PhotographyGallery({ photos, albums }: Props) {
   const [canManage, setCanManage] = useState(false);
   const { groups, resolving, failed } = usePhotoPlaces(items);
   const [placeId, setPlaceId] = useState("");
+  const cityByPhoto = useMemo(() => {
+    const cities = new Map<string, { id: string; name: string }>();
+    for (const { id, name, frames } of groups) {
+      for (const frame of frames) cities.set(frame.id, { id, name });
+    }
+    return cities;
+  }, [groups]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,7 +41,10 @@ export default function PhotographyGallery({ photos, albums }: Props) {
       .then(response => response.ok ? response.json() : null)
       .then(data => setCanManage(Boolean(data?.canManage)))
       .catch(() => {});
-    const sync = () => setPlaceId(new URLSearchParams(window.location.search).get("place") ?? "");
+    const sync = () => {
+      setPlaceId(new URLSearchParams(window.location.search).get("place") ?? "");
+      setContact(Boolean(galleryContext(history.state).contact));
+    };
     sync();
     window.addEventListener("popstate", sync);
     return () => {
@@ -50,20 +61,20 @@ export default function PhotographyGallery({ photos, albums }: Props) {
     }
   }, [status, resolving, hasRetried]);
 
-  function selectPlace(id: string) {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("photo");
-    if (id) url.searchParams.set("place", id);
-    else url.searchParams.delete("place");
-    url.hash = "gallery";
-    if (url.href !== window.location.href) window.history.pushState(null, "", url);
+  function selectPlace(id: string, target: "photo-map" | "gallery" = "gallery") {
+    const url = placeLink(location.href, id, target);
+    if (url.href !== location.href) history.pushState({ contact }, "", url);
     setPlaceId(id);
-
     requestAnimationFrame(() => {
-      const heading = galleryHeading.current;
-      heading?.focus({ preventScroll: true });
-      heading?.scrollIntoView({ block: "start" });
+      const section = document.getElementById(target);
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "start" });
     });
+  }
+
+  function changeLayout(next: boolean) {
+    history.replaceState({ ...galleryContext(history.state), contact: next }, "", location.href);
+    setContact(next);
   }
 
   const place = groups.find(item => item.id === placeId || item.name.toLowerCase() === placeId);
@@ -101,12 +112,18 @@ export default function PhotographyGallery({ photos, albums }: Props) {
               { icon: FiGrid, name: "Contact Sheet" },
             ]}
             second={contact}
-            onChange={setContact}
+            onChange={changeLayout}
           />
         )}
         <div className="gallery-heading-actions">
-          {items.length > 0 && (
-            <span className="date">{visible.length} {visible.length === 1 ? "frame" : "frames"}</span>
+          {groups.length > 0 && (
+            <button className="gallery-map-link" type="button" onClick={() => {
+              const map = document.getElementById("photo-map");
+              map?.focus({ preventScroll: true });
+              map?.scrollIntoView();
+            }}>
+              <FiMapPin aria-hidden="true" /> Photo map
+            </button>
           )}
           {canManage && <a href="/photo-admin/">管理照片</a>}
         </div>
@@ -133,7 +150,15 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         )}
       </div>
       {showGallery && (
-        <PhotoGallery ready={status === "ready"} key={placeId} layout={contact ? "contact" : "masonry"} photos={visible} albums={[...catalog.values()]} />
+        <PhotoGallery
+          key={placeId}
+          ready={status === "ready"}
+          layout={contact ? "contact" : "masonry"}
+          photos={visible}
+          albums={[...catalog.values()]}
+          cityByPhoto={cityByPhoto}
+          onLocate={id => selectPlace(id, "photo-map")}
+        />
       )}
       {(!loadingGallery || hasRetried || items.length > 0) && (
         <PhotoMap groups={groups} selected={place?.id} onSelect={selectPlace} failed={failed} resolving={resolving} />

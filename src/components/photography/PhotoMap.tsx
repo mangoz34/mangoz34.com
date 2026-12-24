@@ -118,8 +118,9 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
     [groups],
   );
   const focus = pins.find((pin) => pin.id === selected) ?? pins[0];
+  const active = groups.find(city => city.id === selected);
   return (
-    <section id="photo-map" className="section world-map" aria-labelledby="map-title">
+    <section id="photo-map" tabIndex={-1} className="section world-map" aria-labelledby="map-title">
       <div className={styles.layout}>
         <div className={previewStyles.map}>
           <Globe
@@ -146,6 +147,12 @@ export function PhotoMap({ groups, selected, onSelect, failed, resolving }: Prop
                   ? "Pick a city to see the photos I took there."
                   : "No photos with city locations yet."}
           </p>
+          {active && (
+            <button type="button" onClick={() => onSelect(active.id)} className={previewStyles.selected}>
+              <Image src={active.frames[0].thumbnailSrc ?? active.frames[0].src} width={64} height={48} alt="" />
+              <span>View photos in {active.name} ↑</span>
+            </button>
+          )}
           <div className="map-index">
             {groups.map((city) => (
               <button
