@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { siteConfig, socialLinks } from "../../data/site";
 
 export default function Footer() {
@@ -7,6 +8,7 @@ export default function Footer() {
         © {new Date().getFullYear()} {siteConfig.owner}
       </span>
       <div className="links">
+        <Link href="/versions/">Site history</Link>
         {socialLinks.map((link) => (
           <a
             key={link.label}
