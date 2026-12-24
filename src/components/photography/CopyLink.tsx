@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiLink } from "react-icons/fi";
 import { photoLink } from "./galleryNavigation";
 
 export default function CopyLink({ id }: { id: string }) {
   const [result, setResult] = useState("");
+  const request = useRef(0);
   useEffect(() => {
     setResult("");
+    return () => { request.current++; };
   }, [id]);
   useEffect(() => {
     if (result !== "Copied") return;
@@ -14,12 +16,13 @@ export default function CopyLink({ id }: { id: string }) {
   }, [result]);
 
   async function copy() {
+    const attempt = ++request.current;
     const link = photoLink(window.location.origin, id);
     try {
       await navigator.clipboard.writeText(link);
-      setResult("Copied");
+      if (attempt === request.current) setResult("Copied");
     } catch {
-      setResult(link);
+      if (attempt === request.current) setResult(link);
     }
   }
 

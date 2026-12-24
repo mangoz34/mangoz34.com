@@ -7,7 +7,7 @@ import worker from "../dist/server/index.js";
 const request = (path) => worker.fetch(new Request(`https://preview.example${path}`), {});
 
 test("the built Worker serves portfolio HTML and a referenced static asset", async () => {
-  for (const path of ["/", "/photography/", "/coding/", "/about/"]) {
+  for (const path of ["/", "/photography/", "/coding/", "/about/", "/versions/"]) {
     const response = await request(path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
@@ -32,4 +32,20 @@ test("anonymous requests cannot open the admin UI or list owner photos", async (
   assert.deepEqual(await session.json(), { canManage: false });
   assert.equal((await request("/photo-admin/")).status, 404);
   assert.equal((await request("/api/photo-admin/photos")).status, 403);
+});
+
+test("deep links resolve to the correct public page without a server-side record lookup", async () => {
+  for (const [path, title] of [
+    ["/photography/?photo=unavailable", "Photography"],
+    ["/photography/?place=1850147", "Photography"],
+    ["/about/?airport=HND", "About"],
+    ["/versions/", "Site history"],
+  ]) {
+    const response = await request(path);
+    assert.equal(response.status, 200);
+    assert.ok((await response.text()).includes("<title>" + title), path);
+  }
+  const sitemap = await (await request("/sitemap.xml")).text();
+  assert.match(sitemap, /<loc>https:\/\/mangoz34\.com\/versions<\/loc>/);
+  assert.doesNotMatch(sitemap, /photo-admin|\?photo=|\?airport=/);
 });

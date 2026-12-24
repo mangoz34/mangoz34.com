@@ -171,12 +171,12 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .gallery-empty .muted { margin:0; max-width:44ch; font-size:14px; }
 
 .album-bar { display:flex; flex-wrap:wrap; gap:8px 20px; padding-bottom:12px; border-bottom:1px solid var(--line); }
-.album-tab { position:relative; border:0; background:transparent; padding:6px 0; font:14px var(--font-geist),system-ui,sans-serif; color:var(--muted); cursor:pointer; display:inline-flex; align-items:baseline; gap:6px; }
+.album-tab { position:relative; min-width:0; max-width:100%; text-align:left; overflow-wrap:anywhere; border:0; background:transparent; padding:6px 0; font:14px var(--font-geist),system-ui,sans-serif; color:var(--muted); cursor:pointer; display:inline-flex; align-items:baseline; gap:6px; }
 .album-tab[aria-pressed="true"] { color:var(--fg); font-weight:500; }
-.album-tab[aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-13px; height:2px; background:var(--accent); }
+.album-tab[aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-3px; height:2px; background:var(--accent); }
 .album-tab:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); }
-.album-count { font-family:var(--font-mono),monospace; font-size:11px; color:var(--muted); }
-.album-description { margin:0; max-width:60ch; font-size:15px; }
+.album-count { flex-shrink:0; font-family:var(--font-mono),monospace; font-size:11px; color:var(--muted); }
+.album-description { overflow-wrap:anywhere; margin:0; max-width:60ch; font-size:15px; }
 
 /* Keep Masonry image-only. The lightbox retains full photo details. */
 .photo-grid[data-layout="masonry"] {
@@ -443,7 +443,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .viewer-actions { display:flex; justify-self:end; gap:6px; }
 .photo-share { position:relative; }
 .photo-share input,.photo-share span:not(:empty) { position:absolute; right:0; top:46px; background:#18181b; color:white; padding:8px 12px; border-radius:6px; z-index:3; font-size:14px; }
-.photo-share input { width:min(68vw,380px); }
+.photo-share input { width:min(68vw,380px); font-size:16px; }
 @media(max-width:360px) {
   .lightbox-shell { padding-inline:8px; }
   .lightbox-counter { letter-spacing:0; font-size:10px; }
