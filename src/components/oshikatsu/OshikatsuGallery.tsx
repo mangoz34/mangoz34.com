@@ -5,6 +5,7 @@ import { FiColumns, FiGrid } from "react-icons/fi";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
 import ModeSwitch from "../photography/ModeSwitch";
 import PhotoGallery from "../photography/PhotoGallery";
+import SectionHead from "../ui/SectionHead";
 import { galleryContext } from "../photography/galleryNavigation";
 import { usePublicPhotos } from "../photography/usePublicPhotos";
 
@@ -79,10 +80,13 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
 
   return (
     <>
-      <div className="section-head gallery-heading">
-        <h2 id="gallery" tabIndex={-1} ref={galleryHeading}>
-          Gallery
-        </h2>
+      <SectionHead
+        title="Gallery"
+        id="gallery"
+        tabIndex={-1}
+        headingRef={galleryHeading}
+        className="gallery-heading"
+      >
         {items.length > 0 && (
           <ModeSwitch
             label="Gallery layout"
@@ -97,7 +101,7 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
         <div className="gallery-heading-actions">
           {canManage && <a href="/photo-admin/">管理照片</a>}
         </div>
-      </div>
+      </SectionHead>
 
       <div className="gallery-feedback">
         <span role="status" className="muted">

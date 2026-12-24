@@ -4,6 +4,7 @@ import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiGithub } f
 import GalleryDemo from "./GalleryDemo";
 import PageIntro from "../../components/ui/PageIntro";
 import Reveal from "../../components/ui/Reveal";
+import SectionHead from "../../components/ui/SectionHead";
 import { experience, projects, technicalInterests, toolGroups } from "../../data/portfolio";
 
 const projectIcons = { cpu: FiCpu, music: FiMusic, layers: FiLayers, globe: FiGlobe };
@@ -23,12 +24,11 @@ export default function Coding() {
 
       <Reveal immediate delay={220}>
         <section className="section">
-          <div className="section-head">
-            <h2>Selected projects</h2>
+          <SectionHead title="Selected projects">
             <span className="date">
               {String(projects.length).padStart(2, "0")} items
             </span>
-          </div>
+          </SectionHead>
 
           <div className="editorial-list coding-projects">
             {projects.map((project) => {
@@ -93,9 +93,7 @@ export default function Coding() {
 
       <Reveal delay={400}>
         <section className="section">
-          <div className="section-head">
-            <h2>Experience</h2>
-          </div>
+          <SectionHead title="Experience" />
           {experience.map((item) => (
             <div className="entry coding-experience" key={item.company}>
               <div>

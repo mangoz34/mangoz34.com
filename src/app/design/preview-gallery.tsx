@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FiColumns, FiGrid } from "react-icons/fi";
 import PhotoGallery from "../../components/photography/PhotoGallery";
 import ModeSwitch from "../../components/photography/ModeSwitch";
+import SectionHead from "../../components/ui/SectionHead";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import type { PhotoItem } from "../../data/photos";
 import styles from "./preview.module.css";
@@ -34,15 +35,14 @@ export default function PreviewGallery() {
   return (
     <section className="section" aria-labelledby="mango-patterns">
       <p className="eyebrow">03 / Patterns</p>
-      <div className="section-head gallery-heading">
-        <h2 id="mango-patterns">Photography</h2>
+      <SectionHead title="Photography" id="mango-patterns" className="gallery-heading">
         <ModeSwitch
           label="Gallery layout"
           options={[{ icon: FiColumns, name: "Masonry" }, { icon: FiGrid, name: "Contact Sheet" }]}
           second={contact}
           onChange={setContact}
         />
-      </div>
+      </SectionHead>
       <p className="muted">These are local test illustrations, not portfolio photographs.</p>
       <SegmentedControl
         label="Fixture size"

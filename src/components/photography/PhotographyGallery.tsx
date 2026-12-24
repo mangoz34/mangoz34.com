@@ -6,6 +6,7 @@ import { FiColumns, FiGrid, FiMapPin, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
 import ModeSwitch from "./ModeSwitch";
 import PhotoGallery from "./PhotoGallery";
+import SectionHead from "../ui/SectionHead";
 import { galleryContext, placeLink } from "./galleryNavigation";
 import { usePublicPhotos } from "./usePublicPhotos";
 
@@ -106,8 +107,13 @@ export default function PhotographyGallery({ photos, albums }: Props) {
 
   return (
     <>
-      <div className="section-head gallery-heading">
-        <h2 id="gallery" tabIndex={-1} ref={galleryHeading}>Gallery</h2>
+      <SectionHead
+        title="Gallery"
+        id="gallery"
+        tabIndex={-1}
+        headingRef={galleryHeading}
+        className="gallery-heading"
+      >
         {items.length > 0 && (
           <ModeSwitch
             label="Gallery layout"
@@ -131,7 +137,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
           )}
           {canManage && <a href="/photo-admin/">管理照片</a>}
         </div>
-      </div>
+      </SectionHead>
       {placeId && !waitingForPlace && (!loadingGallery || hasRetried) && (
         <div className="place-tools">
           <button type="button" className="place-clear" onClick={() => selectPlace("")} aria-label="Clear location filter">
