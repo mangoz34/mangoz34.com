@@ -1,5 +1,6 @@
 import dots from "./land.json";
 import {
+  routeArc,
   vector,
   point,
   projection,
@@ -28,7 +29,6 @@ for (let i = -180; i < 180; i += 30)
   grid.push(Array.from({ length: 91 }, (_, j) => vector(j * 2 - 90, i)));
 for (let i = -60; i <= 60; i += 30)
   grid.push(Array.from({ length: 181 }, (_, j) => vector(i, j * 2)));
-const { sin } = Math;
 
 export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) {
   const ctx = canvas.getContext("2d");
@@ -90,42 +90,30 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
     }
   }
   ctx.fill();
-  for (const [index, route] of (props.routes ?? []).entries()) {
-    if (!route.to) continue;
-    const a = point(route.from),
-      b = point(route.to);
-    const angle = Math.acos(
-      Math.min(
-        1,
-        Math.max(
-          -1,
-          a.reduce((n, x, i) => n + x * b[i], 0),
-        ),
-      ),
-    );
-    if (angle < 1e-6 || Math.PI - angle < 1e-6) continue;
-    const arc = Array.from({ length: 101 }, (_, i) => {
-      const t = i / 100;
-      const p = a.map(
-        (x, k) => (x * sin((1 - t) * angle) + b[k] * sin(t * angle)) / sin(angle),
-      ) as Vec;
-      return project(p, r + Math.min(44, angle * 24) * sin(t * Math.PI));
-    });
-    path(
-      arc,
-      index === props.activeRoute ? "#ffb454" : "#ffe1a7cc",
-      index === props.activeRoute ? 4 : 2,
-    );
+  const drawRoute = (route: Route, active: boolean) => {
+    const arc = routeArc(route).map(({ position, height }) => project(position, r + height));
+    if (arc.length) path(arc, active ? "#ffb454" : "#ffe1a7cc", active ? 4 : 2);
+  };
+  const activeRoute = props.routes?.[props.activeRoute ?? -1];
+  for (const route of props.routes ?? []) {
+    if (route !== activeRoute) drawRoute(route, false);
   }
+  // A return flight can follow the same arc, so paint the selection last.
+  if (activeRoute) drawRoute(activeRoute, true);
 
   // Offset labels for nearby cities without moving their geographic pins.
   const offsetLabels = props.labels === "offset";
-  const highlight = props.selectedId ?? props.routes?.[props.activeRoute ?? -1]?.from.id;
+  const highlighted = new Set([props.selectedId, activeRoute?.from.id, activeRoute?.to?.id]);
+  // Give the selected airport or city first choice of label space in dense areas.
+  const pins = [
+    ...props.pins.filter(pin => highlighted.has(pin.id)),
+    ...props.pins.filter(pin => !highlighted.has(pin.id)),
+  ];
   const scale = Math.max(1, 475 / canvas.clientWidth);
   ctx.font = offsetLabels ? `600 ${20 * scale}px system-ui` : `bold ${18 * scale}px monospace`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
-  for (const pin of props.pins) {
+  for (const pin of pins) {
     const [x, y, z] = project(point(pin));
     if (z < 0 || Math.max(Math.abs(x), Math.abs(y)) > 350) continue;
     const width = Math.min(270, ctx.measureText(pin.label).width + 20 * scale);
@@ -149,7 +137,7 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
       )
         continue;
       hits.push({ id: pin.id, x: left, y: top, width, height: h, pinX: x, pinY: y });
-      if (offsetLabels)
+      if (offsetLabels || level > 0)
         path(
           [
             [x, y, 1],
@@ -162,7 +150,7 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
       ctx.beginPath();
       ctx.roundRect(left - width / 2, top - h / 2, width, h, 8);
       ctx.fill();
-      ctx.fillStyle = pin.id === highlight ? "#ffb454" : "#fff";
+      ctx.fillStyle = highlighted.has(pin.id) ? "#ffb454" : "#fff";
       ctx.fillText(pin.label, left, top, width - 10);
       break;
     }

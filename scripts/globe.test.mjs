@@ -3,7 +3,7 @@ import { hitTest } from "../src/components/globe/hitTest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  center, location, maxZoom, projection, rotate, scaled, vector, zoomFrame, coastTarget, response,
+  center, routeArc, location, maxZoom, projection, rotate, scaled, vector, zoomFrame, coastTarget, response,
 } from "../src/components/globe/camera.ts";
 
 const pin = { id: "test", label: "Test", lat: 35, lon: 139 };
@@ -156,4 +156,25 @@ test("only published airports in the selected city appear on a return link", () 
   assert.deepEqual(tokyo(log.routes), ["HND", "NRT"]);
   assert.deepEqual(tokyo(log.routes.slice(0, 2)), ["HND"]);
   assert.deepEqual(tokyo(log.routes.slice(0, 1)), []);
+});
+
+test("flight samples are shared between frames, symmetric, and end on the globe", () => {
+  const from = { ...pin, lat: 12, lon: 165 };
+  const to = { ...pin, lat: 48, lon: -145 };
+  const route = { from, to };
+  const arc = routeArc(route);
+  assert.equal(arc.length, 101);
+  assert.equal(arc, routeArc(route));
+  const reverse = routeArc({ from: to, to: from });
+  for (const [i, sample] of arc.entries()) {
+    near(Math.hypot(...sample.position), 1);
+    near(sample.height, reverse[100-i].height);
+    sample.position.forEach((coordinate,k) => near(coordinate, reverse[100-i].position[k]));
+  }
+  near(arc[0].height, 0);
+  near(arc.at(-1).height, 0);
+  assert.ok(arc[50].height > 0);
+  assert.deepEqual(routeArc({from}), []);
+  assert.deepEqual(routeArc({from, to:from}), []);
+  assert.deepEqual(routeArc({from, to:{ ...pin, lat:-12, lon:-15 }}), []);
 });

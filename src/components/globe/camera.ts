@@ -122,3 +122,31 @@ export function zoomFrame(
       : ((zoom - from.zoom) * to.zoom) / ((to.zoom - from.zoom) * zoom);
   return { lat: from.lat + dy * t, lon: from.lon + dx * t, zoom };
 }
+
+// The camera moves, but the great-circle samples and their height above the globe
+// do not. A refreshed flight log releases its old route objects and their samples.
+type ArcSample = { position: Vec; height: number };
+const arcs = new WeakMap<Route, readonly ArcSample[]>();
+
+export function routeArc(route: Route): readonly ArcSample[] {
+  if (!route.to) return [];
+  const cached = arcs.get(route);
+  if (cached) return cached;
+  const a = point(route.from);
+  const b = point(route.to);
+  const dot = a.reduce((sum, x, i) => sum + x * b[i], 0);
+  const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
+  if (angle < 1e-6 || Math.PI - angle < 1e-6) return [];
+  const divisor = sin(angle);
+  const points = Array.from({ length: 101 }, (_, index) => {
+    const t = index / 100;
+    const start = sin((1 - t) * angle) / divisor;
+    const end = sin(t * angle) / divisor;
+    return {
+      position: a.map((x, k) => x * start + b[k] * end) as Vec,
+      height: Math.min(44, angle * 24) * sin(t * Math.PI),
+    };
+  });
+  arcs.set(route, points);
+  return points;
+}
