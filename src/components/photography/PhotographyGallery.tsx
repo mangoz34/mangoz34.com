@@ -1,45 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
 import { FiColumns, FiGrid, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
 import ModeSwitch from "./ModeSwitch";
 import PhotoGallery from "./PhotoGallery";
 
-function usePublicPhotos(local: readonly PhotoItem[], onReady: () => void) {
-  const [uploaded, setUploaded] = useState<PhotoItem[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [attempt, setAttempt] = useState(0);
-  const retryPending = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/gallery", { signal: controller.signal })
-      .then(response => {
-        if (!response.ok) throw new Error("Gallery unavailable");
-        return response.json();
-      })
-      .then(data => {
-        if (!Array.isArray(data.photos)) throw new Error("Invalid gallery");
-        if (controller.signal.aborted) return;
-        onReady();
-        setUploaded(data.photos);
-        setStatus("ready");
-      })
-      .catch(() => { if (!controller.signal.aborted) setStatus("error"); })
-      .finally(() => { if (!controller.signal.aborted) retryPending.current = false; });
-    return () => controller.abort();
-  }, [attempt, onReady]);
-  function retry() {
-    if (status !== "error" || retryPending.current) return;
-    retryPending.current = true;
-    setStatus("loading");
-    setAttempt(value => value + 1);
-  }
-  const items = useMemo(() => [...uploaded, ...local], [uploaded, local]);
-  return { items, status, retry, hasRetried: attempt > 0 };
-}
+import { usePublicPhotos } from "./usePublicPhotos";
 
 interface Props {
   photos: readonly PhotoItem[];

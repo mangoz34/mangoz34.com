@@ -35,3 +35,6 @@
   .layout {grid-template-columns:100%;gap:22px}
   .stage {width:100%;max-width:520px;justify-self:center}
 }
+.related {display:flex;gap:10px 20px;flex-wrap:wrap;margin-top:16px}
+.related a {display:inline-flex;align-items:center;gap:12px;text-decoration-color:var(--accent)}
+.related img {width:48px;height:36px;object-fit:cover;border-radius:3px}

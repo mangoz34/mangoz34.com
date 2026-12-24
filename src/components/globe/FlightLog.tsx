@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import airlineNames from "../../data/airlines.json";
+import { photos } from "../../data/photos";
+import { usePublicPhotos } from "../photography/usePublicPhotos";
+import { usePhotoPlaces } from "../photography/PhotoMap";
 import Globe, { type Pin } from "./Globe";
 import styles from "./globe.module.css";
 
@@ -30,6 +33,30 @@ function AirlineMark({ code }: { code: string }) {
       height={28}
       onError={() => setFailed(true)}
     />
+  );
+}
+
+// Metro areas served by the airport, keyed to the gallery's GeoNames IDs.
+const cityByAirport: Record<string, string> = {
+  HND: "1850147", NRT: "1850147", DCA: "4140963", FAI: "5861897",
+  SEA: "5809844", TPE: "1668341",
+};
+
+function FlightPhotos({ from, to }: FlightRoute) {
+  const { items } = usePublicPhotos(photos);
+  const { groups } = usePhotoPlaces(items);
+  const related = groups.filter(city =>
+    city.id === cityByAirport[from.id] || (to && city.id === cityByAirport[to.id]));
+  if (!related.length) return null;
+  return (
+    <div className={styles.related} aria-live="polite">
+      {related.map(city => (
+        <a key={city.id} href={`/photography/?place=${city.id}#gallery`}>
+          <Image src={city.frames[0].thumbnailSrc || city.frames[0].src} alt="" width={48} height={36} />
+          Photos in {city.name} ↗
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -80,6 +107,22 @@ export default function FlightLog() {
       document.removeEventListener("visibilitychange", resume);
     };
   }, [attempt]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    const key = history.state?.selectedFlight;
+    if (typeof key === "string") setSelected(key);
+  }, [status]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const row = document.querySelector<HTMLElement>("#flight-log button[aria-pressed=true]");
+    if (row?.parentElement) {
+      const list = row.parentElement;
+      const delta = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+      if (delta < 0 || delta + row.offsetHeight > list.clientHeight) list.scrollTop += delta;
+    }
+  }, [selected]);
 
   const airports = new Map<string, Airport>();
   for (const { from, to } of routes) {
@@ -139,7 +182,10 @@ export default function FlightLog() {
                   key={key}
                   type="button"
                   aria-pressed={key === active?.key}
-                  onClick={() => setSelected(key)}
+                  onClick={() => {
+                    setSelected(key);
+                    history.replaceState({ selectedFlight: key }, "", location.href);
+                  }}
                 >
                   <span className={styles.mark}>
                     {carrier ? <AirlineMark code={carrier} /> : <span aria-hidden="true">{to ? "✈" : "•"}</span>}
@@ -163,6 +209,7 @@ export default function FlightLog() {
                 </button>
               ))}
             </div>
+            {active && <FlightPhotos from={active.from} to={active.to} />}
           </>
         )}
         <small>
