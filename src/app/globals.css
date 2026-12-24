@@ -453,3 +453,14 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .live-archive li { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr); border-bottom:1px solid var(--line); padding-bottom:12px; overflow-wrap:anywhere; align-items:baseline; }
 .live-archive a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
 @media(max-width:500px) { .live-archive li span { grid-column:2; } .live-archive li { grid-template-columns:auto minmax(0,1fr); } }
+
+.sheet-year {
+  grid-column:1/-1;
+  display:flex;
+  align-items:baseline;
+  gap:14px;
+  margin-bottom:-6px;
+  font:500 18px/1.4 var(--font-mono),monospace;
+}
+.sheet-year .date { font-weight:400; }
+.sheet-year:not(:first-child) { margin-top:12px; padding-top:24px; border-top:1px solid var(--line); }

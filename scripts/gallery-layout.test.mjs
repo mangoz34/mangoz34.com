@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { byCaptureDate, packPhotos } from "../src/components/photography/galleryLayout.ts";
+import { byCaptureDate, packPhotos, yearBreaks } from "../src/components/photography/galleryLayout.ts";
 
 test("newest capture first, stable ties, invalid and missing dates last", () => {
   const input = [undefined, "2023-03-22", "2023-06-19", "2023-02-29", "2023-06-19", "2024-02-29"]
@@ -30,4 +30,17 @@ test("resizing keeps frames within the grid, in order and separated", () => {
       }
     });
   }
+});
+
+test("contact sheet headings count valid capture years without changing frame order", () => {
+  const input = ["2026-02-29", "2023-02-06", "2026-01-01", "2026-01-03", undefined]
+    .map((takenAt, id) => ({ takenAt, id }));
+  const ordered = byCaptureDate(input);
+  assert.deepEqual([...yearBreaks(ordered)], [
+    [0, { year: "2026", count: 2 }],
+    [2, { year: "2023", count: 1 }],
+    [3, { year: "Undated", count: 2 }],
+  ]);
+  assert.deepEqual(ordered.map(photo => photo.id), [3, 2, 1, 0, 4]);
+  assert.equal(yearBreaks([]).size, 0);
 });

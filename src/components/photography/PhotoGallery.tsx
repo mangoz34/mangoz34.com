@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { shuffleRound } from "./galleryNavigation";
 import { FiCamera, FiShuffle } from "react-icons/fi";
 import {
@@ -9,7 +9,7 @@ import {
   type PhotoAlbum,
   type PhotoItem,
 } from "../../data/photos";
-import { byCaptureDate, packPhotos } from "./galleryLayout";
+import { byCaptureDate, packPhotos, yearBreaks } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
 
 interface PhotoGalleryProps {
@@ -61,6 +61,9 @@ export default function PhotoGallery({
     () => byCaptureDate(filterPhotosByAlbum(photos, selectedAlbumId)),
     [photos, selectedAlbumId],
   );
+
+  const years = useMemo(() => layout === "contact" ? yearBreaks(visiblePhotos) : null,
+    [layout, visiblePhotos]);
 
   const grid = useRef<HTMLDivElement>(null);
   const [metrics, setMetrics] = useState<{ width: number; columns: number; gap: number }>();
@@ -229,43 +232,55 @@ export default function PhotoGallery({
         data-count={visiblePhotos.length === 1 ? "single" : "multiple"}
       >
         {visiblePhotos.map((photo, index) => {
+          const section = years?.get(index);
           return (
-            <figure key={photo.id} className="photo-item" style={packed?.positions[index]}>
-              <button
-                type="button"
-                className="photo-trigger"
-                aria-label={
-                  photo.title
-                    ? `View photograph: ${photo.title}`
-                    : `View photograph: ${photo.alt}`
-                }
-                onClick={e => { setDeck([]); show(photo.id, e.currentTarget); }}
-              >
-                <span className="photo-frame">
-                  <Image
-                    src={photo.thumbnailSrc ?? photo.src}
-                    alt={photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    sizes={
-                      layout === "contact"
-                        ? "(max-width: 650px) 33vw, (max-width: 1048px) 20vw, 188px"
-                        : visiblePhotos.length === 1
-                        ? "(max-width: 828px) 100vw, 780px"
-                        : "(max-width: 420px) 100vw, (max-width: 800px) 50vw, (max-width: 1048px) 33vw, 318px"
-                    }
-                    className="photo-image"
-                  />
-                </span>
-              </button>
-              {layout === "contact" && (photo.title || photo.location || photo.takenAt) && (
-                <figcaption className="photo-meta">
-                  {photo.title && <span className="photo-title">{photo.title}</span>}
-                  {photo.location && <span className="photo-place">{photo.location}</span>}
-                  {photo.takenAt && <span className="photo-sub">{photo.takenAt}</span>}
-                </figcaption>
+            <Fragment key={photo.id}>
+              {section && section.year !== "Undated" && (
+                <h3 className="sheet-year">
+                  {section.year}
+                  <span className="date">{section.count} {section.count === 1 ? "frame" : "frames"}</span>
+                </h3>
               )}
-            </figure>
+              {section?.year === "Undated" && years && years.size > 1 && (
+                <h3 className="sheet-year">Undated</h3>
+              )}
+              <figure className="photo-item" style={packed?.positions[index]}>
+                <button
+                  type="button"
+                  className="photo-trigger"
+                  aria-label={
+                    photo.title
+                      ? `View photograph: ${photo.title}`
+                      : `View photograph: ${photo.alt}`
+                  }
+                  onClick={e => { setDeck([]); show(photo.id, e.currentTarget); }}
+                >
+                  <span className="photo-frame">
+                    <Image
+                      src={photo.thumbnailSrc ?? photo.src}
+                      alt={photo.alt}
+                      width={photo.width}
+                      height={photo.height}
+                      sizes={
+                        layout === "contact"
+                          ? "(max-width: 650px) 33vw, (max-width: 1048px) 20vw, 188px"
+                          : visiblePhotos.length === 1
+                          ? "(max-width: 828px) 100vw, 780px"
+                          : "(max-width: 420px) 100vw, (max-width: 800px) 50vw, (max-width: 1048px) 33vw, 318px"
+                      }
+                      className="photo-image"
+                    />
+                  </span>
+                </button>
+                {layout === "contact" && (photo.title || photo.location || photo.takenAt) && (
+                  <figcaption className="photo-meta">
+                    {photo.title && <span className="photo-title">{photo.title}</span>}
+                    {photo.location && <span className="photo-place">{photo.location}</span>}
+                    {photo.takenAt && <span className="photo-sub">{photo.takenAt}</span>}
+                  </figcaption>
+                )}
+              </figure>
+            </Fragment>
           );
         })}
       </div>

@@ -26,3 +26,18 @@ export function packPhotos(photos: readonly PhotoItem[], width: number, columns:
   });
   return { positions, height: Math.max(0, ...heights.map(h => h - gap)) };
 }
+
+// Input already follows the lightbox order. Only mark the start of each row group.
+export function yearBreaks(photos: readonly PhotoItem[]) {
+  const breaks = new Map<number, { year: string; count: number }>();
+  let group: { year: string; count: number } | undefined;
+  photos.forEach((photo, index) => {
+    const year = captureDate(photo).slice(0, 4) || "Undated";
+    if (!group || year !== group.year) {
+      group = { year, count: 0 };
+      breaks.set(index, group);
+    }
+    group.count++;
+  });
+  return breaks;
+}
