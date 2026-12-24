@@ -53,7 +53,12 @@ export default function About() {
           <h2 id="oshi-title" lang="ja">推し活</h2>
           <p className="muted">My concert photos</p>
           <div className="about-links">
-            <a href={idolPhotography} target="_blank" rel="noopener noreferrer">
+            <a
+              href={idolPhotography}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="@jcphotographh on Instagram (opens in a new tab)"
+            >
               @jcphotographh <span aria-hidden="true">↗</span>
             </a>
           </div>

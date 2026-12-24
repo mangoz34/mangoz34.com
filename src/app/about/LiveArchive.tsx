@@ -1,20 +1,56 @@
 import { shows } from "../../data/shows";
+import type { Show } from "../../data/shows";
+import {
+  formatShowDate,
+  formatShowLinkLabel,
+  groupShows,
+} from "./showArchive";
 
-export default function LiveArchive() {
-  if (!shows.length) return null;
-  const sorted = [...shows].sort((a, b) => b.date.localeCompare(a.date));
-  const years = [...new Set(sorted.map(show => show.date.slice(0, 4)))];
+interface LiveArchiveProps {
+  entries?: readonly Show[];
+}
+
+export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
+  const groups = groupShows(entries);
+  if (!groups.length) return null;
+
   return (
     <section className="live-archive" aria-label="Live archive">
-      {years.map(year => (
-        <div key={year}>
+      {groups.map(({ year, entries: yearEntries }) => (
+        <div key={year} className="live-archive-year">
           <h3>{year}</h3>
           <ul>
-            {sorted.filter(show => show.date.startsWith(year)).map(({ date, artist, venue, href }) => (
-              <li key={[date, artist, venue].join("/")}>
-                <time dateTime={date} className="date">{date.slice(5).replace("-", ".")}</time>
-                <strong>{href ? <a href={href}>{artist} ↗</a> : artist}</strong>
-                <span className="muted">{venue}</span>
+            {yearEntries.map((show) => (
+              <li key={show.id}>
+                <time dateTime={show.date} className="date live-archive-date">
+                  {formatShowDate(show.date)}
+                </time>
+                <div className="live-archive-act">
+                  <strong>
+                    {show.href ? (
+                      <a
+                        href={show.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={formatShowLinkLabel(show)}
+                      >
+                        {show.artist}
+                        <span className="live-archive-arrow" aria-hidden="true"> ↗</span>
+                      </a>
+                    ) : (
+                      show.artist
+                    )}
+                  </strong>
+                  {show.title ? (
+                    <span className="live-archive-detail muted">{show.title}</span>
+                  ) : null}
+                </div>
+                <div className="live-archive-place">
+                  <span className="live-archive-venue muted">{show.venue}</span>
+                  {show.city ? (
+                    <span className="live-archive-city muted">{show.city}</span>
+                  ) : null}
+                </div>
               </li>
             ))}
           </ul>
