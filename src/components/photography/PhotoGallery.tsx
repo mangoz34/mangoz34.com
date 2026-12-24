@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { galleryContext, shuffleRound } from "./galleryNavigation";
+import { beginShuffle, galleryContext, stepShuffle, type Shuffle } from "./galleryNavigation";
 import { FiCamera, FiShuffle } from "react-icons/fi";
 import {
   filterPhotosByAlbum,
@@ -33,16 +33,15 @@ export default function PhotoGallery({
   const [activePhotoId, setActivePhotoId] = useState<string | null>(null);
   const trigger = useRef<string | null>(null);
   const container = useRef<HTMLDivElement>(null);
-  const [deck, setDeck] = useState<string[]>([]);
-  const previousRound = useRef<string[][]>([]);
-  const nextRound = useRef<string[][]>([]);
+  const [shuffle, setShuffle] = useState<Shuffle | null>(null);
+  const deck = shuffle?.order;
 
   useEffect(() => {
     function sync() {
       const id = new URLSearchParams(location.search).get("photo");
       const context = galleryContext(history.state);
       if (id) trigger.current = context.origin ?? null;
-      if (location.hash === "#photo-map" && !id) trigger.current = null;
+      if (id && context.origin !== "shuffle") setShuffle(null);
       setSelectedAlbumId(context.album ?? null);
       setActivePhotoId(id);
     }
@@ -118,7 +117,7 @@ export default function PhotoGallery({
   );
 
   const ordered = useMemo(() => {
-    if (!deck.length) return visiblePhotos;
+    if (!deck?.length) return visiblePhotos;
     const byId = new Map(visiblePhotos.map(photo => [photo.id, photo]));
     if (byId.size !== deck.length || deck.some(id => !byId.has(id))) return visiblePhotos;
     return deck.map(id => byId.get(id)!);
@@ -143,36 +142,29 @@ export default function PhotoGallery({
     const url = new URL(location.href);
     url.searchParams.delete("photo");
     history.replaceState({ album: albumId, contact: layout === "contact" }, "", url);
-    setDeck([]);
+    setShuffle(null);
     setSelectedAlbumId(albumId);
     setActivePhotoId(null);
   }
 
+  const shuffled = ordered !== visiblePhotos;
+
   function startShuffle() {
-    const round = shuffleRound(visiblePhotos.map(photo => photo.id), deck[0]);
-    previousRound.current = [];
-    nextRound.current = [];
-    setDeck(round);
-    show(round[0], "shuffle");
+    const next = shuffled && shuffle
+      ? stepShuffle(shuffle, 1)
+      : beginShuffle(visiblePhotos.map(photo => photo.id));
+    setShuffle(next);
+    show(next.order[next.index], "shuffle");
   }
 
   function step(direction: 1 | -1) {
-    const index = activeIndex + direction;
-    if (ordered !== visiblePhotos && (index < 0 || index >= ordered.length)) {
-      const forward = direction === 1;
-      const past = forward ? previousRound.current : nextRound.current;
-      const future = forward ? nextRound.current : previousRound.current;
-      past.push(deck);
-      // Keep recent rounds navigable without retaining every round forever.
-      if (past.length > 8) past.shift();
-      const round = future.pop() ?? (forward
-        ? shuffleRound(deck, deck.at(-1))
-        : shuffleRound(deck, deck[0]).reverse());
-      setDeck(round);
-      show(round[forward ? 0 : round.length - 1]);
+    if (shuffled && shuffle) {
+      const next = stepShuffle({ ...shuffle, index: activeIndex }, direction);
+      setShuffle(next);
+      show(next.order[next.index]);
       return;
     }
-    show(ordered[(index + ordered.length) % ordered.length].id);
+    show(ordered[(activeIndex + direction + ordered.length) % ordered.length].id);
   }
 
   function handleClose() {
@@ -272,7 +264,7 @@ export default function PhotoGallery({
                       : `View photograph: ${photo.alt}`
                   }
                   data-origin={photo.id}
-                  onClick={() => { setDeck([]); show(photo.id, photo.id); }}
+                  onClick={() => { setShuffle(null); show(photo.id, photo.id); }}
                 >
                   <span className="photo-frame">
                     <Image
@@ -306,14 +298,14 @@ export default function PhotoGallery({
 
       <PhotoLightbox
         photos={ordered}
-        shuffled={ordered !== visiblePhotos}
+        shuffled={shuffled}
         activeIndex={activeIndex < 0 ? null : activeIndex}
         city={activePhotoId ? cityByPhoto?.get(activePhotoId) : undefined}
         onLocate={onLocate && (id => {
           trigger.current = null;
           setActivePhotoId(null);
           setSelectedAlbumId(null);
-          setDeck([]);
+          setShuffle(null);
           onLocate(id);
         })}
         onClose={handleClose}

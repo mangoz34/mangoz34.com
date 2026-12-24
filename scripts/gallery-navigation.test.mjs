@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { shuffleRound, photoLink, placeLink, galleryContext } from "../src/components/photography/galleryNavigation.ts";
+import { beginShuffle, stepShuffle, shuffleRound, photoLink, placeLink, galleryContext } from "../src/components/photography/galleryNavigation.ts";
 
 test("sharing carries only the public id and preserves special characters", () => {
   const link = new URL(photoLink("https://example.org/photography/?place=abc#gallery", "a/b&c"));
@@ -32,4 +32,30 @@ test("browser history only carries the visitor's own gallery choices", () => {
   const input = { viewer: true, album: "JP", contact: true, origin: "shuffle" };
   assert.deepEqual(galleryContext({ ...input, extra: true }), input);
   assert.deepEqual(galleryContext({ viewer: 1, album: ["JP"], contact: "false" }), galleryContext(null));
+});
+
+test("resuming uses the next frame, including after the final one", () => {
+  const ids = ["tokyo", "olympia", "fairbanks"];
+  let state = beginShuffle(ids);
+  for (let round = 0; round < 20; round++) {
+    const seen = new Set();
+    for (let i = 0; i < ids.length; i++) {
+      seen.add(state.order[state.index]);
+      const next = stepShuffle(state, 1);
+      assert.notEqual(next.order[next.index], state.order[state.index]);
+      state = next;
+    }
+    assert.deepEqual(seen, new Set(ids));
+    assert.ok(state.earlier.length <= 8);
+  }
+});
+
+test("going backwards and forwards across a shuffle boundary preserves both rounds", () => {
+  const first = beginShuffle(["a", "b", "c", "d"]);
+  const last = stepShuffle(first, -1);
+  assert.notEqual(last.order[last.index], first.order[0]);
+  const restored = stepShuffle(last, 1);
+  assert.equal(restored.index, 0);
+  assert.deepEqual(restored.order, first.order);
+  assert.deepEqual(stepShuffle(restored, -1), last);
 });

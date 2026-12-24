@@ -42,3 +42,32 @@ export function placeLink(current: string, id: string, target: "photo-map" | "ga
   url.hash = target;
   return url;
 }
+
+export interface Shuffle {
+  order: string[];
+  index: number;
+  earlier: string[][];
+  later: string[][];
+}
+
+export function beginShuffle(ids: readonly string[]): Shuffle {
+  return { order: shuffleRound(ids), index: 0, earlier: [], later: [] };
+}
+
+// The same operation advances the open viewer and resumes a closed one.
+// Keep a bounded number of rounds so crossing a boundary is reversible.
+export function stepShuffle(state: Shuffle, direction: 1 | -1): Shuffle {
+  const { order, earlier, later } = state;
+  const index = state.index + direction;
+  if (index >= 0 && index < order.length) return { ...state, index };
+  if (direction === 1) {
+    return {
+      index: 0, order: later[0] ?? shuffleRound(order, order.at(-1)),
+      earlier: [order, ...earlier.slice(0, 7)], later: later.slice(1),
+    };
+  }
+  return {
+    index: order.length - 1, order: earlier[0] ?? shuffleRound(order, order[0]).reverse(),
+    earlier: earlier.slice(1), later: [order, ...later.slice(0, 7)],
+  };
+}
