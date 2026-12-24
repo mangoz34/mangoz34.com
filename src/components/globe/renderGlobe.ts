@@ -11,7 +11,7 @@ import {
   type Vec,
   type View,
 } from "./camera";
-import type { Hit } from "./hitTest";
+import { placeLabels, type ProjectedPin, type Hit } from "./hitTest";
 
 export interface GlobeScene {
   pins: readonly Pin[];
@@ -32,8 +32,7 @@ for (let i = -60; i <= 60; i += 30)
 
 export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) {
   const ctx = canvas.getContext("2d");
-  const hits: Hit[] = [];
-  if (!ctx) return hits;
+  if (!ctx) return [];
   const { zoom } = view;
   const size = canvas.width,
     r = baseRadius * zoom;
@@ -109,53 +108,36 @@ export function paint(canvas: HTMLCanvasElement, view: View, props: GlobeScene) 
     ...props.pins.filter(pin => highlighted.has(pin.id)),
     ...props.pins.filter(pin => !highlighted.has(pin.id)),
   ];
-  const scale = Math.max(1, 475 / canvas.clientWidth);
-  ctx.font = offsetLabels ? `600 ${20 * scale}px system-ui` : `bold ${18 * scale}px monospace`;
+  const scale = Math.max(1, 475 / Math.max(280, canvas.clientWidth));
+  ctx.font = offsetLabels ? `600 ${20 * scale}px system-ui` : `600 ${19 * scale}px ui-monospace, Menlo, monospace`;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
+  const projected: ProjectedPin[] = [];
   for (const pin of pins) {
-    const [x, y, z] = project(point(pin));
-    if (z < 0 || Math.max(Math.abs(x), Math.abs(y)) > 350) continue;
-    const width = Math.min(270, ctx.measureText(pin.label).width + 20 * scale);
-    const h = (offsetLabels ? 46 : 31) * scale;
-    const offset = offsetLabels ? width / 2 + 38 : 0;
-    const side = x > 110 ? -1 : 1;
-    for (let j = 0; j < 14; j++) {
-      const left = Math.max(
-        -352 + width / 2,
-        Math.min(352 - width / 2, x + offset * (j % 2 ? -side : side)),
-      );
-      const level = Math.floor(j / 2);
-      const top =
-        y + (offsetLabels ? 0 : -h) + Math.ceil(level / 2) * (level % 2 ? 1 : -1) * (h + 9);
-      if (
-        Math.abs(top) > 354 - h / 2 ||
-        hits.some(
-          (hit) =>
-            Math.abs(left - hit.x) < (width + hit.width) / 2 + 6 && Math.abs(top - hit.y) < h + 6,
-        )
-      )
-        continue;
-      hits.push({ id: pin.id, x: left, y: top, width, height: h, pinX: x, pinY: y });
-      if (offsetLabels || level > 0)
-        path(
-          [
-            [x, y, 1],
-            [left, top, 1],
-          ],
-          "#ffca83",
-          1.8,
-        );
-      ctx.fillStyle = "#0c151ff2";
+    const [pinX, pinY, z] = project(point(pin));
+    if (z < 0 || Math.max(Math.abs(pinX), Math.abs(pinY)) > 350) continue;
+    projected.push({
+      id: pin.id, label: pin.label, pinX, pinY,
+      width: Math.min(270, ctx.measureText(pin.label).width + 20 * scale),
+      height: (offsetLabels ? 46 : 34) * scale,
+    });
+  }
+  const hits = placeLabels(projected, offsetLabels);
+  // Paint all leaders first so a neighbouring label can never be crossed by a line.
+  for (const { pinX, pinY, x, y, width } of hits) {
+    if (width) path([[pinX, pinY, 1], [x, y, 1]], "#ffca83", 1.8);
+  }
+  for (const { id, label, x, y, width, height, pinX, pinY } of hits) {
+    if (width) {
+      ctx.fillStyle = "#0c151f";
       ctx.beginPath();
-      ctx.roundRect(left - width / 2, top - h / 2, width, h, 8);
+      ctx.roundRect(x - width / 2, y - height / 2, width, height, 8);
       ctx.fill();
-      ctx.fillStyle = highlighted.has(pin.id) ? "#ffb454" : "#fff";
-      ctx.fillText(pin.label, left, top, width - 10);
-      break;
+      ctx.fillStyle = highlighted.has(id) ? "#ffb454" : "#fff";
+      ctx.fillText(label, x, y, width - 10);
     }
-    dot(x, y, 8, "#101418");
-    dot(x, y, 5, "#ffb454");
+    dot(pinX, pinY, 8, "#101418");
+    dot(pinX, pinY, 5, "#ffb454");
   }
   return hits;
 }

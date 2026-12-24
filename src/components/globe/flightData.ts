@@ -40,7 +40,8 @@ export function flightView({ routes, entries }: Log, requested: string) {
     const key = [route.from.id, route.to?.id, entry.flightNumber, entries.length - index].join("-");
     return [{ ...entry, ...route, route: routeIndex, key }];
   });
-  return { airports, airport, rows, available };
+  const pins = [...(airport ? publicAirports(available) : airports).values()];
+  return { airports, airport, rows, available, pins };
 }
 
 export async function loadLog(signal: AbortSignal): Promise<Log> {

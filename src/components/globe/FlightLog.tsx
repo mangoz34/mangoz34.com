@@ -104,7 +104,7 @@ export default function FlightLog() {
     return () => window.removeEventListener("popstate", restore);
   }, []);
 
-  const { airports, airport, available, rows } = useMemo(
+  const { airports, airport, available, rows, pins } = useMemo(
     () => flightView({ routes, entries }, airportId), [routes, entries, airportId]);
   const active = rows.find(row => row.key === selected) ?? rows[0];
   const flights = rows.filter(row => row.to).length;
@@ -132,7 +132,7 @@ export default function FlightLog() {
     <div className={styles.layout}>
       <Globe
         label="Flight globe. Drag or use arrow keys to rotate."
-        pins={[...airports.values()]}
+        pins={pins}
         routes={available}
         selectedId={airport?.id}
         onSelect={id => filterAirport(airport?.id === id ? "" : id)}

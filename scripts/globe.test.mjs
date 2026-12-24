@@ -1,5 +1,5 @@
 import { flightView, cityByAirport, publicAirports } from "../src/components/globe/flightData.ts";
-import { hitTest } from "../src/components/globe/hitTest.ts";
+import { hitTest, placeLabels } from "../src/components/globe/hitTest.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -133,6 +133,7 @@ test("airport selection keeps both directions and repeated flights in editor ord
   const view = flightView(log, "HND");
   assert.equal(all.airports.size, 5);
   assert.equal(view.airport.id, "HND");
+  assert.deepEqual(view.pins.map(p => p.id), ["HND", "TPE"]);
   assert.deepEqual(view.rows.map(row => row.key), all.rows.slice(1, 4).map(row => row.key));
   assert.equal(new Set(view.rows.map(row => row.key)).size, 3);
   assert.deepEqual(view.rows.map(row => row.route), [0, 1, 0]);
@@ -177,4 +178,26 @@ test("flight samples are shared between frames, symmetric, and end on the globe"
   assert.deepEqual(routeArc({from}), []);
   assert.deepEqual(routeArc({from, to:from}), []);
   assert.deepEqual(routeArc({from, to:{ ...pin, lat:-12, lon:-15 }}), []);
+});
+
+test("nearby airport and city labels avoid all dots, edges and each other", () => {
+  for (const offset of [true, false]) {
+    const pins = [[-32, 20], [-30, 19], [-2, 40], [260, -300], [245, -310], [344, 349]]
+      .map(([pinX, pinY], id) => ({ id:String(id), label:String(id), pinX, pinY, width:offset ? 132 : 75, height:44 }));
+    const placed = placeLabels(pins, offset);
+    assert.equal(placed.length, pins.length);
+    for (const hit of placed) {
+      assert.ok(hit.width > 0);
+      assert.ok(Math.abs(hit.x) + hit.width / 2 <= 352);
+      assert.ok(Math.abs(hit.y) + hit.height / 2 <= 352);
+      assert.equal(hitTest(placed, hit), hit);
+      assert.equal(hitTest(placed, {x:hit.pinX, y:hit.pinY}), hit);
+      for (const other of placed) {
+        assert.ok(Math.abs(other.pinX - hit.x) >= hit.width/2 + 12 ||
+          Math.abs(other.pinY - hit.y) >= hit.height/2 + 12);
+        if (other !== hit) assert.ok(Math.abs(other.x - hit.x) >= (other.width + hit.width)/2 ||
+          Math.abs(other.y - hit.y) >= (other.height + hit.height)/2);
+      }
+    }
+  }
 });
