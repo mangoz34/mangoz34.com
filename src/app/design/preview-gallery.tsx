@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FiColumns, FiGrid } from "react-icons/fi";
 import PhotoGallery from "../../components/photography/PhotoGallery";
-import ModeSwitch from "../../components/photography/ModeSwitch";
+import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitch";
 import SectionHead from "../../components/ui/SectionHead";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import type { PhotoItem } from "../../data/photos";
@@ -36,12 +35,7 @@ export default function PreviewGallery() {
     <section className="section" aria-labelledby="mango-patterns">
       <p className="eyebrow">03 / Patterns</p>
       <SectionHead title="Photography" id="mango-patterns" className="gallery-heading">
-        <ModeSwitch
-          label="Gallery layout"
-          options={[{ icon: FiColumns, name: "Masonry" }, { icon: FiGrid, name: "Contact Sheet" }]}
-          second={contact}
-          onChange={setContact}
-        />
+        <GalleryLayoutSwitch contact={contact} onChange={setContact} />
       </SectionHead>
       <p className="muted">These are local test illustrations, not portfolio photographs.</p>
       <SegmentedControl

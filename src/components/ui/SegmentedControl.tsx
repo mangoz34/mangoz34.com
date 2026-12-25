@@ -18,6 +18,24 @@ interface SegmentedControlProps<Value extends string>
   indicator?: ReactNode;
 }
 
+export function nextSegmentIndex(
+  currentIndex: number,
+  key: string,
+  count: number,
+  rtl = false,
+): number | null {
+  if (count <= 0 || currentIndex < 0) return null;
+  let next: number;
+  switch (key) {
+    case "Home": next = 0; break;
+    case "End": next = count - 1; break;
+    case "ArrowLeft": next = currentIndex + (rtl ? 1 : -1); break;
+    case "ArrowRight": next = currentIndex + (rtl ? -1 : 1); break;
+    default: return null;
+  }
+  return Math.min(count - 1, Math.max(0, next));
+}
+
 /** One selected mode, with native button semantics and optional arrow shortcuts. */
 export default function SegmentedControl<Value extends string>({
   label, options, value, onChange, indicator, ...groupProps
@@ -32,19 +50,10 @@ export default function SegmentedControl<Value extends string>({
         const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
         if (!(event.target instanceof HTMLButtonElement)) return;
         const index = buttons.indexOf(event.target);
-        if (index < 0) return;
-
         const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-        let next: number;
-        switch (event.key) {
-          case "Home": next = 0; break;
-          case "End": next = options.length - 1; break;
-          case "ArrowLeft": next = index + (rtl ? 1 : -1); break;
-          case "ArrowRight": next = index + (rtl ? -1 : 1); break;
-          default: return;
-        }
+        const next = nextSegmentIndex(index, event.key, options.length, rtl);
+        if (next === null) return;
         event.preventDefault();
-        next = Math.min(options.length - 1, Math.max(0, next));
         const option = options[next];
         if (!option) return;
         onChange(option.value);

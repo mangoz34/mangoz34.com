@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
-import { FiColumns, FiGrid, FiMapPin, FiX } from "react-icons/fi";
+import { FiMapPin, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
-import ModeSwitch from "./ModeSwitch";
+import GalleryLayoutSwitch from "./GalleryLayoutSwitch";
 import PhotoGallery from "./PhotoGallery";
 import SectionHead from "../ui/SectionHead";
 import { galleryContext, placeLink } from "./galleryNavigation";
@@ -115,15 +115,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
         className="gallery-heading"
       >
         {items.length > 0 && (
-          <ModeSwitch
-            label="Gallery layout"
-            options={[
-              { icon: FiColumns, name: "Masonry" },
-              { icon: FiGrid, name: "Contact Sheet" },
-            ]}
-            second={contact}
-            onChange={changeLayout}
-          />
+          <GalleryLayoutSwitch contact={contact} onChange={changeLayout} />
         )}
         <div className="gallery-heading-actions">
           {groups.length > 0 && (
