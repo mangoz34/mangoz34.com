@@ -1,3 +1,4 @@
+import AlbumShelf from "../../components/photography/AlbumShelf";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PhotographyGallery from "../../components/photography/PhotographyGallery";
@@ -18,6 +19,7 @@ export default function Photography() {
         title="Photography."
       />
 
+      <AlbumShelf collection="photography" />
       <Reveal immediate delay={220}>
         <section className="section" aria-label="Photograph gallery">
           <PhotographyGallery photos={photos} albums={albums} />

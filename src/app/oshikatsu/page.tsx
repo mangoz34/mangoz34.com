@@ -1,9 +1,9 @@
+import AlbumShelf from "../../components/photography/AlbumShelf";
 import type { Metadata } from "next";
 import Link from "next/link";
-import LiveArchive from "../about/LiveArchive";
+import ShowList from "../about/ShowList";
 import OshikatsuGallery from "../../components/oshikatsu/OshikatsuGallery";
 import Reveal from "../../components/ui/Reveal";
-import { shows } from "../../data/shows";
 
 const idolPhotography = "https://www.instagram.com/jcphotographh/";
 
@@ -35,20 +35,14 @@ export default function Oshikatsu() {
         </section>
       </Reveal>
 
+      <ShowList standalone />
+      <AlbumShelf collection="oshikatsu" />
       <Reveal immediate delay={220}>
         <section className="section" aria-label="Concert photograph gallery">
           <OshikatsuGallery />
         </section>
       </Reveal>
 
-      {shows.length > 0 && (
-        <section className="section about-row oshikatsu" aria-label="Live archive">
-          <h2>Shows</h2>
-          <div className="oshi-preview">
-            <LiveArchive />
-          </div>
-        </section>
-      )}
     </>
   );
 }

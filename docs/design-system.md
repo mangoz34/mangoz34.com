@@ -156,3 +156,7 @@ Shuffle follows the visible city and album. The viewer owns one browser history 
 Home has two photography targets. The cover opens that photograph, while the text opens the whole gallery. The Coding walkthrough and Home share the gallery code excerpt. The walkthrough uses public thumbnails and the actual packing algorithm. It stays hidden with fewer than four frames.
 
 Keep year headings in Contact Sheet only. On portrait phones, the viewer puts navigation below the photograph. A photo location explicitly resets the globe to its city. The map shortcut preserves a manually rotated view. Airport filters work in both directions and only show connected pins. The airport list remains usable from the keyboard.
+
+### Album and show navigation
+
+Photography and 推し活 use the same AlbumShelf before their complete galleries. Preserve the 4:3 thumbnail crop, plain text album name, count and responsive three-to-two column grid. Hide empty shelves. AlbumView reuses the gallery mode switch and photo lightbox. Shared photo links keep the album context. On About and 推し活 the artist and count link to the public concert album, with a separate Instagram link when available. Without a public album, retain the plain show row or the original post link.

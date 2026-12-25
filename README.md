@@ -17,7 +17,7 @@ npm run lint
 npm run build
 ```
 
-The build exports Next.js to `out/` and bundles those assets and the photo and flight admin UIs into `dist/server/index.js`. Serve the Worker for the complete experience. Static hosting alone omits gallery, flights, cover, media and admin endpoints.
+The build exports Next.js to `out/` and bundles those assets and the photo, show and flight admin UIs into `dist/server/index.js`. Serve the Worker for the complete experience. Static hosting alone omits gallery, flights, cover, media and admin endpoints.
 
 ## Photo release checkpoint
 
@@ -37,10 +37,19 @@ Cloudflare binding semantics. Before release follow the
 
 ## Runtime
 
-- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql` and `drizzle/0003_flight_details.sql` in order. Never replay migrations blindly against existing data.
+- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.
 - Configure `PHOTO_ADMIN_EMAIL` through the hosting environment. The owner check relies on authenticated Sites identity headers. Only run behind a trusted gateway that strips client-supplied identity headers and injects verified values.
 - Keep the Sites project configuration in the managed checkout. GitHub includes application source and schema. Uploaded images and database contents stay in storage.
 - The existing Pages workflow publishes only static files. Review it before any merge to main. GitHub changes on refactor/v2 do not publish to Sites.
+
+## Albums and shows
+
+For an existing D1 database through 0003, back up the database, verify the migration journal and apply only [0004](drizzle/0004_show_albums.sql) before serving this Worker. Check an existing album and its public photos in both collections. The migration preserves original membership and adds random public identifiers, album covers and show records. Keep the added tables and columns if rolling back the Worker. Older builds cannot manage shows or enforce collection-specific album membership.
+
+1. Open `/photo-admin/`, create a Photography or 推し活 album, then upload into it or move matching photos there. A star marks concert albums. The name becomes public with the first published photograph. Choose a published member in the inspector to set the album cover. Cancel that choice to return to automatic selection.
+2. Open `/photo-admin/shows.html`. Supply the local date, artist and venue. Optionally add a title, city, Instagram post and one concert album. Save a draft first or explicitly publish the date and show. An album can be linked from multiple shows. Deleting a show keeps its photos. Only empty, unlinked albums can be deleted.
+3. Check `/about/#oshikatsu` and `/oshikatsu/` as a visitor. A published show without public photos remains readable. To withdraw photos, make them private separately. Removing a show does not hide public photos. Existing static records in `src/data/shows.ts` remain independent.
+4. Use **Copy album link** on the album page. Album names can change without breaking shared URLs. Both Photography and 推し活 list their own public albums. Existing mixed albums are filtered separately, including cover selection and counts.
 
 ## Flight log
 

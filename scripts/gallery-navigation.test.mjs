@@ -65,3 +65,8 @@ test("going backwards and forwards across a shuffle boundary preserves both roun
   assert.deepEqual(restored.order, first.order);
   assert.deepEqual(stepShuffle(restored, -1), last);
 });
+
+test("copied album photos keep the stable album and collection only", () => {
+  const base = "https://example.org/album/?collection=oshikatsu&id=0123456789abcdef12345678";
+  assert.equal(photoLink(base + "&place=abc&photo=old#gallery", "frame"), base + "&photo=frame");
+});

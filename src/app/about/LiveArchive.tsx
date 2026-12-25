@@ -1,3 +1,4 @@
+import { albumHref } from "../../components/photography/galleryNavigation";
 import { shows } from "../../data/shows";
 import type { Show } from "../../data/shows";
 import {
@@ -27,32 +28,22 @@ export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
                   {formatShowDate(show.date)}
                 </time>
                 <div className="live-archive-act">
-                  <strong>
-                    {show.href ? (
-                      isInternalShowHref(show.href) ? (
-                        // A same-page photo query must reinitialize the gallery, even with an album filter active.
-                        <a
-                          href={show.href}
-                          aria-label={formatShowLinkLabel(show)}
-                        >
-                          {show.artist}
-                          <span className="live-archive-arrow" aria-hidden="true"> →</span>
-                        </a>
-                      ) : (
-                        <a
-                          href={show.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={formatShowLinkLabel(show)}
-                        >
-                          {show.artist}
-                          <span className="live-archive-arrow" aria-hidden="true"> ↗</span>
-                        </a>
-                      )
-                    ) : (
-                      show.artist
-                    )}
-                  </strong>
+                  {show.album ? (
+                    <a className="show-album" href={albumHref(show.album, "oshikatsu")}>
+                      <strong>{show.artist}</strong>
+                      <span>{show.count} {show.count === 1 ? "photo" : "photos"} →</span>
+                    </a>
+                  ) : !show.href && <strong>{show.artist}</strong>}
+                  {show.href && (
+                    // Native navigation reopens same-page photos without stale album filters.
+                    <a href={show.href}
+                      target={isInternalShowHref(show.href) ? undefined : "_blank"}
+                      rel={isInternalShowHref(show.href) ? undefined : "noopener noreferrer"}
+                      aria-label={show.album ? undefined : formatShowLinkLabel(show)}>
+                      {show.album ? (isInternalShowHref(show.href) ? "Photo" : "Instagram") : <strong>{show.artist}</strong>}
+                      <span className="live-archive-arrow" aria-hidden="true">{isInternalShowHref(show.href) ? " →" : " ↗"}</span>
+                    </a>
+                  )}
                   {show.title ? (
                     <span className="live-archive-detail muted">{show.title}</span>
                   ) : null}

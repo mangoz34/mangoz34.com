@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>推し活場次 | mangoz34</title>
+  <link rel="stylesheet" href="/photo-admin/admin.css">
+  <link rel="stylesheet" href="/photo-admin/flights.css">
+  <script type="module" src="/photo-admin/shows.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><a class="back" href="/photo-admin/">← 照片與相簿</a><h1>推し活<span>.</span></h1></div>
+    <a href="/oshikatsu/">查看公開頁 ↗</a>
+  </header>
+  <main class="flight-layout">
+    <section>
+      <h2 id="heading">新增場次</h2>
+      <form id="show">
+        <fieldset disabled>
+          <label>日期<input type="date" name="date" min="1000-01-01" max="9999-12-31" required></label>
+          <label>演出者<input name="artist" maxlength="120" required></label>
+          <label>場地<input name="venue" maxlength="120" required></label>
+          <label>演出名稱（選填）<input name="title" maxlength="160"></label>
+          <label>城市（選填）<input name="city" maxlength="100"></label>
+          <label>推し活相簿<select name="albumKey"></select></label>
+          <small>只有公開照片會顯示。可先<a href="/photo-admin/" target="_blank" rel="noopener">建立相簿 ↗</a>，回來後重新載入清單。</small>
+          <button type="button" id="reload">重新載入相簿</button>
+          <label>Instagram 貼文或 Reel（選填）<input type="url" name="instagram" maxlength="1024" placeholder="https://www.instagram.com/p/…"></label>
+          <label class="publish"><input type="checkbox" name="published">公開場次及日期</label>
+          <small>公開後會出現在 About 和推し活頁。取消公開不會隱藏相簿內的照片。</small>
+          <div class="actions"><button class="primary" type="submit">儲存場次</button><button type="button" id="cancel">清除</button></div>
+        </fieldset>
+      </form>
+      <p id="feedback" role="status"></p>
+    </section>
+    <section><h2>場次紀錄</h2><div id="records"></div></section>
+  </main>
+</body>
+</html>

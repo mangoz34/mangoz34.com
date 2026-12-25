@@ -1,3 +1,4 @@
+import { albumHref } from "../src/components/photography/galleryNavigation.ts";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -33,6 +34,7 @@ function loadLiveArchiveComponent() {
   });
   const localRequire = createRequire(sourcePath);
   const customRequire = (specifier) => {
+    if (specifier.endsWith("/galleryNavigation")) return { albumHref };
     if (specifier === "react") return React;
     if (specifier === "next/link") assert.fail("Photo links must trigger native navigation for same-page queries");
     if (specifier === "../../data/shows") return { shows };
@@ -361,4 +363,13 @@ test("built About HTML preserves oshikatsu structure and omits empty archive or 
     assert.doesNotMatch(html, /aria-label="Live archive"/);
   }
   assert.doesNotMatch(html, /Fixture Act|Fixture Dome|DemoPost123/);
+});
+
+test("one show can link to both a concert album and an Instagram post", () => {
+  const entries = [{id:"live-1",artist:"Test",venue:"Hall",date:"2024-02-29",album:"0123456789abcdef12345678",
+    count:3,href:"https://www.instagram.com/p/test/"}];
+  const html = renderToStaticMarkup(React.createElement(LiveArchive, {entries}));
+  assert.match(html, /collection=oshikatsu&amp;id=0123456789abcdef12345678/);
+  assert.match(html, /3 photos/);
+  assert.match(html, /instagram.com/);
 });

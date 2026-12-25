@@ -99,7 +99,10 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
           />
         )}
         <div className="gallery-heading-actions">
-          {canManage && <a href="/photo-admin/">管理照片</a>}
+          {canManage && <>
+            <a href="/photo-admin/shows.html">管理場次</a>
+            <a href="/photo-admin/">照片與相簿</a>
+          </>}
         </div>
       </SectionHead>
 

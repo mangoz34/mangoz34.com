@@ -297,3 +297,9 @@ Branched from `origin/plan/personal-site-next` (`fbebb50`) in an isolated worktr
 ## Oshikatsu photo navigation · 2026-12-24
 
 Shared links retain the current gallery and strip browsing state. Home covers use the current collection from the public Worker response, with Photography as the fallback for older responses. Archive photo anchors use native navigation so a same-page link reopens the gallery without stale album filters. Verified TypeScript, lint, production build and 56 tests including rollback against the previous local Worker. No production deployment.
+
+## Shows and standalone albums · 2026-12-24
+
+Built on 2f12dee. Added migration 0004, public album identifiers, separate covers by collection, draft and public shows, owner controls and gallery pages. See README for migration and withdrawal procedures. Production build, TypeScript, lint, diff check and all 61 tests passed with the previous local Worker included. Tests cover mixed legacy albums, rename, hidden covers, private media, show dates, invalid associations, album deletion and URL sharing.
+
+Local Chrome on 375px and 1280px verified a disposable upload, cover selection, draft visibility, public About and concert links, album sharing and a reopened single-photo link. Removed test data. Local SQLite and in-memory objects only. Hosted D1 migration, identity checks, R2 and release remain unverified. No deployment.

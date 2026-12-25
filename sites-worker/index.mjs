@@ -195,10 +195,112 @@ async function writeFlight(request, env, id) {
   return json(result, id ? 200 : 201);
 }
 
+const showPath = new RegExp(`^/api/photo-admin/shows/(${idPattern})$`);
+const albumCoverPath = /^\/api\/photo-admin\/albums\/([0-9a-f-]{32,36})\/cover$/;
+const photoCollection = "COALESCE(json_extract(p.details, '$.collection'), 'photography')";
+
+function checkAlbum(album, collection) {
+  if (album?.collection && album.collection !== collection) {
+    throw new RequestError("照片與相簿分類不同，請選擇相同分類的相簿。", 409);
+  }
+}
+
+async function publicAlbums(env, params) {
+  const collection = parseCollection(params.get("collection"));
+  const key = params.get("id");
+  if (key !== null) {
+    if (!/^[a-f0-9]{24}$/.test(key)) throw new RequestError("Album not found.", 404);
+    const { results } = await env.DB.prepare(`SELECT p.*, a.name AS album_name
+      FROM albums a JOIN photographs p ON p.album_id = a.id
+      WHERE a.public_id = ? AND p.published = 1 AND ${photoCollection} = ?
+      ORDER BY p.created_at DESC, p.id DESC`).bind(key, collection).all();
+    if (!results.length) throw new RequestError("Album not found.", 404);
+    return json({ name: results[0].album_name, photos: results.map(row => dto(row)) });
+  }
+  // Only published members participate, including when the chosen cover moves or goes private.
+  const { results } = await env.DB.prepare(`WITH visible AS (
+    SELECT a.public_id AS id, a.name, p.id AS cover,
+      count(*) OVER (PARTITION BY a.id) AS count,
+      max(p.created_at) OVER (PARTITION BY a.id) AS latest,
+      row_number() OVER (PARTITION BY a.id ORDER BY (c.photo_id = p.id) DESC, p.created_at DESC, p.id DESC) AS rank
+    FROM albums a JOIN photographs p ON p.album_id = a.id
+    LEFT JOIN album_covers c ON c.album_id = a.id AND c.collection = ?
+    WHERE a.public_id IS NOT NULL AND p.published = 1 AND ${photoCollection} = ?
+  ) SELECT id, name, cover, count FROM visible WHERE rank = 1 ORDER BY latest DESC, name`)
+    .bind(collection, collection).all();
+  return json({ albums: results });
+}
+
+async function setAlbumCover(request, env, id) {
+  const { photoId, collection: value } = await bodyJson(request);
+  const collection = parseCollection(value);
+  if (photoId === null) {
+    await env.DB.prepare("DELETE FROM album_covers WHERE album_id = ? AND collection = ? RETURNING album_id")
+      .bind(id, collection).first();
+    return json({ photoId: null });
+  }
+  if (typeof photoId !== "string") throw new RequestError("Invalid photo.");
+  const saved = await env.DB.prepare(`INSERT INTO album_covers (album_id, collection, photo_id)
+    SELECT p.album_id, ?, p.id FROM photographs p
+    WHERE p.id = ? AND p.album_id = ? AND p.published = 1 AND ${photoCollection} = ?
+    ON CONFLICT(album_id, collection) DO UPDATE SET photo_id = excluded.photo_id RETURNING photo_id AS photoId`)
+    .bind(collection, photoId, id, collection).first();
+  if (!saved) throw new RequestError("請選擇這本相簿內的公開照片。");
+  return json(saved);
+}
+
+async function listShows(env, admin) {
+  const { results } = await env.DB.prepare(`SELECT s.id, s.show_date AS date, s.artist, s.venue, s.city, s.title,
+    s.instagram, s.published, s.album_id AS albumKey, a.public_id AS album,
+    (SELECT COUNT(*) FROM photographs p WHERE p.album_id = s.album_id AND p.published = 1
+      AND ${photoCollection} = 'oshikatsu') AS count
+    FROM live_shows s LEFT JOIN albums a ON a.id = s.album_id ${admin ? "" : "WHERE s.published = 1"}
+    ORDER BY s.show_date DESC, s.rowid DESC`).all();
+  return json({ shows: results.map(({ published, albumKey, album, count, ...row }) => ({
+    ...row,
+    ...(admin ? { published: Boolean(published), albumKey } : {}),
+    ...(count && album ? { album, count } : {}),
+  })) });
+}
+
+async function writeShow(request, env, id) {
+  if (request.method === "DELETE") {
+    const removed = await env.DB.prepare("DELETE FROM live_shows WHERE id = ? RETURNING id").bind(id).first();
+    if (!removed) throw new RequestError("找不到場次。", 404);
+    return json(removed);
+  }
+  const input = await bodyJson(request);
+  function field(key, limit, required = false) {
+    const value = input[key] ?? "";
+    if (typeof value !== "string" || value.trim().length > limit || (required && !value.trim())) {
+      throw new RequestError(`請確認 ${key} 欄位（上限 ${limit} 字）。`);
+    }
+    return value.trim();
+  }
+  const date = field("date", 10, true);
+  if (!/^[1-9]\d{3}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date))
+      || new Date(date).toISOString().slice(0, 10) !== date) throw new RequestError("請確認演出日期。");
+  if (typeof input.published !== "boolean") throw new RequestError("請確認公開狀態。");
+  const link = field("instagram", 1024);
+  const match = /^https:\/\/(?:www\.)?instagram\.com\/(p|reel)\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/.exec(link);
+  if (link && !match) throw new RequestError("請貼上 Instagram 貼文或 Reel 的完整網址。");
+  const instagram = match ? `https://www.instagram.com/${match[1]}/${match[2]}/` : "";
+  const album = await albumFor(env, input.albumKey);
+  checkAlbum(album, "oshikatsu");
+  const sql = id
+    ? "UPDATE live_shows SET show_date=?, artist=?, venue=?, city=?, title=?, instagram=?, album_id=?, published=? WHERE id=? RETURNING id"
+    : "INSERT INTO live_shows(show_date,artist,venue,city,title,instagram,album_id,published,id) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id";
+  const saved = await env.DB.prepare(sql).bind(date, field("artist", 120, true), field("venue", 120, true),
+    field("city", 100), field("title", 160), instagram, album?.id ?? null, Number(input.published), id ?? crypto.randomUUID()).first();
+  if (!saved) throw new RequestError("找不到場次。", 404);
+  return json(saved, id ? 200 : 201);
+}
+
+
 async function albumFor(env, key) {
   if (key == null || key === "") return null;
   if (typeof key !== "string" || !/^[0-9a-f-]{32,36}$/.test(key)) throw new RequestError("Invalid album.");
-  const album = await env.DB.prepare("SELECT id, name FROM albums WHERE id = ?").bind(key).first();
+  const album = await env.DB.prepare("SELECT id, name, collection FROM albums WHERE id = ?").bind(key).first();
   if (!album) throw new RequestError("Album not found.", 404);
   return album;
 }
@@ -209,14 +311,18 @@ function albumName(value) {
 }
 
 async function listAlbums(env) {
-  const { results } = await env.DB.prepare("SELECT id, name FROM albums ORDER BY name COLLATE NOCASE, id").all();
+  const { results } = await env.DB.prepare(`SELECT a.id, a.name, a.collection, a.public_id AS publicId,
+    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='photography') AS photographyCover,
+    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuCover
+    FROM albums a ORDER BY a.name COLLATE NOCASE, a.id`).all();
   return json({ albums: results });
 }
 
 // Idempotent data backfill, explicitly executed only by the owner after the schema migration.
 // Existing metadata and visibility remain intact, including photographs without albums.
 async function importLegacyAlbums(env) {
-  await env.DB.batch([
+  const pending = await env.DB.prepare("SELECT 1 FROM photographs WHERE album_id IS NULL AND json_extract(details, '$.album') IS NOT NULL LIMIT 1").first();
+  if (pending) await env.DB.batch([
     env.DB.prepare(`INSERT OR IGNORE INTO albums (id, name)
       SELECT lower(hex(randomblob(16))), trim(json_extract(details, '$.album'))
       FROM photographs WHERE album_id IS NULL AND typeof(json_extract(details, '$.album')) = 'text'
@@ -225,17 +331,25 @@ async function importLegacyAlbums(env) {
       WHERE album_id IS NULL AND typeof(json_extract(details, '$.album')) = 'text'
       AND length(trim(json_extract(details, '$.album'))) > 0`),
   ]);
+  await env.DB.prepare("UPDATE albums SET public_id = lower(hex(randomblob(12))) WHERE public_id IS NULL RETURNING id").all();
   return listAlbums(env);
 }
 
 async function writeAlbum(request, env, id = null) {
-  const { name: value } = await bodyJson(request);
+  if (request.method === "DELETE") {
+    const deleted = await env.DB.prepare(`DELETE FROM albums WHERE id = ?
+      AND NOT EXISTS (SELECT 1 FROM photographs WHERE album_id = albums.id)
+      AND NOT EXISTS (SELECT 1 FROM live_shows WHERE album_id = albums.id) RETURNING id`).bind(id).first();
+    if (!deleted) throw new RequestError("請先移出所有照片並解除場次連結。", 409);
+    return json(deleted);
+  }
+  const { name: value, collection } = await bodyJson(request);
   const name = albumName(value);
   const duplicate = await env.DB.prepare("SELECT id FROM albums WHERE name = ? COLLATE NOCASE").bind(name).first();
   if (duplicate && duplicate.id !== id) throw new RequestError("An album with this name already exists.", 409);
   const row = id
     ? await env.DB.prepare("UPDATE albums SET name = ? WHERE id = ? RETURNING id, name").bind(name, id).first()
-    : await env.DB.prepare("INSERT INTO albums (id, name) VALUES (?, ?) RETURNING id, name").bind(crypto.randomUUID(), name).first();
+    : await env.DB.prepare("INSERT INTO albums (id, name, collection, public_id) VALUES (?, ?, ?, lower(hex(randomblob(12)))) RETURNING id, name, collection, public_id AS publicId").bind(crypto.randomUUID(), name, parseCollection(collection)).first();
   if (!row) throw new RequestError("Album not found.", 404);
   return json(row, id ? 200 : 201);
 }
@@ -274,6 +388,11 @@ async function bulkPhotos(request, env) {
   let statement;
   if (action === "move") {
     const album = await albumFor(env, input.albumKey);
+    if (album?.collection) {
+      const mismatch = await env.DB.prepare(`SELECT 1 FROM photographs p WHERE p.id IN (${unique.map(() => "?").join(",")})
+        AND ${photoCollection} <> ? LIMIT 1`).bind(...unique, album.collection).first();
+      if (mismatch) throw new RequestError("選取的照片與相簿分類不同，請先調整分類。", 409);
+    }
     statement = id => env.DB.prepare("UPDATE photographs SET album_id = ?, details = json_remove(details, '$.album') WHERE id = ?").bind(album?.id ?? null, id);
   } else if (action === "visibility") {
     if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
@@ -375,6 +494,7 @@ async function createPhoto(request, env) {
   }
   const info = details(input);
   const album = await albumFor(env, input.albumKey);
+  checkAlbum(album, info.collection ?? "photography");
   delete info.album;
   if (typeof input.published !== "boolean") throw new RequestError("Invalid visibility.");
   const width = Number(form.get("width"));
@@ -433,6 +553,7 @@ async function updatePhoto(request, env, id) {
   for (const key of ["alt", "caption"]) if (oldInfo[key] && !info[key]) info[key] = oldInfo[key];
   if (!Object.hasOwn(input, "collection") && oldInfo.collection === "oshikatsu") info.collection = "oshikatsu";
   const album = await albumFor(env, Object.hasOwn(input, "albumKey") ? input.albumKey : old.album_id);
+  checkAlbum(album, info.collection ?? "photography");
   delete info.album;
   const row = await env.DB.prepare(
     "UPDATE photographs SET details = ?, published = ?, album_id = ? WHERE id = ? RETURNING *",
@@ -489,6 +610,14 @@ async function handle(request, env) {
     if (!get && ((sender && sender !== origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
       return json({ error: "Request must come from this site." }, 403);
     }
+    if (path === "/api/photo-admin/shows") {
+      if (request.method === "GET") return listShows(env, true);
+      if (request.method === "POST") return writeShow(request, env);
+    }
+    const show = path.match(showPath);
+    if (show && ["PUT", "DELETE"].includes(request.method)) return writeShow(request, env, show[1]);
+    const albumCover = path.match(albumCoverPath);
+    if (albumCover && request.method === "PUT") return setAlbumCover(request, env, albumCover[1]);
     if (path === "/api/photo-admin/airports" && request.method === "GET") return json(airportIndex);
     if (path === "/api/photo-admin/flights") {
       if (request.method === "GET") return listFlights(env, true);
@@ -506,7 +635,7 @@ async function handle(request, env) {
     }
     if (path === "/api/photo-admin/albums/import" && request.method === "POST") return importLegacyAlbums(env);
     const album = path.match(albumPath);
-    if (album && request.method === "PATCH") return writeAlbum(request, env, album[1]);
+    if (album && ["PATCH", "DELETE"].includes(request.method)) return writeAlbum(request, env, album[1]);
     if (path === "/api/photo-admin/cover") {
       if (request.method === "GET") return coverPhoto(env, true);
       if (request.method === "PUT") return setCoverPhoto(request, env);
@@ -516,6 +645,8 @@ async function handle(request, env) {
     if (edit && request.method === "PATCH") return updatePhoto(request, env, edit[1]);
     return json({ error: "Not found." }, 404);
   }
+  if (path === "/api/shows" && request.method === "GET") return listShows(env, false);
+  if (path === "/api/albums" && request.method === "GET") return publicAlbums(env, url.searchParams);
   if (path === "/api/flights" && request.method === "GET") {
     return listFlights(env, false, url.searchParams.get("view") === "log");
   }

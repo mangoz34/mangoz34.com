@@ -17,7 +17,7 @@
   <main class="workspace">
     <aside class="sidebar" aria-label="相簿導覽">
       <p class="section-label"><a href="/photo-admin/flights.html">飛行紀錄 · Flight Log</a></p>
-      <p class="section-label"><a href="/oshikatsu/">推し活相簿 · Oshikatsu</a></p>
+      <p class="section-label"><a href="/photo-admin/shows.html">推し活場次 · Shows</a></p>
       <p class="section-label">LIBRARY</p>
       <nav id="library" aria-label="照片總覽"></nav>
       <div class="album-header"><p class="section-label">ALBUMS</p><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div>
@@ -35,6 +35,7 @@
         <div><h2 id="collection-title">所有照片</h2><p id="collection-count" class="muted"></p></div>
         <button id="album-rename" class="subtle" type="button" hidden>更改相簿名稱</button>
       </div>
+      <div id="album-links"></div>
       <div class="toolbar">
         <button id="select-all" type="button">全選</button>
         <button id="clear-selection" type="button" hidden>取消選取</button>
@@ -82,6 +83,7 @@
             </div>
           </details>
           <button class="primary" id="save" type="submit">儲存變更</button>
+          <button type="button" id="album-cover" hidden>設為相簿封面</button>
           <button id="set-cover" type="button">設為首頁封面</button>
           <small id="cover-hint">只有 Public 照片可以設定為首頁封面。</small>
         </fieldset>
@@ -124,6 +126,8 @@
     <form id="album-form">
       <div class="dialog-head"><h2 id="album-dialog-title">新增相簿</h2><button id="album-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
       <label>相簿名稱<input name="name" maxlength="80" required></label>
+      <label id="album-type">相簿分類<select name="collection"><option value="photography">攝影集</option><option value="oshikatsu">推し活</option></select></label>
+      <small>加入公開照片後，相簿名稱和公開照片會自動出現在對應頁面。改名不影響網址。</small>
       <p id="album-error" role="status"></p>
       <button class="primary" type="submit">儲存</button>
     </form>

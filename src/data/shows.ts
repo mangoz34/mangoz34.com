@@ -7,6 +7,8 @@ export interface Show {
   title?: string;
   city?: string;
   href?: string;
+  album?: string;
+  count?: number;
 }
 
 export const shows: readonly Show[] = [];

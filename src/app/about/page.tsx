@@ -1,4 +1,4 @@
-import LiveArchive from "./LiveArchive";
+import ShowList from "./ShowList";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,7 +65,7 @@ export default function About() {
           </div>
         </div>
         <div className="oshi-preview">
-          <LiveArchive />
+          <ShowList />
           <iframe
             title="Idol photography by @jcphotographh on Instagram"
             src={`${idolPhotography}embed/`}

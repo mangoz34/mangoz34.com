@@ -72,8 +72,11 @@ function albumLabel(key) {
 function currentPhoto() { return photos.find(photo => photo.id === activeId); }
 
 function optionsFor(select, key = "") {
-  select.replaceChildren(new Option("未分類", ""), ...albums.map(album => new Option(album.name, album.id)));
-  select.value = key ?? "";
+  const collection = select.form?.elements.collection?.value;
+  const choices = albums.filter(album => !collection || !album.collection || album.collection === collection);
+  select.replaceChildren(new Option("未分類", ""), ...choices.map(album =>
+    new Option((album.collection === "oshikatsu" ? "★ " : "") + album.name, album.id)));
+  select.value = choices.some(a => a.id === key) ? key : "";
 }
 function viewPhotos() {
   const visibility = $("#visibility-filter").value;
@@ -132,7 +135,7 @@ function renderNav() {
   );
   $("#albums").replaceChildren(...albums.map(album => {
     const row = document.createElement("div"); row.className = "album-row";
-    const folder = folderButton(album.id, album.name, "▱", photos.filter(photo => photo.albumKey === album.id).length, true);
+    const folder = folderButton(album.id, album.name, album.collection === "oshikatsu" ? "★" : "▱", photos.filter(photo => photo.albumKey === album.id).length, true);
     const rename = document.createElement("button"); rename.type = "button"; rename.className = "album-rename-shortcut"; rename.textContent = "✎";
     rename.title = "更改相簿名稱"; rename.setAttribute("aria-label", "更改相簿名稱：" + album.name); rename.disabled = processing;
     rename.addEventListener("click", () => openAlbum(album)); row.append(folder, rename); return row;
@@ -180,6 +183,39 @@ function renderGrid() {
   selected = new Set([...selected].filter(id => current.has(id)));
   $("#collection-title").textContent = view === "all" ? "所有照片" : view === "photography" ? "攝影集" : view === "oshikatsu" ? "推し活" : view === "unsorted" ? "未分類" : albumLabel(view);
   $("#collection-count").textContent = `${list.length} 張照片 · ${list.filter(p=>p.published).length} Public · ${list.filter(p=>!p.published).length} Private`;
+  const album = albums.find(a => a.id === view);
+  const links = $("#album-links");
+  links.replaceChildren();
+  if (album) {
+    const members = photos.filter(p => p.albumKey === view);
+    for (const collection of ["photography", "oshikatsu"]) {
+      if (!members.some(p => p.published && p.collection === collection) || !album.publicId) continue;
+      const link = document.createElement("a");
+      link.href = "/album/?collection=" + collection + "&id=" + album.publicId;
+      link.textContent = collection === "oshikatsu" ? "查看推し活相簿 ↗" : "查看攝影相簿 ↗";
+      link.target = "_blank";
+      link.rel = "noopener";
+      links.append(link);
+    }
+    if (!links.childElementCount) links.textContent = "尚無公開照片，相簿僅自己可見。";
+    if (!members.length) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "刪除空相簿";
+      remove.disabled = processing;
+      remove.onclick = async () => {
+        if (processing || !confirm("確定刪除空相簿「" + album.name + "」？")) return;
+        setBusy(true);
+        try {
+          await jsonRequest("/albums/" + album.id, "DELETE", {});
+          view = "all";
+          await refresh();
+          message("已刪除空相簿。");
+        } catch (error) { message(error.message, true); } finally { setBusy(false); }
+      };
+      links.append(remove);
+    }
+  }
   $("#album-rename").hidden = !albums.some(album => album.id === view);
   $("#photos").replaceChildren(...list.map(photoCard));
   $("#empty").hidden = Boolean(list.length);
@@ -200,6 +236,10 @@ function renderInspector() {
   showCity(input.location);
   input.collection.value = photo.collection === "oshikatsu" ? "oshikatsu" : "photography";
   optionsFor(input.albumKey, photo.albumKey);
+  const album = albums.find(a => a.id === photo.albumKey);
+  $("#album-cover").hidden = !album || !photo.published;
+  $("#album-cover").textContent = album?.[photo.collection + "Cover"] === photo.id
+    ? "取消指定相簿封面" : "設為相簿封面";
   input.published.value = String(photo.published);
   $("#preview").src = photo.src;
   $("#preview").alt = photo.alt;
@@ -270,6 +310,10 @@ $("#clear-selection").addEventListener("click",()=>{selected.clear();renderGrid(
 for (const id of ["#sort","#visibility-filter"]) $(id).addEventListener("change",()=>{renderGrid();});
 async function bulk(action, values = {}, ids = [...selected]) {
   if (processing || !ids.length || !confirmDiscard()) return;
+  const target = action === "move" && albums.find(a => a.id === values.albumKey);
+  if (target?.collection && ids.some(id => photos.find(photo => photo.id === id)?.collection !== target.collection)) {
+    return message("選取的照片與相簿分類不同，請先調整照片分類。", true);
+  }
   dirty = false; setBusy(true); let changed = 0;
   try {
     for (let offset=0; offset<ids.length; offset+=50) {
@@ -295,9 +339,30 @@ $("#location-form").addEventListener("submit",event=>{
   event.preventDefault(); const location = event.currentTarget.elements.location.value.trim(); $("#location-dialog").close(); void bulk("location",{location});
 });
 
+for (const fields of [input, uploadForm.elements]) {
+  fields.collection.addEventListener("change", () => optionsFor(fields.albumKey, fields.albumKey.value));
+}
+$("#album-cover").onclick = async () => {
+  const photo = currentPhoto();
+  const album = albums.find(a => a.id === photo?.albumKey);
+  if (!album || processing) return;
+  if (dirty) return message("請先儲存照片資訊。", true);
+  const clear = album[photo.collection + "Cover"] === photo.id;
+  setBusy(true);
+  try {
+    await jsonRequest("/albums/" + album.id + "/cover", "PUT", {
+      collection: photo.collection, photoId: clear ? null : photo.id,
+    });
+    await refresh();
+    message(clear ? "已改為自動選擇封面。" : "已設定相簿封面。");
+  } catch (error) { message(error.message, true); } finally { setBusy(false); }
+};
+
 function openAlbum(album=null) {
   if (processing || !confirmDiscard()) return;
   editingAlbum = album;
+  $("#album-type").hidden = Boolean(album);
+  albumForm.elements.collection.value = view === "oshikatsu" || albums.find(a => a.id === view)?.collection === "oshikatsu" ? "oshikatsu" : "photography";
   $("#album-dialog-title").textContent = album ? "更改相簿名稱" : "新增相簿";
   albumForm.elements.name.value = album?.name ?? "";
   $("#album-error").textContent = ""; $("#album-dialog").showModal();
@@ -309,7 +374,7 @@ albumForm.addEventListener("submit",async event=>{
   event.preventDefault(); if (processing) return;
   setBusy(true); const submit = albumForm.querySelector('[type="submit"]'); submit.disabled=true;
   try {
-    const saved = await jsonRequest(editingAlbum ? "/albums/"+editingAlbum.id : "/albums", editingAlbum ? "PATCH":"POST", {name:albumForm.elements.name.value});
+    const saved = await jsonRequest(editingAlbum ? "/albums/"+editingAlbum.id : "/albums", editingAlbum ? "PATCH":"POST", {name:albumForm.elements.name.value, collection:albumForm.elements.collection.value});
     $("#album-dialog").close(); view=saved.id; activeId=null; selected.clear(); await refresh(); message("相簿已儲存。");
   } catch(error) { $("#album-error").textContent=error.message; } finally {submit.disabled=false;setBusy(false);}
 });
@@ -327,7 +392,7 @@ function openUpload() {
   if (processing || !confirmDiscard()) return;
   uploadForm.reset(); pendingPhoto = null; uploadPreparing = false; selectionVersion++;
   clearUploadPreview();
-  uploadForm.elements.collection.value = view === "oshikatsu" ? "oshikatsu" : "photography";
+  uploadForm.elements.collection.value = albums.find(a => a.id === view)?.collection ?? (view === "oshikatsu" ? "oshikatsu" : "photography");
   optionsFor(uploadForm.elements.albumKey, albums.some(album=>album.id===view) ? view : "");
   $("#file-count").textContent = "尚未選擇照片";
   $("#upload-progress").textContent = ""; $("#upload-progress").dataset.error = "false";
@@ -530,7 +595,7 @@ uploadForm.addEventListener("submit",async event=>{
   try {
     saved=await uploadOne(pendingPhoto,settings);
     pendingPhoto=null;
-    view=settings.collection==="oshikatsu"?"oshikatsu":(settings.albumKey||"unsorted");activeId=saved.id;selected.clear();
+    view=settings.albumKey || (settings.collection==="oshikatsu"?"oshikatsu":"unsorted");activeId=saved.id;selected.clear();
     $("#visibility-filter").value="all"; await refresh();
     $("#upload-dialog").close(); message("照片已上傳。");
   } catch(error) {

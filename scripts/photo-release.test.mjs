@@ -9,17 +9,20 @@ import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
 const image = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsnZ2p/+BiOh/AAA=", "base64");
-const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql"];
+const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql", "0004_show_albums.sql"];
 const origin = "https://release-test.invalid";
 const identity = {
   "oai-authenticated-user-email": "owner@example.invalid",
   "oai-authenticated-user-id": "fixture-owner",
 };
 
-function fixture(t) {
+function fixture(t, beforeAlbumMigration) {
   const sql = new DatabaseSync(":memory:", { enableForeignKeyConstraints: true });
   t.after(() => sql.close());
-  for (const file of migrations) sql.exec(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
+  for (const file of migrations) {
+    if (file === "0004_show_albums.sql") beforeAlbumMigration?.(sql);
+    sql.exec(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8"));
+  }
 
   function prepare(query, params = []) {
     const statement = sql.prepare(query);
@@ -83,7 +86,7 @@ async function json(response, expectedStatus) {
 
 test("the built Worker serves all portfolio pages and their referenced CSS", async (t) => {
   const { send } = fixture(t);
-  for (const path of ["/", "/photography/", "/oshikatsu/", "/coding/", "/about/", "/versions/"]) {
+  for (const path of ["/", "/photography/", "/album/", "/oshikatsu/", "/coding/", "/about/", "/versions/"]) {
     const response = await send(path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
@@ -379,4 +382,101 @@ test("oshikatsu collection photos stay separate from the main photography galler
   assert.deepEqual((await json(await send("/api/gallery?collection=oshikatsu"), 200)).photos, []);
   assert.equal((await json(await send("/api/gallery"), 200)).photos.length, 2);
   assert.equal(await coverHref(), "/photography/?photo=" + pubOshi.id);
+});
+test("shows keep dates private until published and never publish a linked album's drafts", async t => {
+  const { send } = fixture(t);
+  const owner = (path, method = "GET", body) => send("/api/photo-admin/" + path, {owner:true, method, body});
+  const shows = async () => (await json(await send("/api/shows"), 200)).shows;
+  for (const path of ["shows", "albums"]) {
+    for (const method of ["GET", "POST"]) {
+      assert.equal((await send("/api/photo-admin/" + path, { method })).status, 403);
+    }
+  }
+  assert.equal((await send("/photo-admin/shows.html")).status, 404);
+  assert.equal((await send("/photo-admin/shows.html", {owner:true})).status, 200);
+  const album = await json(await owner("albums","POST",{name:"Concert",collection:"oshikatsu"}),201);
+  const other = await json(await owner("albums","POST",{name:"Street"}),201);
+  const data = {artist:"Band", venue:"Club", date:"2024-02-29", albumKey:album.id,
+    instagram:"https://instagram.com/p/Concert42/?tracking=test", published:false};
+  for (const invalid of [{date:"2023-02-29"}, {artist:" "}, {venue:""}, {published:1}, {instagram:"https://example.org/p/1"}]) {
+    assert.equal((await owner("shows","POST",{...data,...invalid})).status,400);
+  }
+  assert.equal((await owner("shows","POST",{...data, albumKey:other.id})).status,409);
+  const {id} = await json(await owner("shows","POST",data),201);
+  assert.deepEqual(await shows(),[]);
+  assert.equal((await owner("albums/"+album.id,"DELETE")).status,409);
+  await json(await owner("shows/"+id,"PUT",{...data,published:true}),200);
+  const [entry] = await shows();
+  assert.equal(entry.instagram,"https://www.instagram.com/p/Concert42/");
+  assert.equal(entry.albumKey,undefined);
+  assert.equal(entry.album,undefined);
+  const draft = await json(await owner("photos","POST",uploadForm({albumKey:album.id,collection:"oshikatsu"})),201);
+  assert.equal((await shows())[0].album,undefined);
+  assert.equal((await send(draft.src)).status,404);
+  await json(await owner("photos/"+draft.id,"PATCH",{published:true}),200);
+  assert.equal((await shows())[0].count,1);
+  assert.equal((await shows())[0].album,album.publicId);
+  await json(await owner("shows/"+id,"PUT",data),200);
+  assert.deepEqual(await shows(),[]);
+  await json(await owner("shows/"+id,"DELETE"),200);
+  assert.equal((await owner("shows/"+id,"DELETE")).status,404);
+  assert.equal((await send(draft.src)).status,200);
+  assert.equal((await owner("albums/"+other.id,"DELETE")).status,200);
+});
+
+test("album URLs survive renaming, enforce collection boundaries and fall back from hidden covers", async t => {
+  const { send } = fixture(t);
+  const owner = (path, method = "GET", body) => send("/api/photo-admin/" + path, {owner:true,method,body});
+  const collection = "oshikatsu";
+  const album = await json(await owner("albums","POST",{name:"Gig",collection}),201);
+  const albumKey = album.id;
+  const api = "/api/albums?collection=oshikatsu";
+  const detail = api + "&id=" + album.publicId;
+  const list = async () => (await json(await send(api),200)).albums;
+  const cover = photoId => owner("albums/"+albumKey+"/cover","PUT",{photoId,collection});
+  assert.deepEqual(await list(),[]);
+  assert.equal((await send(detail)).status,404);
+  assert.equal((await owner("photos","POST",uploadForm({albumKey}))).status,409);
+  const regular = await json(await owner("photos","POST",uploadForm({published:true})),201);
+  assert.equal((await owner("bulk","POST",{action:"move",ids:[regular.id],albumKey})).status,409);
+  const save = async published => json(await owner("photos","POST",uploadForm({albumKey,collection,published})),201);
+  const a = await save(true), b = await save(true), draft = await save(false);
+  assert.equal((await cover(regular.id)).status,400);
+  assert.equal((await cover(draft.id)).status,400);
+  assert.equal((await cover(a.id)).status,200);
+  assert.deepEqual(await list(),[{name:"Gig",count:2,cover:a.id,id:album.publicId}]);
+  assert.equal((await send("/api/albums?id="+album.publicId)).status,404);
+  assert.deepEqual(await json(await send("/api/albums"),200),{albums:[]});
+  await json(await owner("albums/"+albumKey,"PATCH",{name:"Renamed"}),200);
+  const page = await json(await send(detail),200);
+  assert.equal(page.name,"Renamed");
+  assert.deepEqual(page.photos.map(p=>p.id).sort(),[a.id,b.id].sort());
+  assert.ok(!JSON.stringify(page).includes(albumKey));
+  assert.equal((await owner("albums/"+albumKey,"DELETE")).status,409);
+  await json(await owner("photos/"+a.id,"PATCH",{published:false}),200);
+  assert.equal((await list())[0].cover,b.id);
+  assert.equal((await cover(null)).status,200);
+  await json(await owner("photos/"+b.id,"PATCH",{published:true,albumKey:null}),200);
+  assert.equal((await send(detail)).status,404);
+  assert.deepEqual(await list(),[]);
+});
+
+test("an existing mixed album migrates without exposing the other collection or private frames", async t => {
+  const { send } = fixture(t, sql => {
+    sql.exec("INSERT INTO albums (id, name) VALUES ('legacy','Old album')");
+    const insert = sql.prepare("INSERT INTO photographs (id, details, width, height, published, album_id) VALUES (?, ?, 2, 2, ?, 'legacy')");
+    insert.run("regular", "{}", 1);
+    insert.run("live", JSON.stringify({collection:"oshikatsu"}), 1);
+    insert.run("private", "{}", 0);
+  });
+  for (const [collection, cover] of [["photography","regular"],["oshikatsu","live"]]) {
+    const path = "/api/albums?collection=" + collection;
+    const {albums} = await json(await send(path), 200);
+    assert.equal(albums.length, 1);
+    assert.equal(albums[0].count, 1);
+    assert.equal(albums[0].cover, cover);
+    assert.match(albums[0].id, /^[a-f0-9]{24}$/);
+    const {photos} = await json(await send(path+"&id="+albums[0].id), 200);
+    assert.deepEqual(photos.map(row=>row.id), [cover]);
+  }
 });

@@ -193,6 +193,10 @@ export function groupShows(input: readonly Show[]): ShowYear[] {
       artist,
       venue,
     };
+    if (entry.album && /^[a-f0-9]{24}$/.test(entry.album) && entry.count && Number.isSafeInteger(entry.count) && entry.count > 0) {
+      item.album = entry.album;
+      item.count = entry.count;
+    }
     if (title !== undefined) item.title = title;
     if (city !== undefined) item.city = city;
     if (href !== undefined) item.href = href;
