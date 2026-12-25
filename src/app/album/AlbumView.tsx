@@ -22,7 +22,7 @@ export default function AlbumView() {
 function Album({ id, collection }: { id: string; collection: PhotoCollection }) {
   const href = albumHref(id, collection);
   const [album, setAlbum] = useState<AlbumData>();
-  const { attempt, feedback, fail, succeed } = useRetry("album-title");
+  const { attempt, feedback, fail, succeed } = useRetry({ headingId: "album-title" });
   const [contact, setContact] = useState(false);
   const [copy, setCopy] = useState("");
 

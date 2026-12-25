@@ -14,7 +14,9 @@ interface Album {
 
 export default function AlbumShelf({ collection }: { collection: PhotoCollection }) {
   const [albums, setAlbums] = useState<Album[]>([]);
-  const { attempt, feedback, fail, succeed } = useRetry("albums", "Retry albums");
+  const { attempt, feedback, fail, succeed } = useRetry({
+    headingId: "albums", fallbackId: "gallery", label: "Retry albums",
+  });
 
   useEffect(() => {
     const controller = new AbortController();

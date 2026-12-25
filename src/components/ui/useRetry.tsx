@@ -5,7 +5,13 @@ import Button from "./Button";
 
 // The caller owns fetching and cancellation. Keep one button through each
 // failed attempt, even when the whole section disappears on an empty result.
-export function useRetry(headingId: string, label = "Retry") {
+interface RetryOptions {
+  headingId: string;
+  fallbackId?: string;
+  label?: string;
+}
+
+export function useRetry({ headingId, fallbackId, label = "Retry" }: RetryOptions) {
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -26,9 +32,10 @@ export function useRetry(headingId: string, label = "Retry") {
     if (error || !restore.current) return;
     restore.current = false;
     if (document.activeElement !== document.body) return;
-    const target = document.getElementById(headingId) ?? document.getElementById("gallery");
+    const target = document.getElementById(headingId) ??
+      (fallbackId ? document.getElementById(fallbackId) : null);
     target?.focus({ preventScroll: true });
-  }, [error, headingId]);
+  }, [error, headingId, fallbackId]);
 
   const feedback = error ? (
     <p>

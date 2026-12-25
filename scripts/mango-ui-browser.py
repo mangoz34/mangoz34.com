@@ -46,6 +46,25 @@ def check_indicator(page, variant):
         variant, marker, selected)
 
 
+def check_rtl_drag(page):
+    switch = page.locator('[data-segments="surface"]')
+    switch.evaluate("el => el.dir = 'rtl'")
+    masonry = button(page, "Masonry")
+    contact = button(page, "Contact Sheet")
+    check_indicator(page, "surface")
+    for start, end in [(masonry, contact), (contact, masonry)]:
+        start.scroll_into_view_if_needed()
+        first, second = start.bounding_box(), end.bounding_box()
+        y = first["y"] + first["height"] / 2
+        page.mouse.move(first["x"] + first["width"] / 2, y)
+        page.mouse.down()
+        page.mouse.move(second["x"] + second["width"] / 2, y, steps=5)
+        page.mouse.up()
+        expect(end).to_have_attribute("aria-pressed", "true")
+        check_indicator(page, "surface")
+    switch.evaluate("el => el.removeAttribute('dir')")
+
+
 def swipe(target):
     target.evaluate("""async el => {
         for (const [type, clientX] of [['touchstart',180], ['touchend',100]]) {
@@ -72,6 +91,7 @@ def check_gallery(page, width):
     page.reload()
     expect(button(page, "Dark theme")).to_have_attribute("aria-pressed", "true")
     button(page, "System theme").press("Enter")
+    check_rtl_drag(page)
     button(page, "Masonry").press("ArrowRight")
     expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
     check_indicator(page, "surface")
@@ -161,6 +181,7 @@ def main():
                     "Retry", "#album-title", {"name": "Example", "photos": FRAMES})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#shows",
                     {"shows": [{"id": "1", "date": "2026-01-01", "venue": "Hall", "artist": "Test"}]})
+        check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []}, True)
         assert not errors, errors
         print("Retry focus checks passed", flush=True)

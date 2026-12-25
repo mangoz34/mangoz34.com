@@ -7,7 +7,9 @@ import { useRetry } from "../../components/ui/useRetry";
 
 export default function ShowList({ standalone = false }: { standalone?: boolean }) {
   const [records, setRecords] = useState<Show[]>([]);
-  const { attempt, feedback, fail, succeed } = useRetry(standalone ? "shows" : "oshi-title");
+  const { attempt, feedback, fail, succeed } = useRetry({
+    headingId: standalone ? "shows" : "oshi-title", fallbackId: "gallery",
+  });
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/shows", { signal: controller.signal })
