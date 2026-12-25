@@ -72,35 +72,58 @@ test("GalleryLayoutSwitch renders both controlled layout choices with accessible
 
 test("GalleryLayoutSwitch wires button clicks through ModeSwitch and SegmentedControl callbacks", () => {
   const calls = [];
-  const modeSwitchElement = GalleryLayoutSwitch({
+  // Capture the real props produced during SSR, including ModeSwitch's value mapping.
+  let group;
+  const observedMode = transpileTsx("src/components/photography/ModeSwitch.tsx", {
+    "../ui/SegmentedControl": {
+      __esModule: true,
+      default(props) {
+        group = SegmentedControl(props);
+        return group;
+      },
+    },
+  });
+  const Layout = transpileTsx("src/components/photography/GalleryLayoutSwitch.tsx", {
+    "./ModeSwitch": observedMode,
+  }).default;
+  renderToStaticMarkup(React.createElement(Layout, {
     contact: false,
     onChange: (next) => calls.push(next),
-  });
-  // Unwrap ModeSwitch (which passes mapped options/onChange to SegmentedControl)
-  // without hooks by testing SegmentedControl directly with ModeSwitch's option contract.
-  assert.equal(modeSwitchElement.props.label, "Gallery layout");
-  assert.equal(modeSwitchElement.props.second, false);
-  assert.deepEqual(
-    modeSwitchElement.props.options.map((opt) => opt.name),
-    ["Masonry", "Contact Sheet"],
-  );
+  }));
 
-  const segmentedElement = SegmentedControl({
-    className: "mode-switch",
-    label: modeSwitchElement.props.label,
-    value: "first",
-    options: [
-      { value: "first", label: "Masonry", content: null },
-      { value: "second", label: "Contact Sheet", content: null },
-    ],
-    onChange: (value) => modeSwitchElement.props.onChange(value === "second"),
-  });
-
-  const buttons = segmentedElement.props.children[1];
+  const buttons = React.Children.toArray(group.props.children).filter(child => child.type === "button");
   assert.equal(buttons.length, 2);
   buttons[1].props.onClick();
   buttons[0].props.onClick();
   assert.deepEqual(calls, [true, false]);
+
+  const pointer = { isPrimary: true, button: 0, pointerId: 7, clientX: 100 };
+  const captured = [];
+  const original = globalThis.Element;
+  try {
+    globalThis.Element = class {};
+    const down = () => group.props.onPointerDown({
+      ...pointer, currentTarget: { setPointerCapture: id => captured.push(id) },
+    });
+    for (const cancel of ["onPointerCancel", "onLostPointerCapture"]) {
+      down();
+      group.props[cancel](pointer);
+      group.props.onPointerUp({ ...pointer, clientX: 140 });
+    }
+    assert.deepEqual(calls, [true, false]);
+    down();
+    group.props.onPointerUp({ ...pointer, clientX: 140 });
+    assert.deepEqual(calls, [true, false, true]);
+    assert.deepEqual(captured, [7, 7, 7]);
+    let stopped = 0;
+    for (const detail of [0, 1, 1]) {
+      group.props.onClickCapture({ detail, stopPropagation() { assert.equal(detail, 1); stopped++; } });
+    }
+    assert.equal(stopped, 1);
+  } finally {
+    if (original === undefined) delete globalThis.Element;
+    else globalThis.Element = original;
+  }
 });
 
 test("SegmentedControl keyboard navigation supports arrows, Home, End, clamping, RTL, and modifiers", () => {
