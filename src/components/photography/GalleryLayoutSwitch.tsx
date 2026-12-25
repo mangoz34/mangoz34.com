@@ -17,6 +17,7 @@ export interface GalleryLayoutSwitchProps {
 export default function GalleryLayoutSwitch({ contact, onChange }: GalleryLayoutSwitchProps) {
   return (
     <ModeSwitch
+      variant="surface"
       label={GALLERY_LAYOUT_LABEL}
       options={GALLERY_LAYOUT_OPTIONS}
       second={contact}

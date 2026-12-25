@@ -26,6 +26,21 @@
   --switch-ease: cubic-bezier(.2,.8,.2,1);
   --switch-mode-width: 48px;
   --switch-mode-motion: 200ms;
+  --control-radius: 999px;
+  --action-size: 40px;
+  --overlay-action-line: rgba(255,255,255,.16);
+  --overlay-action-bg: rgba(17,17,19,.65);
+  --overlay-fg: #f4f4f5;
+  --overlay-muted: #a1a1aa;
+  --overlay-surface: #151518;
+  --control-track: color-mix(in srgb, var(--fg) 5%, var(--bg));
+  --control-highlight: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  --overlay-track: #151518de;
+  --overlay-line: #ffffff30;
+  --overlay-indicator: #fafaf9;
+  --overlay-icon: #d4d4d8;
+  --overlay-selected: #18181b;
+  --overlay-focus: #fbbf24;
 }
 
 @media (max-width: 600px) {

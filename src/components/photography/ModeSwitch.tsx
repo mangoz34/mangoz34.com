@@ -10,7 +10,7 @@ export const DRAG_THRESHOLD_PX = 16;
 
 export interface ModeSwitchDragController {
   pointerDown(event: { isPrimary: boolean; button: number; pointerId: number; clientX: number }): boolean;
-  pointerUp(event: { pointerId: number; clientX: number }, onChange: (second: boolean) => void): boolean;
+  pointerUp(event: { pointerId: number; clientX: number }, onChange: (second: boolean) => void, rtl?: boolean): boolean;
   cancel(pointerId: number): void;
   shouldSuppressClick(detail: number): boolean;
 }
@@ -25,13 +25,13 @@ export function createModeSwitchDrag(): ModeSwitchDragController {
       pointer = { id: pointerId, x: clientX };
       return true;
     },
-    pointerUp({ pointerId, clientX }, onChange) {
+    pointerUp({ pointerId, clientX }, onChange, rtl = false) {
       if (pointer?.id !== pointerId) return false;
       const distance = clientX - pointer.x;
       pointer = null;
       if (Math.abs(distance) > DRAG_THRESHOLD_PX) {
         suppressClick = true;
-        onChange(distance > 0);
+        onChange(rtl ? distance < 0 : distance > 0);
         return true;
       }
       return false;
@@ -51,13 +51,14 @@ export function createModeSwitchDrag(): ModeSwitchDragController {
 }
 
 interface ModeSwitchProps {
+  variant: "surface" | "overlay";
   label: string;
   options: [ModeOption, ModeOption];
   second: boolean;
   onChange: (second: boolean) => void;
 }
 
-export default function ModeSwitch({ label, options, second, onChange }: ModeSwitchProps) {
+export default function ModeSwitch({ label, variant, options, second, onChange }: ModeSwitchProps) {
   const drag = useRef<ModeSwitchDragController | null>(null);
   if (!drag.current) drag.current = createModeSwitchDrag();
 
@@ -65,7 +66,7 @@ export default function ModeSwitch({ label, options, second, onChange }: ModeSwi
     <SegmentedControl
       className="mode-switch"
       label={label}
-      data-second={second}
+      variant={variant}
       value={second ? "second" : "first"}
       options={options.map(({ icon: Icon, name }, index) => ({
         value: values[index],
@@ -90,7 +91,8 @@ export default function ModeSwitch({ label, options, second, onChange }: ModeSwi
         drag.current?.cancel(event.pointerId);
       }}
       onPointerUp={(event) => {
-        drag.current?.pointerUp(event, onChange);
+        const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+        drag.current?.pointerUp(event, onChange, rtl);
       }}
     />
   );
