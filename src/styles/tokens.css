@@ -20,6 +20,12 @@
   --motion-reveal: 780ms;
   --ease-reveal: cubic-bezier(.22,1,.36,1);
   --motion-fast: 180ms;
+  --switch-size: 36px;
+  --switch-pad: 3px;
+  --switch-focus-offset: 2px;
+  --switch-ease: cubic-bezier(.2,.8,.2,1);
+  --switch-mode-width: 48px;
+  --switch-mode-motion: 200ms;
 }
 
 @media (max-width: 600px) {

@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FiColumns, FiGrid } from "react-icons/fi";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
-import ModeSwitch from "../photography/ModeSwitch";
+import GalleryLayoutSwitch from "../photography/GalleryLayoutSwitch";
 import PhotoGallery from "../photography/PhotoGallery";
 import SectionHead from "../ui/SectionHead";
 import { galleryContext } from "../photography/galleryNavigation";
@@ -88,15 +87,7 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
         className="gallery-heading"
       >
         {items.length > 0 && (
-          <ModeSwitch
-            label="Gallery layout"
-            options={[
-              { icon: FiColumns, name: "Masonry" },
-              { icon: FiGrid, name: "Contact Sheet" },
-            ]}
-            second={contact}
-            onChange={changeLayout}
-          />
+          <GalleryLayoutSwitch contact={contact} onChange={changeLayout} />
         )}
         <div className="gallery-heading-actions">
           {canManage && <>

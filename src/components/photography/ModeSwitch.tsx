@@ -4,8 +4,51 @@ import { useRef } from "react";
 import type { IconType } from "react-icons";
 import SegmentedControl from "../ui/SegmentedControl";
 
-type ModeOption = { icon: IconType; name: string };
+export type ModeOption = { icon: IconType; name: string };
 const values = ["first", "second"] as const;
+export const DRAG_THRESHOLD_PX = 16;
+
+export interface ModeSwitchDragController {
+  pointerDown(event: { isPrimary: boolean; button: number; pointerId: number; clientX: number }): boolean;
+  pointerUp(event: { pointerId: number; clientX: number }, onChange: (second: boolean) => void): boolean;
+  cancel(pointerId: number): void;
+  shouldSuppressClick(detail: number): boolean;
+}
+
+export function createModeSwitchDrag(): ModeSwitchDragController {
+  let pointer: { id: number; x: number } | null = null;
+  let suppressClick = false;
+  return {
+    pointerDown({ isPrimary, button, pointerId, clientX }) {
+      if (!isPrimary || button !== 0) return false;
+      suppressClick = false;
+      pointer = { id: pointerId, x: clientX };
+      return true;
+    },
+    pointerUp({ pointerId, clientX }, onChange) {
+      if (pointer?.id !== pointerId) return false;
+      const distance = clientX - pointer.x;
+      pointer = null;
+      if (Math.abs(distance) > DRAG_THRESHOLD_PX) {
+        suppressClick = true;
+        onChange(distance > 0);
+        return true;
+      }
+      return false;
+    },
+    cancel(pointerId) {
+      if (pointer?.id === pointerId) pointer = null;
+    },
+    shouldSuppressClick(detail) {
+      // A drag can dispatch a click on the starting button. Never suppress a keyboard click.
+      if (detail > 0 && suppressClick) {
+        suppressClick = false;
+        return true;
+      }
+      return false;
+    },
+  };
+}
 
 interface ModeSwitchProps {
   label: string;
@@ -15,8 +58,8 @@ interface ModeSwitchProps {
 }
 
 export default function ModeSwitch({ label, options, second, onChange }: ModeSwitchProps) {
-  const pointer = useRef<{ id: number; x: number } | null>(null);
-  const suppressClick = useRef(false);
+  const drag = useRef<ModeSwitchDragController | null>(null);
+  if (!drag.current) drag.current = createModeSwitchDrag();
 
   return (
     <SegmentedControl
@@ -31,33 +74,23 @@ export default function ModeSwitch({ label, options, second, onChange }: ModeSwi
       }))}
       onChange={(value) => onChange(value === "second")}
       onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0) return;
-        suppressClick.current = false;
-        pointer.current = { id: event.pointerId, x: event.clientX };
+        if (!drag.current?.pointerDown(event)) return;
         const target = event.target instanceof Element && event.target.closest("button");
         (target || event.currentTarget).setPointerCapture(event.pointerId);
       }}
       onClickCapture={(event) => {
-        // A drag can dispatch a click on the starting button. Never suppress a keyboard click.
-        if (event.detail > 0 && suppressClick.current) {
-          suppressClick.current = false;
+        if (drag.current?.shouldSuppressClick(event.detail)) {
           event.stopPropagation();
         }
       }}
       onPointerCancel={(event) => {
-        if (pointer.current?.id === event.pointerId) pointer.current = null;
+        drag.current?.cancel(event.pointerId);
       }}
       onLostPointerCapture={(event) => {
-        if (pointer.current?.id === event.pointerId) pointer.current = null;
+        drag.current?.cancel(event.pointerId);
       }}
       onPointerUp={(event) => {
-        if (pointer.current?.id !== event.pointerId) return;
-        const distance = event.clientX - pointer.current.x;
-        pointer.current = null;
-        if (Math.abs(distance) > 16) {
-          suppressClick.current = true;
-          onChange(distance > 0);
-        }
+        drag.current?.pointerUp(event, onChange);
       }}
     />
   );

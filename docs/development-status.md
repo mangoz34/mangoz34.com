@@ -337,3 +337,19 @@ Branched `test/p0-map-release` from `origin/plan/personal-site-next` (`385517a`)
   - Mobile (`375×812`, simulated touch): simulated two-finger `PointerEvent` (`pointerType: "touch"`) pinch-out zoomed `1.0×` → `5.5×`; selected `Tokyo, JP` (`/photography/?place=1850147#gallery`, 4 filtered thumbnails), opened first thumbnail (`Tokyo 4`) in `<dialog class="lightbox">`, advanced via `Next photograph` to `Tokyo 3`, pressed `Escape` to close, and confirmed `scrollY` stayed `294` → `294` with focus restored to `BUTTON` (`aria-label="View photograph: Tokyo 4"`).
 
 **Still unverified / limitations**: physical mobile touchscreens and Safari/iOS trackpad gestures (browser checks above used headless Chrome with simulated pointer events), real high-resolution mixed-aspect photographs (synthetic 2×2 WebP fixtures only), hosted non-production D1/R2 preview with migrations `0000`–`0004`, gateway owner-identity check, hosted rollback rehearsal, and retirement/resolution of legacy `.github/workflows/deploy.yml` before any `main` merge. No merge, deployment, or live data access.
+
+## Mango UI · Gallery layout and shared controls · refactor/mango-gallery-controls · 2026-12-25
+
+Branched `refactor/mango-gallery-controls` from `origin/plan/personal-site-next` (`fee60fe`).
+- Extracted controlled `GalleryLayoutSwitch` (`src/components/photography/GalleryLayoutSwitch.tsx`) wrapping `ModeSwitch` for Masonry / Contact Sheet and adopted it across all four consumers: `PhotographyGallery`, `AlbumView`, `OshikatsuGallery`, and `/design/` (`preview-gallery.tsx`), preserving callbacks, layout state, history persistence, conditional visibility, keyboard navigation, and pointer capture while keeping `PhotoLightbox` Details / Photo independent.
+- Consolidated shared theme and mode switch dimensions, focus offset, and motion values into equivalent Mango UI foundation tokens (`--switch-size`, `--switch-pad`, `--switch-focus-offset`, `--switch-ease`, `--switch-mode-width`, `--switch-mode-motion`) in `src/styles/tokens.css` and `src/app/globals.css` with zero visual/color/breakpoint changes; documented the pattern and actual consumers in `docs/design-system.md`.
+- Extracted pure testable helpers (`nextSegmentIndex` in `SegmentedControl.tsx` and `createModeSwitchDrag` in `ModeSwitch.tsx`), added `scripts/gallery-controls.test.mjs` (4 tests using TypeScript transpilation, React SSR `renderToStaticMarkup`, real component callback/keyboard invocation, and drag/threshold/cancel/lost-capture/click-suppression coverage), and wired it into `npm run verify:release`.
+
+Verified on Node v22.23.5:
+- `npx tsc --noEmit`: passed.
+- `npm run lint`: passed.
+- `npm run verify:release` (includes `npm run build` and `worker-smoke.test.mjs` confirming `/design/` remains excluded from the built Worker): **71 passed, 0 failed, 1 skipped** (`PHOTO_ROLLBACK_WORKER` not set).
+
+Review at `74b2743` exercised the actual ModeSwitch callback mapping and pointer event handlers, including cancelled drags and suppressed trailing clicks. Typecheck, lint and the full release gate passed on Node 26.11.1 with the isolated `38028c4` Worker (72 passed, 0 skipped). Compared with `fee60fe`, 20 server-rendered cases across the four gallery consumers and ThemeToggle produced identical markup with fixture data and stubbed child content. All 28 switch and related focus rule groups matched after resolving light and dark token values and the equivalent thumb translation.
+
+No browser preview was restarted for the refactor. Screenshot comparison, native pointer capture in the browser and physical touch/Safari remain unverified for these changes. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.

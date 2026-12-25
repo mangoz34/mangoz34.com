@@ -2,10 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FiColumns, FiGrid } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 import PhotoGallery from "../../components/photography/PhotoGallery";
-import ModeSwitch from "../../components/photography/ModeSwitch";
+import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitch";
 import { albumHref } from "../../components/photography/galleryNavigation";
 import SectionHead from "../../components/ui/SectionHead";
 
@@ -72,8 +71,7 @@ export default function AlbumView() {
       </section>
       {album && <section className="section" aria-label="Album photos">
         <SectionHead id="gallery" title={album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`} tabIndex={-1} className="gallery-heading">
-          <ModeSwitch label="Gallery layout" second={contact} onChange={setContact}
-            options={[{ icon: FiColumns, name: "Masonry" }, { icon: FiGrid, name: "Contact Sheet" }]} />
+          <GalleryLayoutSwitch contact={contact} onChange={setContact} />
         </SectionHead>
         <PhotoGallery photos={album.photos} layout={contact ? "contact" : "masonry"} />
       </section>}
