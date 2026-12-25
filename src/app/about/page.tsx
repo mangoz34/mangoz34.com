@@ -1,22 +1,20 @@
-import ShowList from "./ShowList";
+import LegacyJournalLinks from "./LegacyJournalLinks";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import FlightLog from "../../components/globe/FlightLog";
 import Reveal from "../../components/ui/Reveal";
-import { education } from "../../data/portfolio";
+import { education, experience } from "../../data/portfolio";
 import { siteConfig, socialLinks } from "../../data/site";
-
-const idolPhotography = "https://www.instagram.com/jcphotographh/";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Jerry Chung on taking photos, building this site, and studying in Taiwan, Japan, and the US.",
+  description: "Jerry Chung in Seattle. Work, education and contact details.",
 };
 
 export default function About() {
   return (
     <>
+      <LegacyJournalLinks />
       <Reveal immediate>
         <section className="about-hero">
           <figure className="about-portrait">
@@ -44,36 +42,18 @@ export default function About() {
         </section>
       </Reveal>
 
-      <section id="flight-log" className="section" aria-label="Flight log">
-        <FlightLog />
-      </section>
-
-      <section id="oshikatsu" className="section about-row oshikatsu" aria-labelledby="oshi-title">
+      <section className="section about-row">
+        <h2>Experience</h2>
         <div>
-          <h2 id="oshi-title" lang="ja">推し活</h2>
-          <p className="muted">My concert photos</p>
-          <div className="about-links">
-            <Link href="/oshikatsu/">Gallery →</Link>
-            <a
-              href={idolPhotography}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="@jcphotographh on Instagram (opens in a new tab)"
-            >
-              @jcphotographh <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-        <div className="oshi-preview">
-          <ShowList />
-          <iframe
-            title="Idol photography by @jcphotographh on Instagram"
-            src={`${idolPhotography}embed/`}
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            width="540"
-            height="586"
-          />
+          <ul>
+            {experience.map(({ company, role, date }) => (
+              <li key={company}>
+                <strong>{company}</strong>
+                <span className="muted">{role} · {date}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="about-links"><Link href="/projects/">Projects →</Link></div>
         </div>
       </section>
 

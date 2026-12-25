@@ -589,6 +589,10 @@ async function handle(request, env) {
     return Response.redirect(url, 308);
   }
   const { pathname: path, origin } = url;
+  if (["/coding", "/coding/", "/coding/index.html"].includes(path)) {
+    url.pathname = "/projects/";
+    return Response.redirect(url, 308);
+  }
   const head = request.method === "HEAD";
   const get = request.method === "GET" || head;
   const owner = isOwner(request, env);

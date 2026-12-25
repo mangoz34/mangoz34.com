@@ -1,7 +1,7 @@
 import AlbumShelf from "../../components/photography/AlbumShelf";
 import type { Metadata } from "next";
 import Link from "next/link";
-import ShowList from "../about/ShowList";
+import ShowList from "../journal/ShowList";
 import OshikatsuGallery from "../../components/oshikatsu/OshikatsuGallery";
 import Reveal from "../../components/ui/Reveal";
 
@@ -18,7 +18,7 @@ export default function Oshikatsu() {
       <Reveal immediate>
         <section className="hero page-hero">
           <p className="eyebrow">
-            <Link href="/about/#oshikatsu">← About</Link>
+            <Link href="/journal/#oshikatsu">← Journal</Link>
           </p>
           <h1 lang="ja">推し活</h1>
           <p className="lead">My concert photos.</p>

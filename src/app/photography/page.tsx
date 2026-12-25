@@ -28,7 +28,7 @@ export default function Photography() {
 
       <Reveal immediate delay={420}>
         <section className="section personal-note">
-          <Link href="/coding">Coding ↗</Link>
+          <Link href="/journal/">Journal ↗</Link>
         </section>
       </Reveal>
     </>

@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { navItems } from "../../data/site";
 
 export default function NavLinks() {
-  const pathname = usePathname();
+  const path = usePathname();
+  const pathname = /^\/(projects|oshikatsu)(\/|$)/.test(path) ? "/journal" : path;
 
   return (
     <>

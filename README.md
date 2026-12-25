@@ -48,7 +48,7 @@ For an existing D1 database through 0003, back up the database, verify the migra
 
 1. Open `/photo-admin/`, create a Photography or 推し活 album, then upload into it or move matching photos there. A star marks concert albums. The name becomes public with the first published photograph. Choose a published member in the inspector to set the album cover. Cancel that choice to return to automatic selection.
 2. Open `/photo-admin/shows.html`. Supply the local date, artist and venue. Optionally add a title, city, Instagram post and one concert album. Save a draft first or explicitly publish the date and show. An album can be linked from multiple shows. Deleting a show keeps its photos. Only empty, unlinked albums can be deleted.
-3. Check `/about/#oshikatsu` and `/oshikatsu/` as a visitor. A published show without public photos remains readable. To withdraw photos, make them private separately. Removing a show does not hide public photos. Existing static records in `src/data/shows.ts` remain independent.
+3. Check `/journal/#oshikatsu` and `/oshikatsu/` as a visitor. A published show without public photos remains readable. To withdraw photos, make them private separately. Removing a show does not hide public photos. Existing static records in `src/data/shows.ts` remain independent.
 4. Use **Copy album link** on the album page. Album names can change without breaking shared URLs. Both Photography and 推し活 list their own public albums. Existing mixed albums are filtered separately, including cover selection and counts.
 
 ## Flight log
@@ -57,6 +57,6 @@ Open `/photo-admin/flights.html` as the site owner. Enter an IATA code or search
 
 The Worker stores records in the existing D1 binding and serves the ordered public log from `/api/flights?view=log`. Each entry points to a route in the same response. The original `/api/flights` endpoint retains aggregate totals. The build bundles the airport dictionary once in the Worker for search, validation and public coordinates. This feature does not write objects to R2.
 
-Flight numbers and aircraft models are optional. Publishing a leg makes both fields visible on About, including for previously published flights. Dates and drafts remain private. Enter the two-character airline code and one to four digits together, or leave both fields empty. Aircraft models are entered manually.
+Flight numbers and aircraft models are optional. Publishing a leg makes both fields visible on Journal, including for previously published flights. Dates and drafts remain private. Enter the two-character airline code and one to four digits together, or leave both fields empty. Aircraft models are entered manually.
 
 The airline prefix selects the logo for each published leg. The local name index in `src/data/airlines.json` matches files in `public/airlines`. Unknown codes are shown as text. Marks come from [spydogenesis/airlines-logo, 200x200_v2](https://github.com/spydogenesis/airlines-logo/tree/8c5f1ae3d25538bd1b649a7ad85b902528c612b6/airlines-logo/200x200_v2). The marks belong to their respective airlines. Review the source notice and individual airline usage guidelines before publication.

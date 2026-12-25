@@ -2,7 +2,7 @@ import SeattleTime from "../components/layout/SeattleTime";
 import Link from "next/link";
 import { FiArrowUpRight, FiGithub, FiLinkedin, FiMail } from "react-icons/fi";
 import Reveal from "../components/ui/Reveal";
-import GalleryCode from "../components/photography/GalleryCode";
+import JournalCover from "../components/globe/JournalCover";
 import HomePhotographyCover from "../components/photography/HomePhotographyCover";
 
 export default function Home() {
@@ -31,15 +31,13 @@ export default function Home() {
         </div>
       </Reveal>
       <Reveal delay={400}>
-        <Link href="/coding" className="editorial-interest">
+        <Link href="/journal/" className="editorial-interest">
           <div className="editorial-copy">
             <p className="eyebrow">02</p>
-            <h2>Coding.</h2>
-            <span className="editorial-cta">View projects <FiArrowUpRight aria-hidden="true"/></span>
+            <h2>Journal.</h2>
+            <span className="editorial-cta">Open journal <FiArrowUpRight aria-hidden="true"/></span>
           </div>
-          <div className="editorial-visual editorial-code" aria-hidden="true">
-            <GalleryCode />
-          </div>
+          <JournalCover />
         </Link>
       </Reveal>
     </section>

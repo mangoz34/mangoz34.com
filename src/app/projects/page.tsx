@@ -1,0 +1,130 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FiArrowUpRight, FiCpu, FiMusic, FiLayers, FiGlobe, FiCode, FiGithub } from "react-icons/fi";
+import GalleryDemo from "./GalleryDemo";
+import PageIntro from "../../components/ui/PageIntro";
+import Reveal from "../../components/ui/Reveal";
+import SectionHead from "../../components/ui/SectionHead";
+import { projects, technicalInterests, toolGroups } from "../../data/portfolio";
+
+const projectIcons = { cpu: FiCpu, music: FiMusic, layers: FiLayers, globe: FiGlobe };
+
+export const metadata: Metadata = {
+  title: "Projects",
+  description: "Software projects, research and tools.",
+};
+
+export default function Projects() {
+  return (
+    <>
+      <PageIntro
+        eyebrow="Journal"
+        title="Projects."
+      />
+
+      <Reveal immediate delay={220}>
+        <section className="section">
+          <SectionHead title="Selected projects">
+            <span className="date">
+              {String(projects.length).padStart(2, "0")} items
+            </span>
+          </SectionHead>
+
+          <div className="editorial-list coding-projects">
+            {projects.map((project) => {
+              const Icon = project.icon ? projectIcons[project.icon] : FiCode;
+              const content = (
+                <>
+                  <span className="coding-project-icon" aria-hidden="true"><Icon size={23} /></span>
+                  <div className="editorial-row-body">
+                    <h3>
+                      {project.title}
+                      {project.href && !project.map && (
+                        <FiArrowUpRight
+                          className="inline-arrow"
+                          size={16}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </h3>
+                    <p className="muted">{project.description}</p>
+                  </div>
+                  <span className="tags">{project.tags.join(" / ")}</span>
+                </>
+              );
+
+              if (project.map) {
+                return (
+                  <article key={project.title} className="editorial-row">
+                    {content}
+                    <div className="links project-links">
+                      <Link href={project.map}>Try the photo map ↗</Link>
+                      <Link href="/journal/#flight-log">Flight log ↗</Link>
+                      <a href={project.href}>GitHub ↗</a>
+                    </div>
+                  </article>
+                );
+              }
+              if (project.href) {
+                return (
+                  <a
+                    key={project.title}
+                    href={project.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="editorial-row editorial-row-link"
+                  >
+                    {content}
+                  </a>
+                );
+              }
+
+              return (
+                <article key={project.title} className="editorial-row">
+                  {content}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </Reveal>
+
+      <GalleryDemo />
+
+      <Reveal delay={160}>
+        <section className="section" aria-labelledby="technical-interests">
+          <h2 id="technical-interests">Technical interests</h2>
+          <ul className="coding-interests">
+            {technicalInterests.map(interest => <li key={interest}>{interest}</li>)}
+          </ul>
+        </section>
+      </Reveal>
+
+      <Reveal delay={160}>
+        <section className="section" aria-labelledby="coding-tools">
+          <h2 id="coding-tools">Tools</h2>
+          <div className="coding-tools">
+            {toolGroups.map((group) => (
+              <div className="coding-tool-group" key={group.title}>
+                <h3>{group.title}</h3>
+                <ul aria-label={group.title}>
+                  {group.tools.map((tool) => <li key={tool}>{tool}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="coding-links">
+            <a href="https://github.com/mangoz34" target="_blank" rel="noopener noreferrer"><FiGithub size={18} aria-hidden="true" /> More on GitHub <FiArrowUpRight size={15} aria-hidden="true" /></a>
+            <Link href="/about">More about me <FiArrowUpRight size={15} aria-hidden="true" /></Link>
+          </div>
+        </section>
+      </Reveal>
+
+      <Reveal delay={160}>
+        <section className="section personal-note">
+          <Link href="/journal/">← Journal</Link>
+        </section>
+      </Reveal>
+    </>
+  );
+}

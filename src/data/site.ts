@@ -14,12 +14,12 @@ export const siteConfig = {
   owner: "Jerry Chung",
   url: "https://mangoz34.com",
   email: "jerryh.chung@outlook.com",
-  description: "Jerry Chung’s photos, code and flight log. Based in Seattle.",
+  description: "Jerry Chung’s photographs, flights and concert journal. Based in Seattle.",
 } as const;
 
 export const navItems: NavItem[] = [
   { label: "Photography", href: "/photography" },
-  { label: "Coding", href: "/coding" },
+  { label: "Journal", href: "/journal" },
   { label: "About", href: "/about" },
 ];
 

@@ -222,7 +222,7 @@ async function save(id, data, submitted = false) {
       !data
         ? "已刪除紀錄。"
         : data.published
-          ? "已公開，重新開啟 About 即可查看。"
+          ? "已公開，重新開啟 Journal 即可查看。"
           : "已存為草稿，訪客看不到這筆紀錄。",
     );
   } catch (error) {

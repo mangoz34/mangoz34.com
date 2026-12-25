@@ -22,7 +22,7 @@ export default function CityFlights({ city }: { city: string }) {
     <div className="city-flights">
       Flight log
       {matching.map(code => (
-        <a key={code} href={`/about/?airport=${code}#flight-log`} aria-label={`Flights through ${code}`}>
+        <a key={code} href={`/journal/?airport=${code}#flight-log`} aria-label={`Flights through ${code}`}>
           {code} ↗
         </a>
       ))}

@@ -86,7 +86,7 @@ async function json(response, expectedStatus) {
 
 test("the built Worker serves all portfolio pages and their referenced CSS", async (t) => {
   const { send } = fixture(t);
-  for (const path of ["/", "/photography/", "/album/", "/oshikatsu/", "/coding/", "/about/", "/versions/"]) {
+  for (const path of ["/", "/photography/", "/album/", "/oshikatsu/", "/journal/", "/projects/", "/about/", "/versions/"]) {
     const response = await send(path);
     assert.equal(response.status, 200, path);
     assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);

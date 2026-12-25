@@ -15,13 +15,13 @@ import {
   isInternalShowHref,
   isValidShowDate,
   normalizeShowHref,
-} from "../src/app/about/showArchive.ts";
+} from "../src/app/journal/showArchive.ts";
 
 const IG_DOMAIN = ["instagram", "com"].join(".");
 const HTTPS = "https:";
 
 function loadLiveArchiveComponent() {
-  const sourcePath = resolve("src/app/about/LiveArchive.tsx");
+  const sourcePath = resolve("src/app/journal/LiveArchive.tsx");
   const source = readFileSync(sourcePath, "utf8");
   const { outputText } = ts.transpileModule(source, {
     fileName: sourcePath,
@@ -351,11 +351,11 @@ test("LiveArchive renders empty null state, external and internal links, unlinke
   assert.equal((html.match(/live-archive-city/g) ?? []).length, 1);
 });
 
-test("built About HTML preserves oshikatsu structure and omits empty archive or test fixtures", () => {
-  const aboutHtmlPath = resolve("out/about/index.html");
-  if (!existsSync(aboutHtmlPath)) return;
+test("built Journal HTML preserves oshikatsu structure and omits empty archive or test fixtures", () => {
+  const journalHtmlPath = resolve("out/journal/index.html");
+  if (!existsSync(journalHtmlPath)) return;
 
-  const html = readFileSync(aboutHtmlPath, "utf8");
+  const html = readFileSync(journalHtmlPath, "utf8");
   assert.equal((html.match(/id="oshikatsu"/g) ?? []).length, 1);
   assert.equal((html.match(/id="oshi-title"/g) ?? []).length, 1);
   assert.equal((html.match(/<iframe[^>]+jcphotographh\/embed\//g) ?? []).length, 1);
