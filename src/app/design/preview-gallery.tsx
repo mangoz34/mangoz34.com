@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PhotoGallery from "../../components/photography/PhotoGallery";
 import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitch";
+import GalleryFeedback, {
+  PHOTOGRAPHY_FEEDBACK_MESSAGES,
+} from "../../components/photography/GalleryFeedback";
 import SectionHead from "../../components/ui/SectionHead";
 import SegmentedControl from "../../components/ui/SegmentedControl";
 import type { PhotoItem } from "../../data/photos";
@@ -25,16 +28,67 @@ const fixtures: PhotoItem[] = sizes.map(([width, height, color], index) => ({
 
 const albums = [{ id: "horizontal", title: "Horizontal" }, { id: "vertical", title: "Vertical" }];
 const samples = ["Empty", "Single", "Mixed"] as const;
+const feedStates = ["Loading", "Empty", "Error", "Retrying", "Recovered"] as const;
+type FeedState = (typeof feedStates)[number];
 
 export default function PreviewGallery() {
   const [sample, setSample] = useState<(typeof samples)[number]>("Mixed");
+  const [feedState, setFeedState] = useState<FeedState>("Recovered");
   const [contact, setContact] = useState(false);
-  const photos = sample === "Empty" ? [] : sample === "Single" ? fixtures.slice(0, 1) : fixtures;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+  }, []);
+
+  function selectFeedState(next: FeedState) {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setFeedState(next);
+  }
+
+  function handleRetry() {
+    selectFeedState("Retrying");
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      if (retryRef.current && document.activeElement === retryRef.current) {
+        headingRef.current?.focus({ preventScroll: true });
+      }
+      setFeedState("Recovered");
+    }, 350);
+  }
+
+  const photos =
+    feedState === "Empty" || feedState === "Loading"
+      ? []
+      : sample === "Empty"
+        ? []
+        : sample === "Single"
+          ? fixtures.slice(0, 1)
+          : fixtures;
+  const status: "loading" | "ready" | "error" =
+    feedState === "Loading" || feedState === "Retrying"
+      ? "loading"
+      : feedState === "Error"
+        ? "error"
+        : "ready";
+  const hasRetried = feedState === "Retrying";
+  const showGallery = photos.length > 0 || status === "ready";
 
   return (
     <section className="section" aria-labelledby="mango-patterns">
       <p className="eyebrow">03 / Patterns</p>
-      <SectionHead title="Photography" id="mango-patterns" className="gallery-heading">
+      <SectionHead
+        title="Photography"
+        id="mango-patterns"
+        tabIndex={-1}
+        headingRef={headingRef}
+        className="gallery-heading"
+      >
         <GalleryLayoutSwitch contact={contact} onChange={setContact} />
       </SectionHead>
       <p className="muted">These are local test illustrations, not portfolio photographs.</p>
@@ -45,7 +99,30 @@ export default function PreviewGallery() {
         value={sample}
         onChange={setSample}
       />
-      <PhotoGallery key={sample} layout={contact ? "contact" : "masonry"} photos={photos} albums={albums} />
+      <SegmentedControl
+        label="Gallery feedback state"
+        className={styles.fixtures}
+        options={feedStates.map((label) => ({ value: label, label, content: label }))}
+        value={feedState}
+        onChange={selectFeedState}
+      />
+      <GalleryFeedback
+        status={status}
+        hasRetried={hasRetried}
+        hasVisiblePhotos={photos.length > 0}
+        messages={PHOTOGRAPHY_FEEDBACK_MESSAGES}
+        onRetry={handleRetry}
+        retryRef={retryRef}
+      />
+      {showGallery && (
+        <PhotoGallery
+          key={`${sample}-${feedState}`}
+          ready={status === "ready"}
+          layout={contact ? "contact" : "masonry"}
+          photos={photos}
+          albums={albums}
+        />
+      )}
     </section>
   );
 }

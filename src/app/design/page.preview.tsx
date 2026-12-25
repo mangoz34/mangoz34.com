@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ContrastCheck from "./_lab/contrast-check";
 import ContentTabs from "./_lab/content-tabs";
+import ActionExamples from "./_lab/action-examples";
 import PreviewGallery from "./preview-gallery";
 import styles from "./preview.module.css";
 
@@ -90,6 +91,7 @@ export default function DesignPreview() {
             },
           ]}
         />
+        <ActionExamples />
       </section>
       <PreviewGallery />
     </>

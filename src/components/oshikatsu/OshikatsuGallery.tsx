@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhotoAlbum, PhotoItem } from "../../data/photos";
 import GalleryLayoutSwitch from "../photography/GalleryLayoutSwitch";
+import GalleryFeedback, { OSHIKATSU_FEEDBACK_MESSAGES } from "../photography/GalleryFeedback";
 import PhotoGallery from "../photography/PhotoGallery";
 import SectionHead from "../ui/SectionHead";
 import { galleryContext } from "../photography/galleryNavigation";
@@ -56,19 +57,7 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
     setContact(next);
   }
 
-  const loadingGallery = status === "loading";
-  const retrying = loadingGallery && hasRetried;
   const showGallery = items.length > 0 || status === "ready";
-  const showRetry = status === "error" || retrying;
-  const message = retrying
-    ? "Retrying concert photos…"
-    : status === "error"
-      ? items.length
-        ? "Couldn’t load more concert photos. The available photos are still shown below."
-        : "Couldn’t load concert photos."
-      : loadingGallery && !items.length
-        ? "Loading concert photos…"
-        : "";
 
   const catalog = new Map(albums.map((album) => [album.id, album]));
   for (const { albumId } of items) {
@@ -97,22 +86,14 @@ export default function OshikatsuGallery({ photos = [], albums = [] }: Props) {
         </div>
       </SectionHead>
 
-      <div className="gallery-feedback">
-        <span role="status" className="muted">
-          {message}
-        </span>
-        {showRetry && (
-          <button
-            type="button"
-            ref={retryButton}
-            className="gallery-retry"
-            aria-disabled={retrying || undefined}
-            onClick={retry}
-          >
-            Retry gallery
-          </button>
-        )}
-      </div>
+      <GalleryFeedback
+        status={status}
+        hasRetried={hasRetried}
+        hasVisiblePhotos={items.length > 0}
+        messages={OSHIKATSU_FEEDBACK_MESSAGES}
+        onRetry={retry}
+        retryRef={retryButton}
+      />
 
       {showGallery && (
         <PhotoGallery

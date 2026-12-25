@@ -7,6 +7,7 @@ import PhotoGallery from "../../components/photography/PhotoGallery";
 import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitch";
 import { albumHref } from "../../components/photography/galleryNavigation";
 import SectionHead from "../../components/ui/SectionHead";
+import Button from "../../components/ui/Button";
 
 interface AlbumData { name: string; photos: PhotoItem[] }
 
@@ -64,10 +65,10 @@ export default function AlbumView() {
         <p className="eyebrow"><a href={`/${collection}/#albums`}>← {collection === "oshikatsu" ? "推し活" : "Photography"}</a></p>
         <h1>{album?.name ?? "Album"}</h1>
         {album ? <div className="about-links">
-          <button className="gallery-retry" onClick={share}>Copy album link</button>
+          <Button onClick={share}>Copy album link</Button>
           <span role="status">{copy === "Copied" ? copy : ""}</span>
           {copy && copy !== "Copied" && <input aria-label="Album link" readOnly value={copy} onFocus={e => e.target.select()} />}
-        </div> : <p role="status">{error || "Loading album…"} {error && <button className="gallery-retry" onClick={() => setAttempt(n => n + 1)}>Retry</button>}</p>}
+        </div> : <p role="status">{error || "Loading album…"} {error && <Button onClick={() => setAttempt(n => n + 1)}>Retry</Button>}</p>}
       </section>
       {album && <section className="section" aria-label="Album photos">
         <SectionHead id="gallery" title={album.photos.length === 1 ? "1 photo" : `${album.photos.length} photos`} tabIndex={-1} className="gallery-heading">

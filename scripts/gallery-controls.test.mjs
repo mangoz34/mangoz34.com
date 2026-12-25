@@ -1,35 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { resolve } from "node:path";
 import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-
-function transpileTsx(relativePath, overrides = {}) {
-  const sourcePath = resolve(relativePath);
-  const source = readFileSync(sourcePath, "utf8");
-  const { outputText } = ts.transpileModule(source, {
-    fileName: sourcePath,
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      jsx: ts.JsxEmit.React,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true,
-    },
-  });
-  const localRequire = createRequire(sourcePath);
-  const customRequire = (specifier) => {
-    if (specifier === "react") return React;
-    if (specifier in overrides) return overrides[specifier];
-    return localRequire(specifier);
-  };
-  const mod = { exports: {} };
-  const fn = new Function("require", "module", "exports", "React", outputText);
-  fn(customRequire, mod, mod.exports, React);
-  return mod.exports;
-}
+import { transpileTsx } from "./tsx-harness.mjs";
 
 const segmentedMod = transpileTsx("src/components/ui/SegmentedControl.tsx");
 const modeSwitchMod = transpileTsx("src/components/photography/ModeSwitch.tsx", {

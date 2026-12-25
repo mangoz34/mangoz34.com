@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { albumHref, type PhotoCollection } from "./galleryNavigation";
 import SectionHead from "../ui/SectionHead";
+import Button from "../ui/Button";
 
 interface Album {
   id: string;
@@ -28,10 +29,10 @@ export default function AlbumShelf({ collection }: { collection: PhotoCollection
     return () => controller.abort();
   }, [collection, attempt]);
 
-  if (failed) return <p role="status">Albums unavailable. <button className="gallery-retry" onClick={() => {
+  if (failed) return <p role="status">Albums unavailable. <Button onClick={() => {
     setFailed(false);
     setAttempt(value => value + 1);
-  }}>Retry albums</button></p>;
+  }}>Retry albums</Button></p>;
   if (!albums.length) return null;
   return (
     <section className="section" aria-labelledby="albums">

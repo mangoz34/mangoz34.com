@@ -353,3 +353,31 @@ Verified on Node v22.23.5:
 Review at `74b2743` exercised the actual ModeSwitch callback mapping and pointer event handlers, including cancelled drags and suppressed trailing clicks. Typecheck, lint and the full release gate passed on Node 26.11.1 with the isolated `38028c4` Worker (72 passed, 0 skipped). Compared with `fee60fe`, 20 server-rendered cases across the four gallery consumers and ThemeToggle produced identical markup with fixture data and stubbed child content. All 28 switch and related focus rule groups matched after resolving light and dark token values and the equivalent thumb translation.
 
 No browser preview was restarted for the refactor. Screenshot comparison, native pointer capture in the browser and physical touch/Safari remain unverified for these changes. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.
+
+## Mango UI · Actions and gallery feedback · refactor/mango-actions-feedback · 2026-12-25
+
+Branched `refactor/mango-actions-feedback` from `origin/plan/personal-site-next` (`3eb5e58`).
+- Implemented native `Button` (`src/components/ui/Button.tsx`, default `type="button"`, `.gallery-retry` styling, ref forwarding, focusable `busy` state via `aria-disabled="true"`, duplicate-activation blocking) and `IconButton` (`src/components/ui/IconButton.tsx`, required `label`, `.lightbox-btn` styling, ref forwarding, busy guard); adopted across gallery/album/show retry actions, album copy link, and Lightbox Copy link, Previous, Next, and Close controls while preserving native links, heading focus after retry, keyboard shortcuts, and pointer behavior.
+- Extracted shared `GalleryFeedback` (`src/components/photography/GalleryFeedback.tsx`, `resolveGalleryFeedback`) across `PhotographyGallery` and `OshikatsuGallery`, and `EmptyState` (`src/components/ui/EmptyState.tsx`) for confirmed empty collections in `PhotoGallery` while preserving the distinct unavailable deep-link notice (`Photo unavailable.`), mounted live regions, city resolution copy, and fallback photos.
+- Added interactive `Button`/`IconButton` examples (`src/app/design/_lab/action-examples.tsx`) and interactive `Loading`/`Empty`/`Error`/`Retrying`/`Recovered` gallery feedback states in `src/app/design/preview-gallery.tsx` using production components and synthetic fixtures; `/design/` remains excluded from the built Worker.
+- Extracted shared `scripts/tsx-harness.mjs` and added `scripts/gallery-feedback.test.mjs` (4 behavior tests covering `Button`/`IconButton` semantics and inactive callback blocking, `GalleryFeedback` states/retry, and `EmptyState`/unavailable notice), wired into `npm run verify:release`; updated `docs/design-system.md`.
+
+Verified on Node v22.23.5:
+- `npx tsc --noEmit`: passed.
+- `npm run lint`: passed.
+- `npm run verify:release` (includes `npm run build` and `worker-smoke.test.mjs` confirming `/design/` returns 404 in the built Worker): **75 passed, 0 failed, 1 skipped** (`PHOTO_ROLLBACK_WORKER` not set).
+
+Isolated local preview verification (workspace-root `preview.mjs`, sha256 `9f92199d...645ed`, `MANGO_PUBLIC_PREVIEW` unset, headless Google Chrome `158.0.8127.36` + Python Playwright `1.65.2`, external requests aborted, 3 synthetic 2×2 WebP fixtures seeded via port `4441`):
+- Empty & unavailable states: confirmed empty `/photography/` rendered `No photos yet.`; `/photography/?photo=missing-fixture-id` rendered `Photo unavailable.` inside `.gallery-empty`.
+- Error, busy retry & focus recovery: simulated initial `500` on `/api/gallery` showed `Couldn’t load the photo gallery.`; clicking `Retry gallery` showed `Retrying photo gallery…` with `aria-disabled="true"` while keeping focus on the retry button; duplicate click while busy was blocked (total `/api/gallery` fetches = 2); upon recovery (3 thumbnails), status cleared and focus moved to `H2#gallery`.
+- Desktop (`1440×900`, light) & Mobile (`375×812`, dark): 0 horizontal overflows, 0 page errors; Lightbox opened `Action Frame 2`, `Next photograph` → `Action Frame 3`, `Previous photograph` → `Action Frame 2`, `ArrowRight` → `Action Frame 3`, `Copy link` showed `Copied`, `Close photograph viewer` closed the dialog (`0` open) and restored focus to `BUTTON` (`View photograph: Action Frame 2`).
+
+- **Review follow-up**: Deduplicated `Button` and `IconButton` shared native button prop/busy/click-guard logic into `src/components/ui/actionButton.ts` (`actionButtonProps`) preserving both public APIs, refs, classes, tags, and DOM; applied `busy` to all four `IconButton` examples in `src/app/design/_lab/action-examples.tsx` while keeping `Set idle` operable; expanded `scripts/gallery-feedback.test.mjs` to assert ref forwarding, `aria-disabled="false"` remaining active, and `busy`/inactive callback blocking for both `Button` and `IconButton`. Re-verified on Node v22.23.5: `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` passed (75 passed, 0 failed, 1 skipped for `PHOTO_ROLLBACK_WORKER` not set; preview server not restarted).
+
+Unverified / limitations: physical mobile touchscreens, Safari/iOS trackpad/clipboard behavior, live `/design/` dev-server visual inspection, and `PHOTO_ROLLBACK_WORKER` rollback check remain unverified in this run. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.
+
+### PR #9 independent review
+
+At `b531d27`, Node 26.11.1 passed typecheck, lint and the complete release gate (76 passed, 0 skipped) with a separately built `f4f1b76` Worker for the local rollback rehearsal. This exercised isolated storage only.
+
+Compared 72 server-rendered Photography and Oshikatsu cases against `3eb5e58` using stubbed photo data, map and image rendering. Output matched after normalizing attribute order and the decorative copy icon’s aria-hidden flag. The lab rendered all 15 fixture-size × feedback combinations and both busy and idle action states. These checks cover markup and state selection. The Chrome run above preceded the final shared button helper and covered the public pages only. Browser testing of the lab, physical devices and hosted rollback remain separate.

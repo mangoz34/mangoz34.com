@@ -7,7 +7,7 @@
     "build": "next build && node sites-worker/build.mjs",
     "start": "next start",
     "lint": "next lint",
-    "verify:release": "npm run build && node --experimental-strip-types --test scripts/photo-release.test.mjs scripts/worker-smoke.test.mjs scripts/photo-places.test.mjs scripts/gallery-layout.test.mjs scripts/gallery-navigation.test.mjs scripts/gallery-controls.test.mjs scripts/globe.test.mjs scripts/show-archive.test.mjs"
+    "verify:release": "npm run build && node --experimental-strip-types --test scripts/photo-release.test.mjs scripts/worker-smoke.test.mjs scripts/photo-places.test.mjs scripts/gallery-layout.test.mjs scripts/gallery-navigation.test.mjs scripts/gallery-controls.test.mjs scripts/gallery-feedback.test.mjs scripts/globe.test.mjs scripts/show-archive.test.mjs"
   },
   "dependencies": {
     "exifr": "7.1.3",

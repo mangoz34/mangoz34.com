@@ -11,6 +11,7 @@ import {
 } from "../../data/photos";
 import { byCaptureDate, packPhotos, yearBreaks } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
+import EmptyState from "../ui/EmptyState";
 
 interface PhotoGalleryProps {
   ready?: boolean;
@@ -182,12 +183,12 @@ export default function PhotoGallery({
 
   if (photos.length === 0) {
     return (
-      <div className="gallery-empty">
-        <div className="gallery-empty-frame" aria-hidden="true">
-          <FiCamera size={28} />
-        </div>
-        {notice || <p className="gallery-empty-title">No photos yet.</p>}
-      </div>
+      <EmptyState
+        icon={<FiCamera size={28} />}
+        title={unavailable ? undefined : "No photos yet."}
+      >
+        {notice || undefined}
+      </EmptyState>
     );
   }
 
