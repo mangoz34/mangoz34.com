@@ -350,4 +350,6 @@ Verified on Node v22.23.5:
 - `npm run lint`: passed.
 - `npm run verify:release` (includes `npm run build` and `worker-smoke.test.mjs` confirming `/design/` remains excluded from the built Worker): **71 passed, 0 failed, 1 skipped** (`PHOTO_ROLLBACK_WORKER` not set).
 
-Unverified / limitations: no new browser preview server was restarted or launched for this refactor (per instruction not to restart `preview.mjs` or open another server); visual screenshot diffing, live pointer-capture drag in a browser, physical touchscreens/Safari, and `PHOTO_ROLLBACK_WORKER` rollback check remain for subsequent review/preview. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.
+Review at `74b2743` exercised the actual ModeSwitch callback mapping and pointer event handlers, including cancelled drags and suppressed trailing clicks. Typecheck, lint and the full release gate passed on Node 26.11.1 with the isolated `38028c4` Worker (72 passed, 0 skipped). Compared with `fee60fe`, 20 server-rendered cases across the four gallery consumers and ThemeToggle produced identical markup with fixture data and stubbed child content. All 28 switch and related focus rule groups matched after resolving light and dark token values and the equivalent thumb translation.
+
+No browser preview was restarted for the refactor. Screenshot comparison, native pointer capture in the browser and physical touch/Safari remain unverified for these changes. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.
