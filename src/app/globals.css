@@ -534,7 +534,7 @@ a.editorial-photo { cursor:zoom-in; }
 @media (max-width:760px) { .album-shelf { grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 12px; } }
 @media (max-width:420px) { .album-shelf a:only-child { grid-column:1/-1; } }
 
-.journal-cover { overflow:hidden; border-radius:4px; background:#101418; }
+.journal-cover { overflow:hidden; border-radius:4px; background:transparent; }
 .journal-cover canvas { position:absolute; width:102%; max-width:none; top:1%; left:-1%; }
 .journal-intro .about-links { gap:12px 24px; }
 #flight-log,#oshikatsu { scroll-margin-top:24px; }

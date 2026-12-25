@@ -1,15 +1,15 @@
 .layout {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,56px)}
-.stage {touch-action:none;overscroll-behavior:contain;background:#101418;color:#f6f5f0;border-radius:8px;overflow:hidden;min-width:0}
+.stage {touch-action:none;overscroll-behavior:contain;background:transparent;color:var(--fg);border-radius:8px;overflow:hidden;min-width:0}
 .stage canvas {display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab}
 .stage canvas:active {cursor:grabbing}
-.stage canvas:focus-visible {outline:2px solid #ffb454;outline-offset:-4px}
+.stage canvas:focus-visible {outline:2px solid var(--accent);outline-offset:-4px}
 .controls,.row {display:flex;align-items:center;gap:10px}
-.controls {justify-content:center;padding:0 8px 18px;flex-wrap:wrap}
+.controls {justify-content:center;padding:6px 8px 14px;flex-wrap:wrap}
 .controls button,.panel button {cursor:pointer;min-height:40px}
-.controls button {width:40px;display:grid;place-items:center;border:1px solid #424b54;border-radius:6px}
+.controls button {width:40px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px}
 .controls button:disabled {opacity:.45;cursor:default}
-.controls button:hover,.controls button:focus-visible {color:#ffb454}
-.controls small {color:#c0cad2;font-size:13px}
+.controls button:hover,.controls button:focus-visible {color:var(--accent);border-color:var(--accent)}
+.controls small {color:var(--muted);font-size:13px}
 .panel {min-width:0;font-size:15px}
 .panel h2 {font-size:clamp(28px,3vw,38px);margin:0 0 12px}
 .panel small {display:block;color:var(--muted);font-size:13px}

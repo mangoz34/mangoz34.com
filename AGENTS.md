@@ -23,6 +23,7 @@ Shared project instructions for Codex, Google Antigravity, and other coding agen
 
 ## Verification and Git
 - Work on refactor/v2 unless owner directs otherwise. Never merge into main or deploy without explicit approval. Do not discard uncommitted work.
+- Follow Conventional Commits (e.g. `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`) with a concise, imperative subject line; keep commits focused and explain non-obvious context in the body when needed.
 - Inspect package.json before running commands. Run npm ci as needed, npm run build, npx tsc --noEmit and the appropriate lint command. Inspect mobile/desktop and light/dark when tooling permits.
 - Do not claim a test passed unless actually run. Report blockers, regressions and assumptions. Keep changes focused; avoid unrelated formatting or cleanup.
 - After meaningful changes update the relevant design docs and docs/development-status.md with summary, verified checks, known issues and next step. Do not mark unverified work complete.

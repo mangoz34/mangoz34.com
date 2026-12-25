@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import previewStyles from "./PhotoMap.module.css";
 import CityFlights from "./CityFlights";
-import Globe from "../globe/Globe";
+import Globe, { type GlobeTarget } from "../globe/Globe";
 import styles from "../globe/globe.module.css";
 import { FiMapPin } from "react-icons/fi";
 import { loadPlaces } from "../../../public/photo-places";
 import type { PhotoItem } from "../../data/photos";
+import { clusterPlaces, createTierTracker, type MapZoomTier } from "./mapClusters";
 
 type Lookup = Awaited<ReturnType<typeof loadPlaces>>;
 type Group = NonNullable<ReturnType<Lookup>> & { frames: PhotoItem[] };
@@ -58,7 +59,13 @@ interface Props {
   resolving: boolean;
 }
 
-function CityPreview({ city, below }: { city: Group; below: boolean }) {
+interface PreviewTarget {
+  id: string;
+  label: string;
+  frames: readonly PhotoItem[];
+}
+
+function CityPreview({ city, below }: { city: PreviewTarget; below: boolean }) {
   const [index, setIndex] = useState(0);
   const count = city.frames.length;
 
@@ -88,7 +95,7 @@ function CityPreview({ city, below }: { city: Group; below: boolean }) {
     <figure className={previewStyles.preview} data-below={below} aria-hidden="true">
       <Image key={photo.id} src={photo.thumbnailSrc ?? photo.src} alt="" fill sizes="180px" />
       <figcaption>
-        <span>{city.name}</span>
+        <span>{city.label}</span>
         {count > 1 && (
           <span>
             {current + 1} / {count}
@@ -101,7 +108,24 @@ function CityPreview({ city, below }: { city: Group; below: boolean }) {
 
 export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving }: Props) {
   const [preview, setPreview] = useState<{ id: string; below: boolean } | null>(null);
-  const hovered = groups.find((city) => city.id === preview?.id);
+  const [tier, setTier] = useState<MapZoomTier>("overview");
+  const [target, setTarget] = useState<GlobeTarget | null>(null);
+  const targetSeq = useRef(0);
+  const tierTracker = useRef<ReturnType<typeof createTierTracker> | null>(null);
+  const handleZoomChange = useCallback((nextZoom: number) => {
+    if (!tierTracker.current) {
+      tierTracker.current = createTierTracker((nextTier) => setTier(nextTier), 1);
+    }
+    tierTracker.current.update(nextZoom);
+  }, []);
+  const clusters = useMemo(() => clusterPlaces(groups, tier), [groups, tier]);
+  const hovered: PreviewTarget | undefined = useMemo(() => {
+    if (!preview) return undefined;
+    const cluster = clusters.find((item) => item.id === preview.id);
+    if (cluster) return cluster;
+    const city = groups.find((item) => item.id === preview.id);
+    return city ? { id: city.id, label: city.name, frames: city.frames } : undefined;
+  }, [clusters, groups, preview]);
   function showPreview(id: string | null, below = false) {
     setPreview(id ? { id, below } : null);
   }
@@ -109,18 +133,42 @@ export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving 
     setPreview(null);
     onSelect(selected === id ? "" : id);
   }
+  function selectPin(id: string) {
+    setPreview(null);
+    const cluster = clusters.find((item) => item.id === id);
+    if (cluster && cluster.nextZoom !== null) {
+      targetSeq.current += 1;
+      setTarget({
+        lat: cluster.lat,
+        lon: cluster.lon,
+        zoom: cluster.nextZoom,
+        seq: targetSeq.current,
+      });
+      return;
+    }
+    toggleCity(id);
+  }
   const pins = useMemo(
     () =>
-      groups.map((city) => ({
-        id: city.id,
-        label: city.name,
-        lat: city.lat,
-        lon: city.lon,
+      clusters.map((cluster) => ({
+        id: cluster.id,
+        label: cluster.label,
+        lat: cluster.lat,
+        lon: cluster.lon,
       })),
-    [groups],
+    [clusters],
   );
-  const focus = pins.find((pin) => pin.id === selected) ?? pins[0];
-  const active = groups.find(city => city.id === selected);
+  // Keep focus anchored on the stable city groups so zooming between tiers
+  // never changes origin and snaps the globe back to 1×.
+  const focus = useMemo(() => {
+    const city = groups.find((item) => item.id === selected) ?? groups[0];
+    return city ? { id: city.id, label: city.name, lat: city.lat, lon: city.lon } : undefined;
+  }, [groups, selected]);
+  const selectedPinId = useMemo(
+    () => (selected ? clusters.find((c) => c.cities.some((city) => city.id === selected))?.id : undefined),
+    [clusters, selected],
+  );
+  const active = groups.find((city) => city.id === selected);
   return (
     <section id="photo-map" tabIndex={-1} className="section world-map" aria-labelledby="map-title">
       <div className={styles.layout}>
@@ -131,9 +179,11 @@ export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving 
             pins={pins}
             labels="offset"
             focus={focus}
-            selectedId={selected}
-            onSelect={toggleCity}
+            target={target}
+            selectedId={selectedPinId}
+            onSelect={selectPin}
             onHover={showPreview}
+            onZoomChange={handleZoomChange}
           />
           {hovered && preview && (
             <CityPreview key={hovered.id} city={hovered} below={preview.below} />
