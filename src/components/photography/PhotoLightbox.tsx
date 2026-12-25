@@ -5,7 +5,7 @@ import CopyLink from "./CopyLink";
 import ModeSwitch from "./ModeSwitch";
 import IconButton from "../ui/IconButton";
 import Image from "next/image";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiShuffle, FiX } from "react-icons/fi";
 import type { PhotoItem } from "../../data/photos";
 
@@ -28,11 +28,12 @@ export default function PhotoLightbox({
   city,
   onLocate,
 }: PhotoLightboxProps) {
+  const positionId = useId();
   const [photoOnly, setPhotoOnly] = useState(false);
   const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const touchStart = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < photos.length;
   const currentPhoto = isOpen ? photos[activeIndex] : null;
@@ -69,6 +70,15 @@ export default function PhotoLightbox({
   }, [isOpen]);
 
   useLayoutEffect(() => {
+    touchStart.current = null;
+    // A new print can replace the focused caption or its map link.
+    const dialog = dialogRef.current;
+    if (dialog?.open && !dialog.contains(document.activeElement)) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [currentPhoto?.id, photoOnly]);
+
+  useLayoutEffect(() => {
     const figure = figureRef.current;
     const slot = figure?.parentElement;
     if (!figure || !slot || !currentPhoto) return;
@@ -98,25 +108,16 @@ export default function PhotoLightbox({
     return () => observer.disconnect();
   }, [currentPhoto, photoOnly]);
 
-  useEffect(() => {
-    if (!isOpen || activeIndex === null) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.defaultPrevented || !hasMultiple || activeIndex === null ||
-          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
-          event.target instanceof HTMLInputElement) return;
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        onStep(-1);
-      } else if (event.key === "ArrowRight") {
-        event.preventDefault();
-        onStep(1);
-      }
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDialogElement>) {
+    // The display switch consumes its own arrows. Leave the fallback link selectable.
+    if (event.defaultPrevented || !hasMultiple || event.nativeEvent.isComposing ||
+        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+        event.target instanceof HTMLInputElement) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      onStep(event.key === "ArrowLeft" ? -1 : 1);
     }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, hasMultiple, activeIndex, onStep]);
+  }
 
   function handlePrev() {
     if (!hasMultiple || activeIndex === null) return;
@@ -136,15 +137,17 @@ export default function PhotoLightbox({
 
   function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
     touchStart.current = null;
-    if (!hasMultiple || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1) return;
-    const { clientX, clientY } = event.touches[0];
-    touchStart.current = { x: clientX, y: clientY };
+    if (!hasMultiple || event.touches.length !== 1 || (window.visualViewport?.scale ?? 1) > 1 ||
+        (event.target instanceof Element && event.target.closest("button, figcaption"))) return;
+    const { identifier, clientX, clientY } = event.touches[0];
+    touchStart.current = { id: identifier, x: clientX, y: clientY };
   }
 
   function handleTouchEnd(event: React.TouchEvent<HTMLDivElement>) {
     const start = touchStart.current;
     touchStart.current = null;
-    if (!start || event.touches.length || event.changedTouches.length !== 1) return;
+    if (!start || !hasMultiple || event.touches.length || event.changedTouches.length !== 1 ||
+        event.changedTouches[0].identifier !== start.id || (window.visualViewport?.scale ?? 1) > 1) return;
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) < 48 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
@@ -165,6 +168,11 @@ export default function PhotoLightbox({
       ref={dialogRef}
       className="lightbox"
       aria-label={currentPhoto?.title || currentPhoto?.alt || "Photograph viewer"}
+      aria-describedby={hasMultiple && currentPhoto ? positionId : undefined}
+      onKeyDown={handleKeyDown}
+      onTouchStartCapture={(event) => {
+        if (event.touches.length > 1) touchStart.current = null;
+      }}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -177,8 +185,13 @@ export default function PhotoLightbox({
           data-photo-only={photoOnly}
         >
           <div className="lightbox-bar">
-            <span className="lightbox-counter" aria-live="polite" aria-atomic="true">
-              {shuffled && <FiShuffle aria-label="Shuffle" style={{ display: "inline", marginRight: 5 }} />}
+            {hasMultiple && activeIndex !== null && (
+              <span className="sr-only" id={positionId} role="status" aria-atomic="true">
+                {shuffled && "Shuffle. "}Photograph {activeIndex + 1} of {photos.length}
+              </span>
+            )}
+            <span className="lightbox-counter" aria-hidden="true">
+              {shuffled && <FiShuffle />}
               {hasMultiple && activeIndex !== null
                 ? `${String(activeIndex + 1).padStart(2, "0")} / ${String(photos.length).padStart(2, "0")}`
                 : ""}

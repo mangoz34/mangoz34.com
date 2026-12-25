@@ -6,11 +6,13 @@ import { beginShuffle, galleryContext, stepShuffle, type Shuffle } from "./galle
 import { FiCamera, FiShuffle } from "react-icons/fi";
 import {
   filterPhotosByAlbum,
+  getAlbumFilters,
   type PhotoAlbum,
   type PhotoItem,
 } from "../../data/photos";
 import { byCaptureDate, packPhotos, yearBreaks } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
+import CountedLabel from "../ui/CountedLabel";
 import EmptyState from "../ui/EmptyState";
 
 interface PhotoGalleryProps {
@@ -64,16 +66,10 @@ export default function PhotoGallery({
     return () => cancelAnimationFrame(frame);
   }, [activePhotoId]);
 
-  const visibleAlbums = useMemo(
-    () =>
-      albums.filter((album) =>
-        photos.some((photo) => photo.albumId === album.id),
-      ),
-    [albums, photos],
-  );
-
+  const visibleAlbums = useMemo(() => getAlbumFilters(photos, albums), [photos, albums]);
   // A renamed or retired album must not strand a valid public photo.
-  const albumId = visibleAlbums.some(album => album.id === selectedAlbumId) ? selectedAlbumId : null;
+  const selectedAlbum = visibleAlbums.find(album => album.id === selectedAlbumId);
+  const albumId = selectedAlbum?.id ?? null;
   const visiblePhotos = useMemo(
     () => byCaptureDate(filterPhotosByAlbum(photos, albumId)),
     [photos, albumId],
@@ -111,11 +107,6 @@ export default function PhotoGallery({
   const packed = useMemo(() => masonry && metrics && metrics.columns > 1 && metrics.width > 0
     ? packPhotos(visiblePhotos, metrics.width, metrics.columns, metrics.gap)
     : null, [masonry, metrics, visiblePhotos]);
-
-  const selectedAlbum = useMemo(
-    () => visibleAlbums.find((album) => album.id === albumId) ?? null,
-    [visibleAlbums, albumId],
-  );
 
   const ordered = useMemo(() => {
     if (!deck?.length) return visiblePhotos;
@@ -198,30 +189,19 @@ export default function PhotoGallery({
       {(visibleAlbums.length > 0 || visiblePhotos.length > 1) && (
         <div className="album-bar" role="group" aria-label="Browse photographs">
           {visibleAlbums.length === 0 && <span className="date">{photos.length} frames</span>}
-          {visibleAlbums.length > 0 && (
+          {visibleAlbums.length > 0 && [
+            { id: null, title: "All", count: photos.length }, ...visibleAlbums,
+          ].map(album => (
             <button
+              key={album.id === null ? "all" : `album:${album.id}`}
               type="button"
               className="album-tab"
-              aria-pressed={albumId === null}
-              onClick={() => chooseAlbum(null)}
+              aria-pressed={albumId === album.id}
+              onClick={() => chooseAlbum(album.id)}
             >
-              All <span className="album-count">{photos.length}</span>
+              <CountedLabel variant="album" label={album.title} count={album.count} />
             </button>
-          )}
-          {visibleAlbums.map((album) => {
-            const count = photos.filter((p) => p.albumId === album.id).length;
-            return (
-              <button
-                key={album.id}
-                type="button"
-                className="album-tab"
-                aria-pressed={albumId === album.id}
-                onClick={() => chooseAlbum(album.id)}
-              >
-                {album.title} <span className="album-count">{count}</span>
-              </button>
-            );
-          })}
+          ))}
           {visiblePhotos.length > 1 && (
             <button className="album-tab shuffle" type="button" data-origin="shuffle" onClick={startShuffle}>
               <FiShuffle aria-hidden="true" /> Shuffle

@@ -175,7 +175,6 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .album-tab[aria-pressed="true"] { color:var(--fg); font-weight:500; }
 .album-tab[aria-pressed="true"]::after { content:""; position:absolute; left:0; right:0; bottom:-3px; height:2px; background:var(--accent); }
 .album-tab:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); }
-.album-count { flex-shrink:0; font-family:var(--font-mono),monospace; font-size:11px; color:var(--muted); }
 .album-description { overflow-wrap:anywhere; margin:0; max-width:60ch; font-size:15px; }
 
 /* Keep Masonry image-only. The lightbox retains full photo details. */
@@ -272,6 +271,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   background:transparent;
   box-shadow:none;
 }
+.lightbox-counter svg { display:inline; margin-inline-end:5px; }
 .lightbox-counter { font-family:var(--font-mono),monospace; font-size:12px; color:#a1a1aa; letter-spacing:.06em; }
 .lightbox-stage { position:relative; display:grid; grid-template-rows:minmax(0,1fr); grid-template-columns:auto minmax(0,1fr) auto; align-items:center; justify-items:center; gap:clamp(8px,2vw,24px); min-height:0; }
 .lightbox-shell { cursor:zoom-out; grid-template-columns:minmax(0,1fr); }
@@ -425,9 +425,10 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 }
 .place-clear,.map-index button[aria-pressed="true"],.world-map button:hover { color:var(--accent); border-color:var(--accent); }
 .world-map { margin-top:42px; padding-bottom:0; }
+.map-index button,.place-clear { max-inline-size:100%; overflow-wrap:anywhere; }
+.map-index button svg,.place-clear svg { flex:none; }
 .map-index { display:flex; flex-wrap:wrap; gap:8px; }
 .map-index { margin:16px 0 10px; }
-.map-index span { color:var(--muted); font:12px var(--font-mono),monospace; }
 .world-map small a { text-decoration:underline; }
 .world-map button:focus-visible,.place-clear:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .editorial-row .project-links { grid-column:2/-1; font-size:14px; text-decoration:underline; text-underline-offset:4px; text-decoration-color:var(--accent); }
