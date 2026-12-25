@@ -381,3 +381,16 @@ Unverified / limitations: physical mobile touchscreens, Safari/iOS trackpad/clip
 At `b531d27`, Node 26.11.1 passed typecheck, lint and the complete release gate (76 passed, 0 skipped) with a separately built `f4f1b76` Worker for the local rollback rehearsal. This exercised isolated storage only.
 
 Compared 72 server-rendered Photography and Oshikatsu cases against `3eb5e58` using stubbed photo data, map and image rendering. Output matched after normalizing attribute order and the decorative copy icon’s aria-hidden flag. The lab rendered all 15 fixture-size × feedback combinations and both busy and idle action states. These checks cover markup and state selection. The Chrome run above preceded the final shared button helper and covered the public pages only. Browser testing of the lab, physical devices and hosted rollback remain separate.
+
+## Mango UI · Review follow-up · 2026-12-25
+
+[PR #10](https://github.com/mangoz34/mangoz34.com/pull/10) targets `plan/personal-site-next` at `d51b57b`. The v2 reference remains available at `51def67`. The two histories were kept separate.
+
+- The viewer ignores gestures on captions and buttons, cancels interrupted touches, and returns focus to Close when a new print removes a focused caption. It retains the existing zoom and direction thresholds, share controls, shuffle and map links.
+- Album and city counts share CountedLabel. In an isolated server render of PhotoGallery with 1,000 frames assigned round-robin to 100 albums, reads of albumId fell from 105,050 to 1,000. This measures property reads, not elapsed time.
+- Album shelves, album detail and show lists keep a busy retry action mounted. Each feature specifies where to return focus if the visitor stayed on Retry. The lab retains the gallery across populated feed states and has a Long metadata fixture.
+- Named switch variants share their indicator, palette and input direction. Native actions use component styles. The updated handoff directs new branches to the integration branch.
+
+At `29433d0`, Node 24.24.0 passed TypeScript, lint, build and 82/82 release tests using a separately built Worker from `1ad9c3f` for the isolated rollback. The [first Node 22 CI run](https://github.com/mangoz34/mangoz34.com/actions/runs/51855474618) passed 81 tests and skipped only the optional previous-Worker check. Chrome passed at 375, 768 and 1440 px with synthetic photos, long album labels, theme reload, keyboard and touch events, retry failure, success and focus retention. The follow-up extends browser coverage to bidirectional RTL dragging and empty show results.
+
+The browser script intercepts all requests against the static export. It does not exercise a live Worker. The workspace preview launcher was unavailable. Repeat the full preview, physical touch and Safari checks separately before publication. No hosted data, migrations or deployment changes were made.

@@ -23,7 +23,7 @@ Historical baseline notes: earlier v18–v26 milestones and the pre-sync design 
 ## P0 · Branch verification (completed on `plan/personal-site-next` / `test/p0-map-release`)
 
 - [x] Repeatable packaged-Worker gate (`npm run verify:release`) covering routes, assets, anonymous access, all 5 migrations (`0000`–`0004`), photo/album/flight/show lifecycles, upload failure recovery, and globe/cluster tests. See [photo release checkpoint](photo-release-checkpoint.md).
-- [x] CI workflow (`.github/workflows/ci.yml`) runs `npm ci`, `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` on Node 22 for `main`, `refactor/v2`, and `plan/personal-site-next` without deploying.
+- [x] CI workflow (`.github/workflows/ci.yml`) runs `npm ci`, `npx tsc --noEmit`, `npm run lint`, `npm run verify:release` on Node 22 and isolated Chromium checks on the static export for `main`, `refactor/v2`, and `plan/personal-site-next` without deploying.
 - [x] Local Worker rollback rehearsal verified against an isolated build of `38028c4` (`PHOTO_ROLLBACK_WORKER`, 68/68 passed, 0 skipped on `c2bf26f` with Node 26.11.1; also 65/65 on `385517a`).
 - [x] Isolated local preview verified in headless Chrome (`preview.mjs`, 8 local WebP fixtures): 375 / 768 / 1440 px × light/dark/system, overview cluster preview keeping primary `"Tokyo"` caption on frame 5, cluster click-to-zoom, simulated touch pinch, city filtering, and lightbox open/switch/Escape focus & `scrollY` restoration.
 
@@ -41,7 +41,8 @@ Historical baseline notes: earlier v18–v26 milestones and the pre-sync design 
 - [x] Contact Sheet and Masonry share album filters, capture-date ordering, and the lightbox.
 - [x] Gallery distinguishes loading, confirmed empty, and failed requests with in-page retry.
 - [x] Shared `SectionHead`, `SegmentedControl`, and `PageIntro` extracted under `src/components/ui/`.
-- [ ] After P0 sign-off, proceed with Mango UI component/style inventory (see [UI plan](v2-design-system-plan.md)) while preserving confirmed Photo Map behavior.
+- [x] Share gallery layout and status, viewer actions, counted labels and explicit control variants. Preserve the confirmed map behavior.
+- [ ] Inventory remaining repeated patterns across pages before adding new primitives. See the [UI plan](v2-design-system-plan.md).
 - [ ] Review project links, dates, résumé, contact links, concert entries, alt text, and public location precision with Jerry before publication.
 
 ## P2 · Expand only where useful
