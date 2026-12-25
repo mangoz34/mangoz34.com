@@ -1,9 +1,12 @@
 # Development handoff
 
-Read [current priorities](v2-refactor-plan.md) and [verification notes](development-status.md) before editing. Work on refactor/v2. Keep the existing Sites publication separate from GitHub changes.
+Updated 2026-12-25 · Active integration branch `plan/personal-site-next` (historical v2 baseline on `refactor/v2`).
 
-- Start with the Worker smoke tests in P0. See the [README](../README.md) for runtime boundaries. Use isolated storage for write tests.
-- For content changes, check both src/data and the route components. Home contains its own social links. Check the PDF linked from About separately.
-- For photography, trace PhotographyGallery → PhotoGallery → PhotoLightbox. The public albumId currently uses the album name. The owner API also exposes a stable albumKey. Check rename behavior before changing either contract.
-- Preserve the personal, editorial direction and equal emphasis on photography and coding. Follow [Mango UI](design-system.md). Consult Git history for earlier experiments.
-- Record checks and remaining risks in development-status.md. Keep hosting identity, credentials, private photo data and production exports out of commits.
+Read [Photo Map P0 plan](photo-map-preview-plan.md), [current priorities](v2-refactor-plan.md), and [verification notes](development-status.md) before editing. Keep Sites publication separate from GitHub review branches, and never merge to `main` or deploy without explicit approval.
+
+- Start with `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release`. See [README](../README.md) for runtime boundaries and migrations (`drizzle/0000`–`0004`). Always use isolated storage for local write or preview tests.
+- Navigation is Photography (`/photography/`), Journal (`/journal/`, hosting Flight Log, concert Live Archive, and Projects shortcut), and About (`/about/`). Projects live at `/projects/` (Worker redirects `/coding` and `/work` to `/projects`); standalone concert photos live at `/oshikatsu/` and standalone albums at `/album/`.
+- For content changes, check both `src/data/` and the route components. Home (`src/app/page.tsx`) contains its own social links; check the résumé PDF linked from About separately.
+- For photography, trace `PhotographyGallery` → `PhotoGallery` → `PhotoLightbox`, and `PhotoMap` → `mapClusters` / `Globe`. Keep PR #6's confirmed Photo Map behavior (cluster previews cycle member frames under the primary cluster label). Check album ID/rename contracts in `sites-worker/index.mjs` before changing gallery or owner APIs (`sites-worker/admin/` covers photos/albums, flights, and shows).
+- Preserve the personal, minimal editorial direction and follow [Mango UI](design-system.md). Reuse existing primitives in `src/components/ui/` (`SectionHead`, `SegmentedControl`, `PageIntro`, `Reveal`) before adding new abstractions.
+- Record verified checks and remaining risks in `docs/development-status.md`. Keep hosting identity, credentials, private photo data, and production exports out of commits.

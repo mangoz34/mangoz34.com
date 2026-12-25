@@ -1,53 +1,49 @@
 # mangoz34.com roadmap
 
-Updated 2026-12-18 · [Live site](https://mangoz34.com) · Sites v26 · GitHub baseline `38c01d7`
+Updated 2026-12-25 · Active integration branch `plan/personal-site-next` · Live site [mangoz34.com](https://mangoz34.com) (Sites v32+)
 
-Jerry's homepage gives photography and coding equal weight. Keep the short introduction, photography cover, code sample and About link. Let visitors browse photographs without signing in and find projects before employment history. The next milestone is a reliable photo publishing workflow and a site ready to lose its “currently being refactored” notice.
+Jerry's homepage gives photography and personal interests equal weight alongside coding. Keep the short introduction, photography cover, Journal cover and About link. Let visitors browse photographs, flights and projects without signing in. Preserve the user-confirmed Photo Map cluster captions (see [Photo Map P0 plan](photo-map-preview-plan.md)) and keep release restrictions intact.
 
-See [the verification log](development-status.md) for the v26 Photo Map previews, filter toggles and globe gesture handling.
+See [the verification log](development-status.md) for verified runs and open checks.
 
-## What shipped in v18
+## Current architecture (`plan/personal-site-next`)
 
-| Area | v18 behavior | Where to edit |
+| Area | Current behavior | Where to edit |
 | --- | --- | --- |
-| Home | Photography first, selected cover with camera fallback, Coding second | `src/app/page.tsx`, `HomePhotographyCover.tsx` |
-| Photography | Uploaded and local photos, album filters, Masonry and Contact Sheet, lightbox with optional metadata | `src/components/photography/`, `src/data/photos.ts` |
-| Photo Map | Zoomable world map below Photography, grouped city markers and gallery links. Upload, edit and bulk location hints use the same local index | `PhotoMap.tsx`, `public/photo-places.js`, `scripts/build-cities.py` |
-| Coding and About | Projects, experience, interests, tools, education, contact and résumé. Legacy /work points to /coding | `src/app/`, `src/data/portfolio.ts`, `src/data/site.ts` |
-| Photo management | Owner UI for uploads, metadata, visibility, albums, bulk changes and cover selection | `sites-worker/admin/`, `sites-worker/index.mjs` |
-| Hosting | Next.js static export bundled into a Sites Worker. D1 stores records and settings. R2 stores image variants | `sites-worker/build.mjs`, `drizzle/` |
+| Home | Photography cover first, Journal globe cover second, short intro and social links | `src/app/page.tsx`, `HomePhotographyCover.tsx`, `JournalCover.tsx` |
+| Photography & Albums | Public gallery (`photography` collection), album shelf, standalone `/album/`, Masonry and Contact Sheet, shared lightbox and URL state | `src/components/photography/`, `src/app/photography/`, `src/app/album/` |
+| Photo Map | Vector Monochrome Relief globe with zoom-tier clustering (`2.2×` / `4.5×`, 200 km same-country overview merge). Cluster hover previews cycle member frames under the primary cluster label; city list keeps individual city names | `src/components/photography/PhotoMap.tsx`, `mapClusters.ts`, `src/components/globe/` |
+| Journal & Projects | `/journal/` hosts the Flight Log globe, concert Live Archive and Projects shortcut; `/projects/` lists selected projects (Worker redirects `/coding` and `/work` to `/projects`); `/oshikatsu/` hosts the standalone concert photo gallery | `src/app/journal/`, `src/app/projects/`, `src/app/oshikatsu/`, `src/components/oshikatsu/` |
+| About & History | Seattle intro, experience, education, contact and résumé on `/about/`; site history on `/versions/` | `src/app/about/`, `src/app/versions/`, `src/data/` |
+| Owner management | Authenticated Worker admin UI for photos/albums/collections (`index.html`), flights (`flights.html`), and draft/public shows (`shows.html`) | `sites-worker/admin/`, `sites-worker/index.mjs` |
+| Hosting & Storage | Next.js static export bundled into a Sites Worker. D1 (`drizzle/0000`–`0004`) stores photos, albums, flights and shows; R2 stores display/thumb variants | `sites-worker/build.mjs`, `drizzle/` |
 
-GitHub revision `005821e` contains a separate design experiment. Its map, token file and /design preview remain separate. The new mode switch serves both the gallery and the lightbox. Preserve that revision as a reference. Keep the live album controls and lightbox working as gallery layouts return.
+Historical baseline notes: earlier v18–v26 milestones and the pre-sync design experiment (`005821e`) live in Git history and [development-status.md](development-status.md).
 
 ## P0 · Make each release reproducible
 
-- [x] Add a repeatable packaged-Worker gate for routes, assets, anonymous access,
-  migrated storage, the photo lifecycle and upload failure recovery. See the
-  [photo release checkpoint](photo-release-checkpoint.md).
-- [ ] Resolve the legacy GitHub Pages workflow before merging to main. It
-  uploads only out/ and cannot serve the photo API. Decide how to run the new
-  gate in CI without deploying from a review branch.
-- [ ] Create an isolated preview with an empty D1 database and R2 bucket. Apply migrations in order. Verify owner identity through the hosting layer. Check anonymous visitors cannot read drafts or change photos.
-- [ ] Exercise the full photo lifecycle in the hosted preview with a disposable image. Upload a draft, assign an album, publish, set the cover, rename the album and unpublish. Verify the public gallery, direct media URL and cover after each change. Repeat with no published images.
-- [ ] Record the Git commit, Sites version and migration state for each release. The checkpoint can replay a locally built prior Worker on the candidate’s fixture storage; repeat the rollback rehearsal in a hosted preview. Back up data separately before schema changes.
+- [x] Repeatable packaged-Worker gate (`npm run verify:release`) covering routes, assets, anonymous access, all 5 migrations (`0000`–`0004`), photo/album/flight/show lifecycles, upload failure recovery, and globe/cluster tests. See [photo release checkpoint](photo-release-checkpoint.md).
+- [x] CI workflow (`.github/workflows/ci.yml`) runs `npm ci`, `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` on Node 22 for `main`, `refactor/v2`, and `plan/personal-site-next` without deploying.
+- [x] Local Worker rollback rehearsal verified on `385517a` against an isolated build of `38028c4` (`PHOTO_ROLLBACK_WORKER`, 65/65 passed).
+- [ ] **Hosted precondition:** Resolve or retire the legacy GitHub Pages workflow (`.github/workflows/deploy.yml`, still targeting `main` and uploading only `./out`) before merging to `main`.
+- [ ] **Hosted precondition:** Provision an isolated hosted preview with non-production D1 and R2 bindings, apply migrations `0000`–`0004` in order, and verify gateway owner identity and anonymous 403/404 boundaries.
+- [ ] **Hosted precondition:** Rehearse full owner lifecycles (disposable photo upload/publish/album/cover/unpublish, flight log, and shows) plus hosted Worker rollback on the preview bindings; back up production data separately before schema changes.
 
-**Exit when** a clean checkout builds, preview passes the lifecycle and access checks, and a previous version can be restored without losing photos.
+**Exit when** a clean checkout builds and passes CI, isolated local and hosted previews pass lifecycle/access checks, and a previous Worker can be restored without data loss.
 
-## P1 · Finish the visitor experience
+## P1 · Visitor experience and Mango UI
 
-- [ ] Check the published Masonry and Contact Sheet layouts with a larger mixed-orientation album.
-- [x] Restore Contact Sheet as the alternate layout on the live site. Show titles, locations and dates in Contact Sheet. Share album filters, photo order and the lightbox across both modes.
-
-- [x] Distinguish loading, an empty library and a failed gallery request. The review branch keeps local photos usable and retries without reloading the page.
-- [ ] Check 375px, 768px and desktop layouts in light, dark and system modes. Verify the cover crop, long album names, single-photo layout, keyboard and swipe navigation, focus restoration and reduced motion. See the [UI plan](v2-design-system-plan.md).
-- [ ] Review project links, dates, résumé, contact links, alt text and public location precision with Jerry. Verify the legacy route, sitemap, robots and custom 404. Remove the refactor notice only after review.
-
-**Exit when** visitors can reach a project, browse an album and return from the lightbox on mobile and desktop with no broken links or inaccessible controls.
+- [x] Contact Sheet and Masonry share album filters, capture-date ordering, and the lightbox.
+- [x] Gallery distinguishes loading, confirmed empty, and failed requests with in-page retry.
+- [x] Shared `SectionHead`, `SegmentedControl`, and `PageIntro` extracted under `src/components/ui/`.
+- [ ] Complete P0 isolated browser verification (375 / 768 / 1440 px, light/dark/system, cluster zoom, touch pinch, lightbox open/switch/return focus and scroll) and confirm physical mobile/Safari behavior.
+- [ ] After P0 sign-off, proceed with Mango UI component/style inventory (see [UI plan](v2-design-system-plan.md)) while preserving confirmed Photo Map behavior.
+- [ ] Review project links, dates, résumé, contact links, concert entries, alt text, and public location precision with Jerry before publication.
 
 ## P2 · Expand only where useful
 
-Measure gallery loading as the library grows before introducing pagination. Verify the published map with a new owner upload and check the city hint before saving. Keep writing, a CMS, framework migration and new design dependencies outside the current milestone.
+Measure gallery loading as the library grows before introducing pagination. Keep writing, a CMS, framework upgrades, and new design dependencies outside the current milestone.
 
 ## Release decision
 
-Use refactor/v2 for review. Require separate approval for a main merge or publication. Compare the candidate with the current live version again before release. If Sites has advanced, reconcile changes first. See [verification notes](development-status.md) for outstanding checks.
+Use feature branches targeting `plan/personal-site-next` (or `refactor/v2` when directed) for review. Never merge to `main`, publish, or touch production data without explicit owner approval. Reconcile against live Sites before any deployment. See [verification notes](development-status.md) for current evidence and remaining gaps.

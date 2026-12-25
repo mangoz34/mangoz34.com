@@ -330,3 +330,166 @@ test("zoomFrame threshold crossings update pin tiers in both directions without 
     );
   }
 });
+
+test("cluster previews keep the primary cluster label and member frame order across zoom tiers", () => {
+  const sample = Object.freeze([
+    Object.freeze({
+      id: "1850147",
+      name: "Tokyo",
+      country: "JP",
+      region: "Tokyo",
+      lat: 35.69,
+      lon: 139.69,
+      frames: Object.freeze(["t1", "t2", "t3", "t4"]),
+    }),
+    Object.freeze({
+      id: "1860672",
+      name: "Kamakura",
+      country: "JP",
+      region: "Kanagawa",
+      lat: 35.31,
+      lon: 139.55,
+      frames: Object.freeze(["k1", "k2"]),
+    }),
+    Object.freeze({
+      id: "1848354",
+      name: "Yokohama",
+      country: "JP",
+      region: "Kanagawa",
+      lat: 35.43,
+      lon: 139.65,
+      frames: Object.freeze(["y1"]),
+    }),
+    Object.freeze({
+      id: "1858428",
+      name: "Kumagaya",
+      country: "JP",
+      region: "Saitama",
+      lat: 36.13,
+      lon: 139.39,
+      frames: Object.freeze(["s1"]),
+    }),
+    Object.freeze({
+      id: "1853909",
+      name: "Osaka",
+      country: "JP",
+      region: "Osaka",
+      lat: 34.69,
+      lon: 135.5,
+      frames: Object.freeze(["o1", "o2"]),
+    }),
+  ]);
+
+  const overview = clusterPlaces(sample, 1);
+  const tokyoOverview = overview[0];
+  assert.equal(tokyoOverview.label, "Tokyo");
+  assert.deepEqual(
+    tokyoOverview.cities.map((c) => c.name),
+    ["Tokyo", "Kamakura", "Yokohama", "Kumagaya"],
+  );
+  // PR #6 design: overview cluster cycles all member frames in order under the primary label ("Tokyo"),
+  // so frame 5 (k1 from Kamakura), frame 7 (y1 from Yokohama), and frame 8 (s1 from Kumagaya) keep "Tokyo".
+  assert.deepEqual(tokyoOverview.frames, ["t1", "t2", "t3", "t4", "k1", "k2", "y1", "s1"]);
+  assert.equal(tokyoOverview.frames[0], "t1");
+  assert.equal(tokyoOverview.frames[4], "k1");
+  assert.equal(tokyoOverview.frames[6], "y1");
+  assert.equal(tokyoOverview.frames[7], "s1");
+
+  const regional = clusterPlaces(sample, 3.5);
+  const kanagawa = regional.find((c) => c.label === "Kanagawa");
+  const saitama = regional.find((c) => c.label === "Saitama");
+  assert.deepEqual(kanagawa?.cities.map((c) => c.name), ["Kamakura", "Yokohama"]);
+  assert.deepEqual(kanagawa?.frames, ["k1", "k2", "y1"]);
+  assert.deepEqual(saitama?.cities.map((c) => c.name), ["Kumagaya"]);
+  assert.deepEqual(saitama?.frames, ["s1"]);
+
+  const cities = clusterPlaces(sample, 5.5);
+  assert.deepEqual(
+    cities.map((c) => ({ id: c.id, label: c.label, frames: c.frames })),
+    sample.map((c) => ({ id: c.id, label: c.name, frames: c.frames })),
+  );
+});
+
+test("dense clusters avoid label collisions and keep unlabelled pins selectable", () => {
+  for (const offset of [true, false]) {
+    // 20 tightly packed pins around the center exhaust all 16 label candidates for later pins.
+    const pins = Array.from({ length: 20 }, (_, i) => ({
+      id: `p${i}`,
+      label: `City ${i}`,
+      pinX: (i % 5) * 20 - 40,
+      pinY: Math.floor(i / 5) * 20 - 30,
+      width: 120,
+      height: 44,
+    }));
+    const placed = placeLabels(pins, offset);
+    assert.equal(placed.length, pins.length);
+
+    const labelled = placed.filter((hit) => hit.width > 0);
+    const unlabelled = placed.filter((hit) => hit.width === 0);
+    assert.ok(labelled.length > 0, "at least some pins should receive labels");
+    assert.ok(unlabelled.length > 0, "dense cluster should produce unlabelled fallback pins");
+
+    for (const hit of labelled) {
+      assert.ok(Math.abs(hit.x) + hit.width / 2 <= 352);
+      assert.ok(Math.abs(hit.y) + hit.height / 2 <= 352);
+      assert.equal(hitTest(placed, { x: hit.x, y: hit.y }), hit);
+      for (const pin of pins) {
+        assert.ok(
+          Math.abs(pin.pinX - hit.x) >= hit.width / 2 + 12 ||
+            Math.abs(pin.pinY - hit.y) >= hit.height / 2 + 12,
+          `label ${hit.id} should not overlap dot ${pin.id}`,
+        );
+      }
+      for (const other of labelled) {
+        if (other !== hit) {
+          assert.ok(
+            Math.abs(other.x - hit.x) >= (other.width + hit.width) / 2 + 7 ||
+              Math.abs(other.y - hit.y) >= (other.height + hit.height) / 2 + 7,
+            `label ${hit.id} should not collide with label ${other.id}`,
+          );
+        }
+      }
+    }
+
+    for (const dot of unlabelled) {
+      assert.equal(dot.x, dot.pinX);
+      assert.equal(dot.y, dot.pinY);
+      assert.equal(dot.height, 0);
+      assert.equal(hitTest(placed, { x: dot.pinX, y: dot.pinY }), dot);
+      assert.equal(hitTest(placed, { x: dot.pinX + 6, y: dot.pinY }), dot);
+    }
+  }
+});
+
+test("edge pins clamp labels inside the canvas and honor exact hit boundaries", () => {
+  const edgePins = [
+    { id: "top-right", label: "Top Right", pinX: 344, pinY: -344, width: 120, height: 44 },
+    { id: "bottom-left", label: "Bottom Left", pinX: -344, pinY: 344, width: 120, height: 44 },
+    { id: "right-edge", label: "Right Edge", pinX: 348, pinY: 0, width: 120, height: 44 },
+    { id: "bottom-edge", label: "Bottom Edge", pinX: 0, pinY: 348, width: 120, height: 44 },
+  ];
+  const placed = placeLabels(edgePins, true);
+  assert.equal(placed.length, edgePins.length);
+  for (const hit of placed) {
+    if (hit.width > 0) {
+      assert.ok(Math.abs(hit.x) + hit.width / 2 <= 352);
+      assert.ok(Math.abs(hit.y) + hit.height / 2 <= 352);
+      // Inclusive box edge hits; just outside misses.
+      assert.equal(hitTest([hit], { x: hit.x + hit.width / 2, y: hit.y + hit.height / 2 }), hit);
+      assert.equal(
+        hitTest([hit], { x: hit.x + hit.width / 2 + 0.5, y: hit.y + hit.height / 2 + 0.5 }),
+        undefined,
+      );
+    }
+    assert.equal(hitTest(placed, { x: hit.pinX, y: hit.pinY }), hit);
+  }
+
+  // Unlabelled pin touch radius is strictly < 15 px, and labels take priority over nearby pins.
+  const dotOnly = { id: "dot", x: 348, y: 348, width: 0, height: 0, pinX: 348, pinY: 348 };
+  assert.equal(hitTest([dotOnly], { x: 348 - 14.9, y: 348 }), dotOnly);
+  assert.equal(hitTest([dotOnly], { x: 348 - 15, y: 348 }), undefined);
+
+  const labelHit = { id: "lbl", x: 300, y: 300, width: 80, height: 40, pinX: 250, pinY: 300 };
+  const nearDot = { id: "near", x: 335, y: 300, width: 0, height: 0, pinX: 335, pinY: 300 };
+  assert.equal(hitTest([labelHit, nearDot], { x: 335, y: 300 }), labelHit);
+});
