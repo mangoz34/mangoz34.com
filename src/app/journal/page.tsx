@@ -32,7 +32,7 @@ export default function Journal() {
 
       <section id="oshikatsu" className="section about-row oshikatsu" aria-labelledby="oshi-title">
         <div>
-          <h2 id="oshi-title" lang="ja">推し活</h2>
+          <h2 id="oshi-title" lang="ja" tabIndex={-1}>推し活</h2>
           <p className="muted">My concert photos</p>
           <div className="about-links">
             <Link href="/oshikatsu/">Gallery →</Link>

@@ -27,12 +27,34 @@ const fixtures: PhotoItem[] = sizes.map(([width, height, color], index) => ({
 }));
 
 const albums = [{ id: "horizontal", title: "Horizontal" }, { id: "vertical", title: "Vertical" }];
-const samples = ["Empty", "Single", "Mixed"] as const;
+const longAlbums = [
+  { id: "horizontal", title: "Studies of overlapping planes in the last light of a long afternoon" },
+  { id: "vertical", title: "VerticalStudyWithAnUninterruptedAlbumNameForNarrowScreens" },
+];
+const detailed: PhotoItem[] = fixtures.map(photo => ({
+  ...photo,
+  title: "A study of light and shadow across overlapping planes",
+  takenAt: "2026-12-17",
+  caption: "Synthetic print for checking how the caption wraps in a narrow viewer.",
+  exif: {
+    camera: "Studio reference camera",
+    lens: "Extended-range demonstration zoom lens 24–105 mm F4",
+    focalLength: "105 mm", aperture: "f/4", shutter: "1/1250 s", iso: "1600",
+  },
+}));
+
+const samples = {
+  Empty: [],
+  Single: fixtures.slice(0, 1),
+  Mixed: fixtures,
+  "Long metadata": detailed,
+};
+
 const feedStates = ["Loading", "Empty", "Error", "Retrying", "Recovered"] as const;
 type FeedState = (typeof feedStates)[number];
 
 export default function PreviewGallery() {
-  const [sample, setSample] = useState<(typeof samples)[number]>("Mixed");
+  const [sample, setSample] = useState<keyof typeof samples>("Mixed");
   const [feedState, setFeedState] = useState<FeedState>("Recovered");
   const [contact, setContact] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -65,11 +87,7 @@ export default function PreviewGallery() {
   const photos =
     feedState === "Empty" || feedState === "Loading"
       ? []
-      : sample === "Empty"
-        ? []
-        : sample === "Single"
-          ? fixtures.slice(0, 1)
-          : fixtures;
+      : samples[sample];
   const status: "loading" | "ready" | "error" =
     feedState === "Loading" || feedState === "Retrying"
       ? "loading"
@@ -95,7 +113,7 @@ export default function PreviewGallery() {
       <SegmentedControl
         label="Fixture size"
         className={styles.fixtures}
-        options={samples.map((label) => ({ value: label, label, content: label }))}
+        options={(Object.keys(samples) as (keyof typeof samples)[]).map((label) => ({ value: label, label, content: label }))}
         value={sample}
         onChange={setSample}
       />
@@ -116,11 +134,11 @@ export default function PreviewGallery() {
       />
       {showGallery && (
         <PhotoGallery
-          key={`${sample}-${feedState}`}
+          key={sample}
           ready={status === "ready"}
           layout={contact ? "contact" : "masonry"}
           photos={photos}
-          albums={albums}
+          albums={sample === "Long metadata" ? longAlbums : albums}
         />
       )}
     </section>

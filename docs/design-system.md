@@ -34,30 +34,13 @@ The local index adapts [GeoNames](https://download.geonames.org/export/dump/) un
 
 ## Mango UI · Astryx-inspired pilot
 
-[Astryx](https://github.com/meta/astryx) is a reference for organization and
-component contracts, not a runtime dependency. The site keeps its Minimal
-Editorial styling. No Astryx code was copied.
+Mango UI follows the [Astryx principles](https://github.com/meta/astryx/blob/6c4a6e224a200143290b5449942bd7aa013a291f/packages/cli/assets/docs/principles.doc.mjs) within the existing Next.js and CSS stack. No Astryx packages are required.
 
-- **Foundations:** `src/styles/tokens.css` owns the semantic palette, shell
-  sizing, shared focus ring and fast motion duration. Keep existing variable
-  names stable. Both system and explicit theme selectors resolve to the same
-  palette. Page and feature styling remains in `globals.css`.
-- **Components:** `SegmentedControl` in `src/components/ui/` renders labeled
-  native buttons with a single pressed value. Tab visits native buttons;
-  Enter/Space activates; Left/Right selects the adjacent option; Home/End
-  selects an endpoint. Select a component variant with the existing CSS
-  class in the caller. Use this for switching modes, not for tabs with panels
-  or for arbitrary multi-select filters.
-- **Patterns:** the site theme, gallery layout and lightbox display share the
-  control. Each retains its own selection and appearance. The photo adapter
-  owns drag behavior; dragging on the stage still changes the photo. Escape
-  returns focus to the original thumbnail.
+- Foundations in `src/styles/` define the palette, typography, spacing, layout and motion.
+- Components in `src/components/ui/` own native control behavior, semantic styles and named variants.
+- Patterns compose controls for a task. Each feature owns its data, selection, URL and history.
 
-Run `npm run dev` and open `/design/` to try the actual theme and gallery
-components against empty, single and mixed synthetic fixtures. The route is
-not part of production static export. It needs no account, storage or real
-photographs. A local release check is
-`npm run build && node --test scripts/worker-smoke.test.mjs`.
+The development-only `/design/` lab uses synthetic fixtures. The Worker smoke tests check that the release excludes the lab.
 
 ### Lab catalog · review only
 
@@ -113,12 +96,40 @@ their current sizes.
 
 The About page pairs a captioned portrait with a first-person introduction. Experience, school and contact follow the same two-column alignment. At 650px and below, the caption sits beside the smaller portrait and each section stacks.
 
-## Mango UI foundations and page introductions
+## Shared controls and verification
 
-- **Foundations** live in `src/styles/`. Import tokens before typography, layout and motion. Keep the Tailwind import in globals.css only. Use the spacing scale for matching gaps and preserve fluid sizing. Reveal motion runs only when the visitor allows animation. Shared switch dimensions, focus offset, and motion values (`--switch-size`, `--switch-pad`, `--switch-focus-offset`, `--switch-ease`, `--switch-mode-width`, `--switch-mode-motion`) live in `src/styles/tokens.css` and are consumed by both `.theme-switch` and `.mode-switch` without changing existing sizes, theme-specific colors, contrast, reduced motion, or breakpoints.
-- **Components** include `SegmentedControl`, `SectionHead` (`src/components/ui/SectionHead.tsx`), `Button` (`src/components/ui/Button.tsx`), `IconButton` (`src/components/ui/IconButton.tsx`), `EmptyState` (`src/components/ui/EmptyState.tsx`), `ModeSwitch`, and `GalleryLayoutSwitch` (`src/components/photography/GalleryLayoutSwitch.tsx`). `Button` provides the understated native text action (`.gallery-retry`) with safe `type="button"`, ref forwarding, focusable `busy` state (`aria-disabled="true"`), and duplicate-activation blocking (used for gallery, album, and show retries and album copy link). `IconButton` provides the native icon-only action (`.lightbox-btn`) with a required accessible `label`, ref forwarding, and busy guard (used for Lightbox Copy link, Previous, Next, and Close). Pass a group label, options with unique string values, accessible labels and content, a selected value and an onChange handler to `SegmentedControl` for mutually exclusive modes (keeping filters as independent buttons). Use `SectionHead` for repeated `.section-head` rows (Projects sections, Photography and Oshikatsu galleries, and `/design/` patterns) while keeping per-section controls or counts as children.
-- **Patterns** include `PageIntro`, `GalleryLayoutSwitch`, and `GalleryFeedback` (`src/components/photography/GalleryFeedback.tsx`). Pass eyebrow, title, lead and description strings once per page for the shared Projects and Photography hierarchy (`PageIntro` owns the h1 and immediate Reveal; Home and About retain their own introductions). `GalleryLayoutSwitch` wraps `ModeSwitch` with the controlled Masonry / Contact Sheet options and is shared by `PhotographyGallery`, `AlbumView`, `OshikatsuGallery`, and `/design/` (`preview-gallery.tsx`), while `PhotoLightbox` keeps its Details / Photo `ModeSwitch` independent. `GalleryFeedback` shares the mounted `role="status"` live region and focusable retry action across `PhotographyGallery` and `OshikatsuGallery`, while `PhotoGallery` renders `EmptyState` for confirmed empty collections and keeps the distinct unavailable deep-link notice.
-- **Development** uses `npm run dev` and `/design/` for color, type, spacing, contrast, candidate tabs, interactive `Button`/`IconButton` examples, and interactive `Loading`/`Empty`/`Error`/`Retrying`/`Recovered` gallery feedback states against synthetic fixtures. Production excludes preview routes via next.config.ts. After building, run `node --test scripts/worker-smoke.test.mjs` to check that boundary.
+### Controlled choices
+
+Use `SegmentedControl` for a single mode. Supply a group label, uniquely valued options with accessible names, the current value and an onChange handler. Tab visits native buttons. Enter or Space activates a button. Left and Right select adjacent options. Home and End select endpoints. Drag and keyboard follow the same reading direction.
+
+| Variant | Use | Cell | Owner |
+| --- | --- | --- | --- |
+| theme | Light, System, Dark | 36 × 36 | ThemeToggle |
+| surface | Masonry, Contact Sheet | 48 × 36 | PhotographyGallery, AlbumView, OshikatsuGallery and the lab |
+| overlay | Details, Photo | 48 × 36 | PhotoLightbox |
+| omitted | Text choices in the lab | Intrinsic | Caller |
+
+`src/styles/segmented-control.css` uses the switch dimensions, motion and overlay palette in `tokens.css`. The indicated option follows its index. Parent selectors position the group. The gallery and viewer keep independent selections. Album and city filters use native pressed buttons with `CountedLabel`. The album totals count the visible dataset once and retain catalog order. All includes unassigned photos.
+
+### Actions and recovery
+
+`Button` and `IconButton` use `src/styles/actions.css`. Both default to a native button, forward refs and keep a busy action focusable while blocking duplicate activation. Give every icon action an accessible label. Use links for navigation.
+
+`GalleryFeedback` keeps a status region mounted for Photography and concert galleries. `EmptyState` distinguishes an empty collection from an unavailable shared photo. AlbumShelf, AlbumView and ShowList own their requests and use `useRetry` for the button and recovery. A second failure keeps focus on Retry. On success, move focus only when the visitor stayed on Retry. Prefer the recovered heading and fall back to Gallery when an empty section disappears.
+
+`PageIntro` owns the h1 and immediate Reveal on Projects and Photography. `SectionHead` renders a heading beside any controls and counts. Give a recovery heading a stable id and tabIndex of -1.
+
+### Viewer input
+
+A single finger must travel at least 48 CSS pixels horizontally and at least 1.5 times its vertical travel. Ignore gestures starting on captions and buttons. Cancel on a second touch, a changed identifier, zoom, cancellation or print replacement. The display switch handles its own arrows. Leave modified keys, composition and the copy fallback input alone. Preserve focus on persistent controls. When a new print replaces a focused caption, restore focus to Close. Announce the position within the filtered or shuffled set once.
+
+### Checks
+
+The lab offers Empty, Single, Mixed and Long metadata fixtures. With a populated fixture, select an album, choose Error, retry and verify that the selected album survives. Only changing fixtures resets the gallery key.
+
+After building, `python scripts/mango-ui-browser.py` checks the static export with synthetic responses. It covers 375, 768 and 1440 px, theme persistence, indicator alignment, album filtering, navigation, focus recovery and simulated touch. Browser emulation leaves physical touch and Safari checks open.
+
+## Journal and map patterns
 
 The flight log under `prototypes/flights` is an offline experiment. The globe uses orthographic projection with pointer and keyboard rotation. The public Journal and Photography sections share the renderer in src/components/globe. The Journal page lists published routes from the Worker. List each published entry in editor order. Draw one arc per ordered airport pair. Airport visits add pins without increasing flight counts. The public map has loading, empty, error and retry states. Owner management shares the Photo Library navigation and uses a private-by-default form. The land dots and airport index come from the Natural Earth and OurAirports inputs documented in prototypes/flights/README.md.
 
@@ -149,7 +160,7 @@ Flight log · Display one 28px carrier mark per flight. Right-align the flight n
 
 ## Personal site preview
 
-The brand is the home link. On small screens, the theme switch shares the first row with it and the three section links sit below. Home uses one sentence, a Seattle clock and a snippet from galleryLayout.ts. Keep the dynamic cover and alternating sections. Site history uses labeled sketches based on source revisions, not screenshots.
+The brand is the home link. On small screens, the theme switch shares the first row with it and the three section links sit below. Home uses a short introduction and a Seattle clock. Projects includes the gallery algorithm snippet. Keep the dynamic cover and alternating sections. Site history uses labeled sketches based on source revisions, not screenshots.
 
 Shuffle follows the visible city and album. The viewer owns one browser history entry. Copy link produces a clean public photo URL without the viewing context. Flight links identify cities only. The show listing stays hidden until public records are available in src/data/shows.ts.
 

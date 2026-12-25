@@ -25,7 +25,8 @@ test("GalleryLayoutSwitch renders both controlled layout choices with accessible
   assert.match(masonryHtml, /role="group"/);
   assert.match(masonryHtml, /aria-label="Gallery layout"/);
   assert.match(masonryHtml, /class="mode-switch"/);
-  assert.match(masonryHtml, /data-second="false"/);
+  assert.match(masonryHtml, /data-segments="surface"/);
+  assert.match(masonryHtml, /class="segment-indicator"/);
   assert.match(masonryHtml, /title="Masonry"[^>]*aria-label="Masonry"[^>]*aria-pressed="true"/);
   assert.match(
     masonryHtml,
@@ -35,7 +36,7 @@ test("GalleryLayoutSwitch renders both controlled layout choices with accessible
   const contactHtml = renderToStaticMarkup(
     React.createElement(GalleryLayoutSwitch, { contact: true, onChange: () => {} }),
   );
-  assert.match(contactHtml, /data-second="true"/);
+  assert.match(contactHtml, /data-segments="surface"/);
   assert.match(contactHtml, /title="Masonry"[^>]*aria-label="Masonry"[^>]*aria-pressed="false"/);
   assert.match(
     contactHtml,
@@ -73,8 +74,10 @@ test("GalleryLayoutSwitch wires button clicks through ModeSwitch and SegmentedCo
   const pointer = { isPrimary: true, button: 0, pointerId: 7, clientX: 100 };
   const captured = [];
   const original = globalThis.Element;
+  const originalStyle = globalThis.getComputedStyle;
   try {
     globalThis.Element = class {};
+    globalThis.getComputedStyle = el => ({ direction: el?.dir ?? "ltr" });
     const down = () => group.props.onPointerDown({
       ...pointer, currentTarget: { setPointerCapture: id => captured.push(id) },
     });
@@ -93,7 +96,15 @@ test("GalleryLayoutSwitch wires button clicks through ModeSwitch and SegmentedCo
       group.props.onClickCapture({ detail, stopPropagation() { assert.equal(detail, 1); stopped++; } });
     }
     assert.equal(stopped, 1);
+    down();
+    group.props.onPointerUp({ ...pointer, currentTarget: { dir: "rtl" }, clientX: 60 });
+    assert.equal(calls.at(-1), true, "drag left selects the second RTL option");
+    down();
+    group.props.onPointerUp({ ...pointer, currentTarget: { dir: "rtl" }, clientX: 140 });
+    assert.equal(calls.at(-1), false, "drag right selects the first RTL option");
   } finally {
+    if (originalStyle === undefined) delete globalThis.getComputedStyle;
+    else globalThis.getComputedStyle = originalStyle;
     if (original === undefined) delete globalThis.Element;
     else globalThis.Element = original;
   }
@@ -228,4 +239,18 @@ test("ModeSwitch drag controller handles threshold, direction, cancel, lost capt
   assert.equal(drag.pointerUp({ pointerId: 4, clientX: 180 }, onChange), false);
   assert.deepEqual(changes, [true, false]);
   assert.equal(drag.shouldSuppressClick(1), false);
+});
+
+test("icon variants own their indicator and plain text choices keep their own layout", () => {
+  const render = variant => renderToStaticMarkup(React.createElement(SegmentedControl, {
+    variant, label: "Example", value: "b", onChange() {},
+    options: ["a", "b", "c"].map(value => ({ value, label: value, content: value })),
+  }));
+  for (const variant of ["surface", "overlay", "theme"]) {
+    const html = render(variant);
+    assert.ok(html.includes(`data-segments="${variant}"`));
+    assert.match(html, /class="segment-indicator"[^>]*translateX\(calc\(100%/);
+    assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
+  }
+  assert.doesNotMatch(render(undefined), /segment-indicator|data-segments/);
 });

@@ -15,7 +15,7 @@ interface SegmentedControlProps<Value extends string>
   options: readonly Segment<Value>[];
   value: Value;
   onChange: (value: Value) => void;
-  indicator?: ReactNode;
+  variant?: "theme" | "surface" | "overlay";
 }
 
 export function nextSegmentIndex(
@@ -38,15 +38,17 @@ export function nextSegmentIndex(
 
 /** One selected mode, with native button semantics and optional arrow shortcuts. */
 export default function SegmentedControl<Value extends string>({
-  label, options, value, onChange, indicator, ...groupProps
+  label, options, value, onChange, variant, ...groupProps
 }: SegmentedControlProps<Value>) {
+  const index = options.findIndex(option => option.value === value);
   return (
     <div
       {...groupProps}
+      data-segments={variant}
       role="group"
       aria-label={label}
       onKeyDown={(event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.defaultPrevented || event.nativeEvent?.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
         if (!(event.target instanceof HTMLButtonElement)) return;
         const index = buttons.indexOf(event.target);
@@ -60,7 +62,13 @@ export default function SegmentedControl<Value extends string>({
         buttons[next]?.focus();
       }}
     >
-      {indicator}
+      {variant && index >= 0 && (
+        <span
+          aria-hidden="true"
+          className="segment-indicator"
+          style={{ transform: `translateX(calc(${index * 100}% * var(--segment-direction, 1)))` }}
+        />
+      )}
       {options.map((option) => (
         <button
           key={option.value}

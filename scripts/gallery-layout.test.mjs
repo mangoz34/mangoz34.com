@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { getAlbumFilters, filterPhotosByAlbum } from "../src/data/photos.ts";
 import { byCaptureDate, packPhotos, yearBreaks } from "../src/components/photography/galleryLayout.ts";
 
 test("newest capture first, stable ties, invalid and missing dates last", () => {
@@ -43,4 +44,35 @@ test("contact sheet headings count valid capture years without changing frame or
   ]);
   assert.deepEqual(ordered.map(photo => photo.id), [3, 2, 1, 0, 4]);
   assert.equal(yearBreaks([]).size, 0);
+});
+
+test("filter counts follow the visible set and retain catalog order and descriptions", () => {
+  const catalog = [
+    { id: "未使用", title: "Empty" },
+    { id: "__proto__", title: "First", description: "Caption" },
+    { id: "all", title: "Second" },
+  ];
+  const photos = ["all", undefined, "__proto__", "all", "unknown"].map(albumId => ({ albumId }));
+  const filters = getAlbumFilters(photos, catalog);
+  assert.deepEqual(filters, [{ ...catalog[1], count: 1 }, { ...catalog[2], count: 2 }]);
+  for (const { id, count } of filters) {
+    assert.equal(filterPhotosByAlbum(photos, id).length, count);
+  }
+  assert.equal(filterPhotosByAlbum(photos, null).length, 5);
+  assert.deepEqual(getAlbumFilters(photos.slice(0, 1), catalog), [{ ...catalog[2], count: 1 }]);
+  assert.deepEqual(getAlbumFilters([], catalog), []);
+  assert.deepEqual(getAlbumFilters(photos, []), []);
+  assert.equal("count" in catalog[1], false);
+});
+
+test("filter counts read the album ID once per frame even with a large catalog", () => {
+  let reads = 0;
+  const albums = Array.from({ length: 100 }, (_, i) => ({ id: String(i), title: "Shelf " + i }));
+  const photos = Array.from({ length: 1000 }, (_, i) => ({
+    get albumId() { reads++; return albums[i % albums.length].id; },
+  }));
+  const filters = getAlbumFilters(photos, albums);
+  assert.equal(filters.length, albums.length);
+  assert.ok(filters.every(album => album.count === 10));
+  assert.equal(reads, photos.length);
 });

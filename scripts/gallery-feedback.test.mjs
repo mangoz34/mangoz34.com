@@ -34,7 +34,7 @@ test("Button renders native safe defaults, forwards ref, allows aria-disabled='f
   const idleHtml = renderToStaticMarkup(
     React.createElement(Button, { onClick: () => {} }, "Retry gallery"),
   );
-  assert.match(idleHtml, /^<button type="button" class="gallery-retry">Retry gallery<\/button>$/);
+  assert.match(idleHtml, /^<button type="button" class="ui-button">Retry gallery<\/button>$/);
 
   const busyHtml = renderToStaticMarkup(
     React.createElement(Button, { busy: true, onClick: () => {} }, "Retry gallery"),
@@ -86,7 +86,7 @@ test("IconButton requires an accessible label, forwards ref, allows aria-disable
   );
   assert.match(navHtml, /type="button"/);
   assert.match(navHtml, /aria-label="Previous photograph"/);
-  assert.match(navHtml, /class="lightbox-btn lightbox-nav lightbox-prev"/);
+  assert.match(navHtml, /class="ui-icon-button lightbox-nav lightbox-prev"/);
 
   const busyHtml = renderToStaticMarkup(
     React.createElement(IconButton, { label: "Copy link", busy: true }, "link"),
@@ -215,7 +215,7 @@ test("GalleryFeedback resolves loading, city resolution, error, retrying, and re
     }),
   );
   assert.match(retryingHtml, /Retrying photo gallery…/);
-  assert.match(retryingHtml, /<button[^>]*aria-disabled="true"[^>]*class="gallery-retry"[^>]*>Retry gallery<\/button>/);
+  assert.match(retryingHtml, /<button[^>]*aria-disabled="true"[^>]*class="ui-button"[^>]*>Retry gallery<\/button>/);
 
   // Clicking retry in error state calls onRetry; clicking while retrying is blocked by Button
   let retryCalls = 0;

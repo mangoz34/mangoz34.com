@@ -1,0 +1,192 @@
+"""Test the real static export in Chromium with all requests intercepted, no server."""
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+OUT = Path("out").resolve()
+ORIGIN = "https://mango.test"
+ALBUM = "0123456789abcdef01234567"
+IMAGE = ("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20"
+         "viewBox='0%200%20400%20600'%3E%3Crect%20width='400'%20height='600'"
+         "%20fill='teal'/%3E%3C/svg%3E")
+FRAMES = [
+    dict(id=f"fixture-{i}", title=f"Frame {i}", alt="Test rectangle",
+         width=400, height=600, src=IMAGE, caption="Long print caption. " * 55,
+         albumId="VeryLongUnbrokenName" * 4 if i < 3 else "Other")
+    for i in range(1, 4)
+]
+
+
+def respond(route):
+    url = urlsplit(route.request.url)
+    if url.netloc != "mango.test":
+        return route.abort()
+    if url.path.startswith("/api/"):
+        return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [],
+                                   "canManage": False, "name": "Sample album"})
+    path = (OUT / url.path.lstrip("/")).resolve()
+    if path.is_dir():
+        path = path / "index.html"
+    if OUT not in path.parents or not path.is_file():
+        return route.fulfill(status=404, body="")
+    route.fulfill(path=path)
+
+
+def button(page, name):
+    return page.get_by_role("button", name=name, exact=True)
+
+
+def check_indicator(page, variant):
+    group = page.locator(f'[data-segments="{variant}"]')
+    marker = group.locator(".segment-indicator").bounding_box()
+    selected = group.locator('[aria-pressed="true"]').bounding_box()
+    assert marker and selected and all(abs(marker[k] - selected[k]) < 1 for k in marker), (
+        variant, marker, selected)
+
+
+def check_rtl_drag(page):
+    switch = page.locator('[data-segments="surface"]')
+    switch.evaluate("el => el.dir = 'rtl'")
+    masonry = button(page, "Masonry")
+    contact = button(page, "Contact Sheet")
+    check_indicator(page, "surface")
+    for start, end in [(masonry, contact), (contact, masonry)]:
+        start.scroll_into_view_if_needed()
+        first, second = start.bounding_box(), end.bounding_box()
+        y = first["y"] + first["height"] / 2
+        page.mouse.move(first["x"] + first["width"] / 2, y)
+        page.mouse.down()
+        page.mouse.move(second["x"] + second["width"] / 2, y, steps=5)
+        page.mouse.up()
+        expect(end).to_have_attribute("aria-pressed", "true")
+        check_indicator(page, "surface")
+    switch.evaluate("el => el.removeAttribute('dir')")
+
+
+def swipe(target):
+    target.evaluate("""async el => {
+        for (const [type, clientX] of [['touchstart',180], ['touchend',100]]) {
+            const point = new Touch({identifier: 1, target: el, clientX, clientY: 100});
+            el.dispatchEvent(new TouchEvent(type, {bubbles:true, changedTouches:[point],
+                touches:type === 'touchstart' ? [point] : []}));
+        }
+        await new Promise(requestAnimationFrame);
+    }""")
+
+
+def check_gallery(page, width):
+    page.set_viewport_size({"width": width, "height": 720})
+    page.goto(ORIGIN + "/photography/")
+    expect(page.locator(".photo-trigger")).to_have_count(3)
+    page.evaluate("document.fonts.ready")
+    for theme in ("Light", "Dark", "System"):
+        toggle = button(page, theme + " theme")
+        toggle.press("Enter")
+        expect(toggle).to_have_attribute("aria-pressed", "true")
+        check_indicator(page, "theme")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    button(page, "Dark theme").press("Enter")
+    page.reload()
+    expect(button(page, "Dark theme")).to_have_attribute("aria-pressed", "true")
+    button(page, "System theme").press("Enter")
+    check_rtl_drag(page)
+    button(page, "Masonry").press("ArrowRight")
+    expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
+    check_indicator(page, "surface")
+    page.locator(".album-tab").nth(1).press("Space")
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+    opener = page.locator(".photo-trigger").first
+    opener.press("Enter")
+    dialog = page.get_by_role("dialog")
+    expect(dialog).to_have_accessible_description("Photograph 1 of 2")
+    button(page, "Details").press("ArrowRight")
+    expect(button(page, "Photo")).to_be_focused()
+    check_indicator(page, "overlay")
+    button(page, "Photo").press("ArrowLeft")
+    caption = dialog.locator("figcaption")
+    expect(caption).to_be_visible()
+    for target in (caption, button(page, "Next photograph")):
+        swipe(target)
+        expect(dialog).to_have_accessible_name("Frame 1")
+    assert caption.evaluate("el => el.scrollHeight > el.clientHeight")
+    caption.focus()
+    expect(caption).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(dialog).to_have_accessible_name("Frame 2")
+    expect(button(page, "Close photograph viewer")).to_be_focused()
+    swipe(dialog.locator(".lightbox-image"))
+    expect(dialog).to_have_accessible_name("Frame 1")
+    page.keyboard.press("Escape")
+    expect(opener).to_be_focused()
+    expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
+
+
+def check_retry(page, path, endpoint, label, target, data, move_away=False):
+    calls = []
+    pending = []
+
+    def delay(route):
+        calls.append(route.request.url)
+        if len(calls) == 1:
+            route.fulfill(status=500, body="")
+        else:
+            pending.append(route)
+
+    page.route(ORIGIN + endpoint, delay)
+    page.goto(ORIGIN + path)
+    retry = button(page, label)
+    for success in (False, True):
+        with page.expect_request(ORIGIN + endpoint):
+            retry.press("Enter")
+        expect(retry).to_be_focused()
+        expect(retry).to_have_attribute("aria-disabled", "true")
+        page.keyboard.press("Enter")
+        if success and move_away:
+            button(page, "System theme").focus()
+        assert len(pending) == 1
+        if success:
+            pending.pop().fulfill(json=data)
+            expect(retry).to_have_count(0)
+            expect(button(page, "System theme") if move_away else page.locator(target)).to_be_focused()
+        else:
+            pending.pop().fulfill(status=500, body="")
+            expect(retry).to_be_enabled()
+            expect(retry).to_be_focused()
+    assert len(calls) == 3
+    page.unroute(ORIGIN + endpoint, delay)
+
+
+def main():
+    assert (OUT / "photography/index.html").exists(), "Run npm run build first"
+    assert not (OUT / "design").exists()
+    with sync_playwright() as pw:
+        options = {"executable_path": os.environ["CHROMIUM_PATH"]} if os.getenv("CHROMIUM_PATH") else {}
+        browser = pw.chromium.launch(**options)
+        page = browser.new_page(has_touch=True, reduced_motion="reduce", service_workers="block")
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_default_timeout(7000)
+        page.route("**/*", respond)
+        for width in (375, 768, 1440):
+            check_gallery(page, width)
+            print(f"Gallery interaction checks passed at {width}px", flush=True)
+        check_retry(page, "/photography/", "/api/albums?collection=photography",
+                    "Retry albums", "#albums", {"albums": [
+                        {"id": ALBUM, "name": "Test", "count": 1, "cover": "example"}]})
+        check_retry(page, "/photography/", "/api/albums?collection=photography",
+                    "Retry albums", "#gallery", {"albums": []})
+        check_retry(page, "/album/?id=" + ALBUM, "/api/albums?collection=photography&id=" + ALBUM,
+                    "Retry", "#album-title", {"name": "Example", "photos": FRAMES})
+        check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#shows",
+                    {"shows": [{"id": "1", "date": "2026-01-01", "venue": "Hall", "artist": "Test"}]})
+        check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []})
+        check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []}, True)
+        assert not errors, errors
+        print("Retry focus checks passed", flush=True)
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

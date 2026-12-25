@@ -49,3 +49,18 @@ export function filterPhotosByAlbum(
   if (!albumId) return [...items];
   return items.filter((photo) => photo.albumId === albumId);
 }
+
+/** Preserve catalog order and count only the current gallery or city. */
+export function getAlbumFilters(
+  items: readonly PhotoItem[],
+  catalog: readonly PhotoAlbum[],
+) {
+  const counts = new Map<string, number>();
+  for (const { albumId } of items) {
+    if (albumId) counts.set(albumId, (counts.get(albumId) ?? 0) + 1);
+  }
+  return catalog.flatMap(album => {
+    const count = counts.get(album.id);
+    return count ? [{ ...album, count }] : [];
+  });
+}

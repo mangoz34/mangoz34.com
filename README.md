@@ -35,12 +35,20 @@ This verifies the application contract, not the hosted identity gateway or
 Cloudflare binding semantics. Before release follow the
 [isolated hosted-preview checklist](docs/photo-release-checkpoint.md).
 
+## Mango UI browser checks
+
+After building, run `python scripts/mango-ui-browser.py` with Python Playwright
+and Chromium. Set `CHROMIUM_PATH` to use an installed Chrome executable.
+The script intercepts requests and serves synthetic fixtures and files from
+`out/` in the browser. It opens no server and needs no owner session.
+See the [interaction contracts](docs/design-system.md#shared-controls-and-verification).
+
 ## Runtime
 
 - Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.
 - Configure `PHOTO_ADMIN_EMAIL` through the hosting environment. The owner check relies on authenticated Sites identity headers. Only run behind a trusted gateway that strips client-supplied identity headers and injects verified values.
 - Keep the Sites project configuration in the managed checkout. GitHub includes application source and schema. Uploaded images and database contents stay in storage.
-- The existing Pages workflow publishes only static files. Review it before any merge to main. GitHub changes on refactor/v2 do not publish to Sites.
+- The existing Pages workflow publishes only static files. Review it before any merge to main. Target `plan/personal-site-next` for review. Publication to Sites is a separate step.
 
 ## Albums and shows
 

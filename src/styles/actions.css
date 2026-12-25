@@ -1,0 +1,44 @@
+/* Shared text and overlay actions. Consumers own placement and surrounding layout. */
+.ui-button {
+  color: var(--accent);
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-button:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+.ui-button:is(:disabled, [aria-disabled="true"]) { color: var(--muted); cursor: default; }
+
+.ui-icon-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--action-size);
+  height: var(--action-size);
+  border-radius: var(--control-radius);
+  border: 1px solid var(--overlay-action-line);
+  background: var(--overlay-action-bg);
+  color: var(--overlay-fg);
+  cursor: pointer;
+}
+.ui-icon-button:focus-visible {
+  outline: var(--focus-width) solid var(--overlay-focus);
+  outline-offset: 3px;
+}
+.ui-icon-button:is(:disabled, [aria-disabled="true"]) { color: var(--overlay-muted); cursor: default; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-icon-button:enabled:not([aria-disabled="true"]):hover {
+    border-color: var(--overlay-focus);
+    color: var(--overlay-focus);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-icon-button {
+    transition: transform var(--motion-control) ease, color var(--motion-fast) ease,
+      background-color 200ms ease, border-color var(--motion-fast) ease;
+  }
+}

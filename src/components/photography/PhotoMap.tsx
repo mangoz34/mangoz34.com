@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import previewStyles from "./PhotoMap.module.css";
+import CountedLabel from "../ui/CountedLabel";
 import CityFlights from "./CityFlights";
 import Globe, { type GlobeTarget } from "../globe/Globe";
 import styles from "../globe/globe.module.css";
@@ -226,8 +227,8 @@ export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving 
                   if (e.key === "Escape") setPreview(null);
                 }}
               >
-                <FiMapPin aria-hidden="true" /> {city.name}, {city.country}{" "}
-                <span>{city.frames.length}</span>
+                <FiMapPin aria-hidden="true" />
+                <CountedLabel variant="city" label={`${city.name}, ${city.country}`} count={city.frames.length} />
               </button>
             ))}
           </div>
