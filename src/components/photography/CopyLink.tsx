@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiLink } from "react-icons/fi";
 import { photoLink } from "./galleryNavigation";
+import IconButton from "../ui/IconButton";
 
 export default function CopyLink({ id }: { id: string }) {
   const [result, setResult] = useState("");
@@ -28,9 +29,9 @@ export default function CopyLink({ id }: { id: string }) {
 
   return (
     <div className="photo-share">
-      <button type="button" onClick={copy} className="lightbox-btn" aria-label="Copy link" title="Copy link">
-        {result === "Copied" ? <FiCheck /> : <FiLink />}
-      </button>
+      <IconButton onClick={copy} label="Copy link" title="Copy link">
+        {result === "Copied" ? <FiCheck aria-hidden="true" /> : <FiLink aria-hidden="true" />}
+      </IconButton>
       <span role="status">{result === "Copied" && "Copied"}</span>
       {result && result !== "Copied" && (
         <input readOnly aria-label="Photo link" value={result} autoFocus onFocus={e => e.target.select()} />

@@ -3,6 +3,7 @@
 import FullPhoto from "./FullPhoto";
 import CopyLink from "./CopyLink";
 import ModeSwitch from "./ModeSwitch";
+import IconButton from "../ui/IconButton";
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FiChevronLeft, FiChevronRight, FiImage, FiInfo, FiShuffle, FiX } from "react-icons/fi";
@@ -193,15 +194,13 @@ export default function PhotoLightbox({
             />
             <div className="viewer-actions">
               <CopyLink id={currentPhoto.id} />
-              <button
+              <IconButton
                 ref={closeButtonRef}
-                type="button"
-                className="lightbox-btn"
-                aria-label="Close photograph viewer"
+                label="Close photograph viewer"
                 onClick={onClose}
               >
                 <FiX size={20} aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           </div>
 
@@ -213,14 +212,13 @@ export default function PhotoLightbox({
             onTouchCancel={() => { touchStart.current = null; }}
           >
             {hasMultiple && (
-              <button
-                type="button"
-                className="lightbox-btn lightbox-nav lightbox-prev"
-                aria-label="Previous photograph"
+              <IconButton
+                className="lightbox-nav lightbox-prev"
+                label="Previous photograph"
                 onClick={handlePrev}
               >
                 <FiChevronLeft size={22} aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
 
             <div className="lightbox-slot">
@@ -274,14 +272,13 @@ export default function PhotoLightbox({
             </div>
 
             {hasMultiple && (
-              <button
-                type="button"
-                className="lightbox-btn lightbox-nav lightbox-next"
-                aria-label="Next photograph"
+              <IconButton
+                className="lightbox-nav lightbox-next"
+                label="Next photograph"
                 onClick={handleNext}
               >
                 <FiChevronRight size={22} aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
           </div>
         </div>

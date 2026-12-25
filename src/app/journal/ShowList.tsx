@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import LiveArchive from "./LiveArchive";
 import { shows, type Show } from "../../data/shows";
+import Button from "../../components/ui/Button";
 
 export default function ShowList({ standalone = false }: { standalone?: boolean }) {
   const [records, setRecords] = useState<Show[]>([]);
@@ -25,10 +26,10 @@ export default function ShowList({ standalone = false }: { standalone?: boolean 
   if (!entries.length && !failed) return null;
   const content = <>
     <LiveArchive entries={entries} />
-    {failed && <p role="status">Couldn’t load shows. <button className="gallery-retry" onClick={() => {
+    {failed && <p role="status">Couldn’t load shows. <Button onClick={() => {
       setFailed(false);
       setAttempt(n => n + 1);
-    }}>Retry</button></p>}
+    }}>Retry</Button></p>}
   </>;
   return standalone ? (
     <section className="section about-row oshikatsu" aria-label="Shows">

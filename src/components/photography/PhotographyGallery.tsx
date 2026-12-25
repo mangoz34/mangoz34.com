@@ -5,6 +5,7 @@ import type { PhotoAlbum, PhotoItem } from "../../data/photos";
 import { FiMapPin, FiX } from "react-icons/fi";
 import { PhotoMap, usePhotoPlaces } from "./PhotoMap";
 import GalleryLayoutSwitch from "./GalleryLayoutSwitch";
+import GalleryFeedback, { PHOTOGRAPHY_FEEDBACK_MESSAGES } from "./GalleryFeedback";
 import PhotoGallery from "./PhotoGallery";
 import SectionHead from "../ui/SectionHead";
 import { galleryContext, placeLink } from "./galleryNavigation";
@@ -86,20 +87,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
   const visible = place ? place.frames : items;
   const waitingForPlace = Boolean(placeId) && resolving;
   const loadingGallery = status === "loading";
-  const retrying = loadingGallery && hasRetried;
   const showGallery = !waitingForPlace && (visible.length > 0 || status === "ready");
-  const showRetry = status === "error" || retrying;
-  const message = retrying
-    ? "Retrying photo gallery…"
-    : status === "error"
-      ? visible.length
-        ? "Couldn’t load more photographs. The available photos are still shown below."
-        : "Couldn’t load the photo gallery."
-      : waitingForPlace
-        ? "Finding photographs for this location…"
-        : loadingGallery && !visible.length
-          ? "Loading photographs…"
-          : "";
   const catalog = new Map(albums.map((album) => [album.id, album]));
   for (const { albumId } of visible) {
     if (albumId && !catalog.has(albumId)) catalog.set(albumId, { id: albumId, title: albumId });
@@ -137,20 +125,15 @@ export default function PhotographyGallery({ photos, albums }: Props) {
           </button>
         </div>
       )}
-      <div className="gallery-feedback">
-        <span role="status" className="muted">{message}</span>
-        {showRetry && (
-          <button
-            type="button"
-            ref={retryButton}
-            className="gallery-retry"
-            aria-disabled={retrying || undefined}
-            onClick={retry}
-          >
-            Retry gallery
-          </button>
-        )}
-      </div>
+      <GalleryFeedback
+        status={status}
+        hasRetried={hasRetried}
+        hasVisiblePhotos={visible.length > 0}
+        waitingForPlace={waitingForPlace}
+        messages={PHOTOGRAPHY_FEEDBACK_MESSAGES}
+        onRetry={retry}
+        retryRef={retryButton}
+      />
       {showGallery && (
         <PhotoGallery
           key={placeId}
