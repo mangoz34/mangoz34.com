@@ -9,19 +9,33 @@ export default function JournalCover() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    let unwatch: (() => void) | undefined;
+    let latestView = center();
+    let latestScene: { pins: []; labels: "compact"; routes?: Awaited<ReturnType<typeof loadLog>>["routes"]; activeRoute?: number } = {
+      pins: [],
+      labels: "compact",
+    };
     async function draw() {
-      const { paint } = await import("./renderGlobe");
+      const { paint, watchTheme } = await import("./renderGlobe");
       const node = canvas.current;
       if (!node || signal.aborted) return;
-      const base = { pins: [], labels: "compact" } as const;
-      paint(node, center(), base);
+      const repaint = () => {
+        if (canvas.current && !signal.aborted) paint(canvas.current, latestView, latestScene);
+      };
+      unwatch = watchTheme(repaint);
+      repaint();
       const { routes } = await loadLog(signal);
       if (!signal.aborted && routes.length) {
-        paint(node, center(routes[0]), { ...base, routes, activeRoute: 0 });
+        latestView = center(routes[0]);
+        latestScene = { ...latestScene, routes, activeRoute: 0 };
+        repaint();
       }
     }
     draw().catch(() => { /* Keep the unmarked globe when the flight log is offline. */ });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      unwatch?.();
+    };
   }, []);
 
   return (
