@@ -245,8 +245,8 @@ async function coverPhoto(env, admin = false) {
     "SELECT p.*, a.name AS album_name FROM photo_settings s JOIN photographs p ON p.id = s.cover_photo_id LEFT JOIN albums a ON a.id = p.album_id WHERE s.id = 1" + (admin ? "" : " AND p.published = 1"),
   ).first();
   if (!row) return json({ photo: null });
-  const photo = dto(row, admin);
-  return json({ photo: admin ? photo : { id: photo.id, src: photo.src, alt: photo.alt } });
+  const photo = dto(row, true);
+  return json({ photo: admin ? photo : { id: photo.id, src: photo.src, alt: photo.alt, collection: photo.collection } });
 }
 
 async function setCoverPhoto(request, env) {

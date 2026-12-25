@@ -1,7 +1,14 @@
-export function photoLink(origin: string, id: string) {
-  const url = new URL("/photography/", origin);
-  url.searchParams.set("photo", id);
-  return url.href;
+export type PhotoCollection = "photography" | "oshikatsu";
+
+export function photoHref(id: string, collection: PhotoCollection = "photography") {
+  const path = collection === "oshikatsu" ? "/oshikatsu/" : "/photography/";
+  return path + "?" + new URLSearchParams({ photo: id });
+}
+
+export function photoLink(current: string, id: string) {
+  const url = new URL(current);
+  const collection = /^\/oshikatsu\/?$/.test(url.pathname) ? "oshikatsu" : "photography";
+  return new URL(photoHref(id, collection), url.origin).href;
 }
 
 export function shuffleRound(ids: readonly string[], last?: string) {

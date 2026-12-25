@@ -32,11 +32,9 @@ function loadLiveArchiveComponent() {
     },
   });
   const localRequire = createRequire(sourcePath);
-  const MockLink = ({ href, children, ...props }) =>
-    React.createElement("a", { href, ...props }, children);
   const customRequire = (specifier) => {
     if (specifier === "react") return React;
-    if (specifier === "next/link") return { __esModule: true, default: MockLink };
+    if (specifier === "next/link") assert.fail("Photo links must trigger native navigation for same-page queries");
     if (specifier === "../../data/shows") return { shows };
     if (specifier === "./showArchive") {
       return { formatShowDate, formatShowLinkLabel, groupShows, isInternalShowHref };

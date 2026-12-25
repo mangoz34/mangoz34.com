@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { shows } from "../../data/shows";
 import type { Show } from "../../data/shows";
 import {
@@ -31,13 +30,14 @@ export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
                   <strong>
                     {show.href ? (
                       isInternalShowHref(show.href) ? (
-                        <Link
+                        // A same-page photo query must reinitialize the gallery, even with an album filter active.
+                        <a
                           href={show.href}
                           aria-label={formatShowLinkLabel(show)}
                         >
                           {show.artist}
                           <span className="live-archive-arrow" aria-hidden="true"> →</span>
-                        </Link>
+                        </a>
                       ) : (
                         <a
                           href={show.href}

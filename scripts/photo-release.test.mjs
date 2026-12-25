@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { photoHref } from "../src/components/photography/galleryNavigation.ts";
 import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
@@ -364,8 +365,18 @@ test("oshikatsu collection photos stay separate from the main photography galler
   assert.deepEqual(oshiGallery.photos.map((photo) => photo.id), [pubOshi.id]);
   assert.equal((await send(draftOshi.src)).status, 404);
 
+  await json(await owner("cover", "PUT", { photoId: pubOshi.id }), 200);
+  const coverHref = async () => {
+    const { photo } = await json(await send("/api/home-cover"), 200);
+    assert.deepEqual(Object.keys(photo).sort(), ["alt", "collection", "id", "src"]);
+    return photoHref(photo.id, photo.collection);
+  };
+  assert.equal(await coverHref(), "/oshikatsu/?photo=" + pubOshi.id);
+  assert.equal(photoHref(regular.id), "/photography/?photo=" + regular.id);
+
   // Switching collection via PATCH moves the photo between public galleries.
   await json(await owner(`photos/${pubOshi.id}`, "PATCH", { ...pubOshi.details, collection: "photography", published: true }), 200);
   assert.deepEqual((await json(await send("/api/gallery?collection=oshikatsu"), 200)).photos, []);
   assert.equal((await json(await send("/api/gallery"), 200)).photos.length, 2);
+  assert.equal(await coverHref(), "/photography/?photo=" + pubOshi.id);
 });

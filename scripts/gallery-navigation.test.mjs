@@ -9,6 +9,12 @@ test("sharing carries only the public id and preserves special characters", () =
   assert.equal(link.hash, "");
 });
 
+test("concert share links stay in the concert gallery and discard local browsing state", () => {
+  for (const path of ["/oshikatsu", "/oshikatsu/?photo=old&place=abc#gallery"]) {
+    assert.equal(photoLink("https://example.org" + path, "new&1"), "https://example.org/oshikatsu/?photo=new%261");
+  }
+});
+
 test("each round uses the visible ids exactly once and avoids the last frame", () => {
   for (const ids of [[], ["a"], ["a","b"], ["a","b","c","d"]]) {
     let last;

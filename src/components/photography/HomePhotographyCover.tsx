@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FiCamera, FiMaximize2 } from "react-icons/fi";
+import { photoHref, type PhotoCollection } from "./galleryNavigation";
 
-interface Cover { id: string; src: string; alt: string }
+interface Cover { id: string; src: string; alt: string; collection?: PhotoCollection }
 
 export default function HomePhotographyCover() {
   const [photo, setPhoto] = useState<Cover | null>(null);
@@ -26,7 +27,7 @@ export default function HomePhotographyCover() {
   }
   return (
     <Link
-      href={`/photography/?photo=${encodeURIComponent(photo.id)}`}
+      href={photoHref(photo.id, photo.collection)}
       aria-label={`View photograph: ${photo.alt}`}
       className="editorial-visual editorial-photo"
     >

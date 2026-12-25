@@ -293,3 +293,7 @@ Branched from `origin/plan/personal-site-next` (`fbebb50`) in an isolated worktr
 - Extended `showArchive.ts` and `LiveArchive.tsx` to accept internal `/oshikatsu/?photo=<id>` and `/photography/?photo=<id>` deep links (opening in the same tab with `→`) alongside Instagram `/p/` and `/reel/` links, extracted shared `SectionHead` (`src/components/ui/SectionHead.tsx`) across Coding, Photography, Oshikatsu, and `/design/`, and updated `.github/workflows/ci.yml` to run `npm run verify:release` on `main`, `refactor/v2`, and `plan/personal-site-next` without altering `.github/workflows/deploy.yml`.
 - All 55 tests passed with `PHOTO_ROLLBACK_WORKER` set to the local `plan/personal-site-next` Worker, plus `npx tsc --noEmit`, `npm run lint`, and `git diff --check`.
 - Still unverified: Node 22 CI environment, live Instagram embed loading in an online browser, physical mobile Safari, and real owner-approved concert entries or uploaded concert photos. No merge or deployment.
+
+## Oshikatsu photo navigation · 2026-12-24
+
+Shared links retain the current gallery and strip browsing state. Home covers use the current collection from the public Worker response, with Photography as the fallback for older responses. Archive photo anchors use native navigation so a same-page link reopens the gallery without stale album filters. Verified TypeScript, lint, production build and 56 tests including rollback against the previous local Worker. No production deployment.

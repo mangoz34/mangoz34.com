@@ -17,7 +17,7 @@ export default function CopyLink({ id }: { id: string }) {
 
   async function copy() {
     const attempt = ++request.current;
-    const link = photoLink(window.location.origin, id);
+    const link = photoLink(window.location.href, id);
     try {
       await navigator.clipboard.writeText(link);
       if (attempt === request.current) setResult("Copied");
