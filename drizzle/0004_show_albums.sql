@@ -3,8 +3,6 @@ ALTER TABLE albums ADD COLUMN collection TEXT CHECK (collection IN ('photography
 --> statement-breakpoint
 ALTER TABLE albums ADD COLUMN public_id TEXT;
 --> statement-breakpoint
-UPDATE albums SET public_id = lower(hex(randomblob(12)));
---> statement-breakpoint
 CREATE UNIQUE INDEX albums_public_id ON albums(public_id);
 --> statement-breakpoint
 CREATE TABLE album_covers (

@@ -476,6 +476,8 @@ test("an existing mixed album migrates without exposing the other collection or 
     assert.equal(albums[0].count, 1);
     assert.equal(albums[0].cover, cover);
     assert.match(albums[0].id, /^[a-f0-9]{24}$/);
+    const again = await json(await send(path), 200);
+    assert.equal(again.albums[0].id, albums[0].id);
     const {photos} = await json(await send(path+"&id="+albums[0].id), 200);
     assert.deepEqual(photos.map(row=>row.id), [cover]);
   }

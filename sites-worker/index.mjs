@@ -205,6 +205,17 @@ function checkAlbum(album, collection) {
   }
 }
 
+// Existing public photos already expose the album name. Assign only missing
+// random links, without changing membership or publication. Concurrent first
+// reads cannot replace an identifier that has already been shared.
+async function initializeAlbumLinks(env) {
+  const pending = await env.DB.prepare("SELECT 1 FROM albums WHERE public_id IS NULL LIMIT 1").first();
+  if (!pending) return;
+  await env.DB.prepare(`UPDATE albums SET public_id = lower(hex(randomblob(12)))
+    WHERE public_id IS NULL AND id IN (SELECT id FROM albums WHERE public_id IS NULL LIMIT 100)
+    RETURNING id`).all();
+}
+
 async function publicAlbums(env, params) {
   const collection = parseCollection(params.get("collection"));
   const key = params.get("id");
@@ -217,6 +228,7 @@ async function publicAlbums(env, params) {
     if (!results.length) throw new RequestError("Album not found.", 404);
     return json({ name: results[0].album_name, photos: results.map(row => dto(row)) });
   }
+  await initializeAlbumLinks(env);
   // Only published members participate, including when the chosen cover moves or goes private.
   const { results } = await env.DB.prepare(`WITH visible AS (
     SELECT a.public_id AS id, a.name, p.id AS cover,
@@ -331,7 +343,7 @@ async function importLegacyAlbums(env) {
       WHERE album_id IS NULL AND typeof(json_extract(details, '$.album')) = 'text'
       AND length(trim(json_extract(details, '$.album'))) > 0`),
   ]);
-  await env.DB.prepare("UPDATE albums SET public_id = lower(hex(randomblob(12))) WHERE public_id IS NULL RETURNING id").all();
+  await initializeAlbumLinks(env);
   return listAlbums(env);
 }
 
