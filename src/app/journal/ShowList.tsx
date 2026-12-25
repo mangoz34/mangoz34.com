@@ -3,37 +3,35 @@
 import { useEffect, useState } from "react";
 import LiveArchive from "./LiveArchive";
 import { shows, type Show } from "../../data/shows";
-import Button from "../../components/ui/Button";
+import { useRetry } from "../../components/ui/useRetry";
 
 export default function ShowList({ standalone = false }: { standalone?: boolean }) {
   const [records, setRecords] = useState<Show[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { attempt, feedback, fail, succeed } = useRetry(standalone ? "shows" : "oshi-title");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/shows", { signal: controller.signal })
       .then(response => response.ok ? response.json() : Promise.reject())
       .then(data => {
         if (!Array.isArray(data.shows)) throw new Error();
-        if (!controller.signal.aborted) setRecords(data.shows.map((row: Show & { instagram: string }) =>
+        if (controller.signal.aborted) return;
+        setRecords(data.shows.map((row: Show & { instagram: string }) =>
           ({ ...row, id: "live-" + row.id, href: row.instagram || undefined })));
+        succeed();
       })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) fail("Couldn’t load shows."); });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, fail, succeed]);
 
   const entries = [...shows, ...records];
-  if (!entries.length && !failed) return null;
+  if (!entries.length && !feedback) return null;
   const content = <>
     <LiveArchive entries={entries} />
-    {failed && <p role="status">Couldn’t load shows. <Button onClick={() => {
-      setFailed(false);
-      setAttempt(n => n + 1);
-    }}>Retry</Button></p>}
+    {feedback}
   </>;
   return standalone ? (
     <section className="section about-row oshikatsu" aria-label="Shows">
-      <h2>Shows</h2>
+      <h2 id="shows" tabIndex={-1}>Shows</h2>
       <div className="oshi-preview">{content}</div>
     </section>
   ) : content;

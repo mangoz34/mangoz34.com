@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { albumHref, type PhotoCollection } from "./galleryNavigation";
 import SectionHead from "../ui/SectionHead";
-import Button from "../ui/Button";
+import { useRetry } from "../ui/useRetry";
 
 interface Album {
   id: string;
@@ -14,8 +14,7 @@ interface Album {
 
 export default function AlbumShelf({ collection }: { collection: PhotoCollection }) {
   const [albums, setAlbums] = useState<Album[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { attempt, feedback, fail, succeed } = useRetry("albums", "Retry albums");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -23,20 +22,19 @@ export default function AlbumShelf({ collection }: { collection: PhotoCollection
       .then(response => response.ok ? response.json() : Promise.reject())
       .then(data => {
         if (!Array.isArray(data.albums)) throw new Error();
-        if (!controller.signal.aborted) setAlbums(data.albums);
+        if (controller.signal.aborted) return;
+        setAlbums(data.albums);
+        succeed();
       })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) fail("Albums unavailable."); });
     return () => controller.abort();
-  }, [collection, attempt]);
+  }, [collection, attempt, fail, succeed]);
 
-  if (failed) return <p role="status">Albums unavailable. <Button onClick={() => {
-    setFailed(false);
-    setAttempt(value => value + 1);
-  }}>Retry albums</Button></p>;
+  if (feedback) return feedback;
   if (!albums.length) return null;
   return (
     <section className="section" aria-labelledby="albums">
-      <SectionHead title="Albums" id="albums"><span className="date">{albums.length}</span></SectionHead>
+      <SectionHead title="Albums" id="albums" tabIndex={-1}><span className="date">{albums.length}</span></SectionHead>
       <div className="album-shelf">
         {albums.map(album => (
           <a href={albumHref(album.id, collection)} key={album.id}>
