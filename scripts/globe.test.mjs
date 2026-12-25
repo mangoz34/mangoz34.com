@@ -2,6 +2,7 @@ import { flightView, cityByAirport, publicAirports } from "../src/components/glo
 import { hitTest, placeLabels } from "../src/components/globe/hitTest.ts";
 import {
   clusterPlaces,
+  createTierTracker,
   zoomTier,
   REGIONAL_TARGET_ZOOM,
   CITY_TARGET_ZOOM,
@@ -267,4 +268,65 @@ test("photo map shows US states at 1x, US cities at 3.5x+, and never merges acro
   assert.ok(regional.every((c) => c.nextZoom === null));
 
   assert.deepEqual(clusterPlaces([], 1), []);
+});
+
+test("zoomFrame threshold crossings update pin tiers in both directions without toFixed(1) stalls", () => {
+  const sample = [
+    { id: "1850147", name: "Tokyo", country: "JP", region: "Tokyo", lat: 35.69, lon: 139.69, frames: ["t1", "t2", "t3", "t4"] },
+    { id: "1860672", name: "Kamakura", country: "JP", region: "Kanagawa", lat: 35.31, lon: 139.55, frames: ["k1", "k2"] },
+    { id: "1848354", name: "Yokohama", country: "JP", region: "Kanagawa", lat: 35.43, lon: 139.65, frames: ["y1"] },
+    { id: "1858428", name: "Kumagaya", country: "JP", region: "Saitama", lat: 36.13, lon: 139.39, frames: ["s1"] },
+    { id: "5809844", name: "Seattle", country: "US", region: "Washington", lat: 47.61, lon: -122.33, frames: ["u1", "u2"] },
+    { id: "5786882", name: "Bellevue", country: "US", region: "Washington", lat: 47.61, lon: -122.2, frames: ["u3"] },
+  ];
+
+  const cases = [
+    {
+      name: "zoom in across 2.2x",
+      start: 2.1,
+      end: 2.22,
+      expectedTier: "regional",
+      expectedLabels: ["Tokyo", "Kanagawa", "Seattle", "Bellevue", "Saitama"],
+    },
+    {
+      name: "zoom out across 2.2x",
+      start: 2.3,
+      end: 2.18,
+      expectedTier: "overview",
+      expectedLabels: ["Tokyo", "Washington"],
+    },
+    {
+      name: "zoom in across 4.5x",
+      start: 4.4,
+      end: 4.52,
+      expectedTier: "city",
+      expectedLabels: ["Tokyo", "Kamakura", "Yokohama", "Kumagaya", "Seattle", "Bellevue"],
+    },
+    {
+      name: "zoom out across 4.5x",
+      start: 4.6,
+      end: 4.48,
+      expectedTier: "regional",
+      expectedLabels: ["Tokyo", "Kanagawa", "Seattle", "Bellevue", "Saitama"],
+    },
+  ];
+
+  for (const { name, start, end, expectedTier, expectedLabels } of cases) {
+    const notifications = [];
+    const tracker = createTierTracker((tier) => notifications.push(tier), start);
+    let view = { ...center(pin), zoom: start };
+    const target = { ...view, zoom: end };
+    for (let i = 0; i < 120 && view !== target; i++) {
+      view = zoomFrame(view, target, 16.67);
+      tracker.update(view.zoom);
+    }
+    assert.equal(view, target, `${name}: animation should reach target`);
+    assert.deepEqual(notifications, [expectedTier], `${name}: should notify exactly once on tier crossing`);
+    assert.equal(tracker.tier, expectedTier, `${name}: tracker tier should match`);
+    assert.deepEqual(
+      clusterPlaces(sample, tracker.tier).map((c) => c.label),
+      expectedLabels,
+      `${name}: resulting pins should reflect new tier`,
+    );
+  }
 });

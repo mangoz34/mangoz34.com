@@ -59,6 +59,7 @@ export default function Globe(props: GlobeProps) {
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const hovered = useRef<string | null>(null);
   const onZoomChangeRef = useRef(onZoomChange);
+  const lastReportedZoom = useRef<number | null>(null);
   useEffect(() => {
     onZoomChangeRef.current = onZoomChange;
   }, [onZoomChange]);
@@ -81,6 +82,10 @@ export default function Globe(props: GlobeProps) {
     (view) => {
       if (canvas.current) hits.current = paint(canvas.current, view, props);
       updateHover();
+      if (lastReportedZoom.current !== view.zoom) {
+        lastReportedZoom.current = view.zoom;
+        onZoomChangeRef.current?.(view.zoom);
+      }
     },
     ({ x, y }) => {
       if (!props.onSelect) return;
@@ -90,9 +95,6 @@ export default function Globe(props: GlobeProps) {
   );
   useEffect(invalidate, [invalidate, props]);
   useEffect(() => watchTheme(invalidate), [invalidate]);
-  useEffect(() => {
-    onZoomChangeRef.current?.(level);
-  }, [level]);
   const lastTargetSeq = useRef<number | null>(target?.seq ?? null);
   useEffect(() => {
     if (!target || target.seq === lastTargetSeq.current) return;

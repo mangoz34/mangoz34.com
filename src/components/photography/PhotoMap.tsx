@@ -9,7 +9,7 @@ import styles from "../globe/globe.module.css";
 import { FiMapPin } from "react-icons/fi";
 import { loadPlaces } from "../../../public/photo-places";
 import type { PhotoItem } from "../../data/photos";
-import { clusterPlaces, zoomTier } from "./mapClusters";
+import { clusterPlaces, createTierTracker, type MapZoomTier } from "./mapClusters";
 
 type Lookup = Awaited<ReturnType<typeof loadPlaces>>;
 type Group = NonNullable<ReturnType<Lookup>> & { frames: PhotoItem[] };
@@ -108,13 +108,17 @@ function CityPreview({ city, below }: { city: PreviewTarget; below: boolean }) {
 
 export function PhotoMap({ groups, selected, visit, onSelect, failed, resolving }: Props) {
   const [preview, setPreview] = useState<{ id: string; below: boolean } | null>(null);
-  const [zoom, setZoom] = useState(1);
+  const [tier, setTier] = useState<MapZoomTier>("overview");
   const [target, setTarget] = useState<GlobeTarget | null>(null);
   const targetSeq = useRef(0);
+  const tierTracker = useRef<ReturnType<typeof createTierTracker> | null>(null);
   const handleZoomChange = useCallback((nextZoom: number) => {
-    setZoom((prev) => (zoomTier(prev) === zoomTier(nextZoom) ? prev : nextZoom));
+    if (!tierTracker.current) {
+      tierTracker.current = createTierTracker((nextTier) => setTier(nextTier), 1);
+    }
+    tierTracker.current.update(nextZoom);
   }, []);
-  const clusters = useMemo(() => clusterPlaces(groups, zoom), [groups, zoom]);
+  const clusters = useMemo(() => clusterPlaces(groups, tier), [groups, tier]);
   const hovered: PreviewTarget | undefined = useMemo(() => {
     if (!preview) return undefined;
     const cluster = clusters.find((item) => item.id === preview.id);

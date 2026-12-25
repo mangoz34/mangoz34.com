@@ -40,6 +40,25 @@ export function zoomTier(zoom: number): MapZoomTier {
   return "overview";
 }
 
+export function createTierTracker(
+  onChange: (tier: MapZoomTier, zoom: number) => void,
+  initialZoom = 1,
+) {
+  let current = zoomTier(initialZoom);
+  return {
+    get tier(): MapZoomTier {
+      return current;
+    },
+    update(zoom: number): boolean {
+      const next = zoomTier(zoom);
+      if (next === current) return false;
+      current = next;
+      onChange(next, zoom);
+      return true;
+    },
+  };
+}
+
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const dLat = (lat2 - lat1) * RAD;
   const dLon = (lon2 - lon1) * RAD;
@@ -121,9 +140,9 @@ function bucketToCluster<T>(
 
 export function clusterPlaces<T>(
   groups: readonly PlaceGroup<T>[],
-  zoom: number,
+  zoomOrTier: number | MapZoomTier,
 ): MapCluster<T>[] {
-  const tier = zoomTier(zoom);
+  const tier = typeof zoomOrTier === "number" ? zoomTier(zoomOrTier) : zoomOrTier;
   if (tier === "city") {
     return groups.map(toLeaf);
   }
