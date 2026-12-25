@@ -309,3 +309,12 @@ Local Chrome on 375px and 1280px verified a disposable upload, cover selection, 
 The main navigation now has Photography, Journal and About. Journal collects the flight log and concert archive with a shortcut to Projects. The home cover uses the globe renderer and public flight data. Experience joins the portrait, education and contact on About. The Worker redirects old Coding links to Projects. Legacy About fragments and airport filters forward in the browser.
 
 Verified the production build, TypeScript, lint and 62 tests with the pre-Journal Worker. Chrome checked the home cover, Journal, About, old airport and concert URLs and a Coding fragment at 375px dark and 1280px light. Local empty storage and blocked external embeds for these browser checks. No publication or hosting changes.
+
+## Photo Map zoom-tier clustering & Monochrome Relief vector globe · 2026-12-25
+
+Branched `feat/personal-site-next` from `origin/plan/personal-site-next` (`6be4b1c`).
+- Added zoom-based clustering for the Photography globe in `src/components/photography/mapClusters.ts` (overview `< 2.2×` with `admin1` grouping and 200 km same-country distance merging; regional `2.2×–4.5×` showing Japanese prefectures and US/other cities; city `>= 4.5×` showing all cities), wired `onZoomChange` and smooth `target` pan/zoom in `Globe` and `useGlobeControls`, and kept the `.map-index` city list, `?place=` URLs, and Journal `FlightLog` unchanged.
+- Replaced dot-matrix `src/components/globe/land.json` (146 KB) with simplified Natural Earth 50m vector coastline polygons (631 rings, 7,952 points, 102 KB) with orthographic front-hemisphere clipping in `renderGlobe.ts`, switched the shared globe (Photo Map, Journal Flight Log, and home `JournalCover`) to a frameless Monochrome Relief palette synced live to Light/Dark/System themes (`watchTheme`), and replaced hardcoded dark stage/cover colors in `globe.module.css` and `globals.css` with site tokens.
+- Added the Conventional Commits rule to `AGENTS.md`.
+
+Verified on Node v22.23.5: `npx tsc --noEmit`, `npm run lint`, `npm run build`, and `npm run verify:release` passed (63 passed, 0 failed, 1 skipped for `PHOTO_ROLLBACK_WORKER` not set; includes 2 new unit tests in `scripts/globe.test.mjs`). Known unverified items: visual/browser inspection of the vector coastline relief globe and 200 km overview cluster radius with live photo data in Light/Dark modes, mobile touch interactions, and rollback Worker test. Next step: visual review in browser (or commit on `feat/personal-site-next` once approved).
