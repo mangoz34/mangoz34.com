@@ -23,3 +23,12 @@ Updated 2026-12-25 · Follow the [site roadmap](v2-refactor-plan.md) and [Photo 
 - [ ] If a real feature needs contextual help, compare a native disclosure against a tooltip/popover in `/design/` before introducing another primitive.
 - [ ] Check candidate Tabs and promoted components with keyboard, physical touch, and assistive technology before adopting them on public routes.
 - [ ] Maintain repeatable browser coverage for populated gallery fixtures, focus restoration, theme persistence, and touch alongside the isolated Worker tests.
+
+## Mango UI · Gallery layout and shared controls
+
+After branch P0, use a separate PR from `refactor/mango-gallery-controls` to `plan/personal-site-next`.
+
+1. PhotographyGallery, AlbumView, OshikatsuGallery and the preview gallery repeat the same two options. Share one controlled GalleryLayoutSwitch that uses ModeSwitch. Preserve callbacks, layout state, keyboard, pointer capture, history and conditional visibility. Keep the lightbox Details/Photo options independent.
+2. Consolidate the shared theme and mode switch dimensions, focus and motion values using Mango UI foundations. Keep existing sizes, contrast, theme-specific colors, animation timing, reduced motion and breakpoints. Avoid changing the public design. Document the pattern and actual consumers.
+3. Add repeatable coverage of both choices, callbacks, keyboard and drag/cancel behavior without installing dependencies. Ensure the checks run in the release gate. Keep the development workbench out of the production export.
+4. Run typecheck, lint and verify:release. Record evidence and limitations in development-status.md. Use only the workspace preview procedure for any browser checks. No changes to map, schema, release workflows, dependencies, main or hosting.
