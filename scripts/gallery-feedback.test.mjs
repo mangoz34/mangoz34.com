@@ -4,8 +4,13 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { transpileTsx } from "./tsx-harness.mjs";
 
-const buttonMod = transpileTsx("src/components/ui/Button.tsx");
-const iconButtonMod = transpileTsx("src/components/ui/IconButton.tsx");
+const actionButtonMod = transpileTsx("src/components/ui/actionButton.ts");
+const buttonMod = transpileTsx("src/components/ui/Button.tsx", {
+  "./actionButton": actionButtonMod,
+});
+const iconButtonMod = transpileTsx("src/components/ui/IconButton.tsx", {
+  "./actionButton": actionButtonMod,
+});
 const emptyStateMod = transpileTsx("src/components/ui/EmptyState.tsx");
 const feedbackMod = transpileTsx("src/components/photography/GalleryFeedback.tsx", {
   "../ui/Button": buttonMod,
@@ -25,7 +30,7 @@ function renderForwardRefElement(component, props, ref = null) {
   return component.render(props, ref);
 }
 
-test("Button renders native safe defaults, remains focusable while busy, and blocks inactive clicks", () => {
+test("Button renders native safe defaults, forwards ref, allows aria-disabled='false', and blocks busy/inactive clicks", () => {
   const idleHtml = renderToStaticMarkup(
     React.createElement(Button, { onClick: () => {} }, "Retry gallery"),
   );
@@ -38,14 +43,24 @@ test("Button renders native safe defaults, remains focusable while busy, and blo
   assert.match(busyHtml, /aria-disabled="true"/);
   assert.doesNotMatch(busyHtml, /\sdisabled(?:=|\s|>)/);
 
-  // Exercise actual click handler in idle, busy, disabled, and aria-disabled states
+  // Ref forwarding and active states (idle + aria-disabled="false" + aria-disabled={false})
+  const buttonRef = { current: null };
   let clicks = 0;
   let prevented = 0;
   const fakeEvent = { preventDefault: () => { prevented++; } };
 
-  const idleEl = renderForwardRefElement(Button, { onClick: () => { clicks++; } });
+  const idleEl = renderForwardRefElement(Button, { onClick: () => { clicks++; } }, buttonRef);
+  assert.equal(idleEl.type, "button");
+  assert.equal(idleEl.props.ref ?? idleEl.ref, buttonRef);
   idleEl.props.onClick(fakeEvent);
   assert.equal(clicks, 1);
+  assert.equal(prevented, 0);
+
+  for (const activeProps of [{ "aria-disabled": "false" }, { "aria-disabled": false }]) {
+    const el = renderForwardRefElement(Button, { ...activeProps, onClick: () => { clicks++; } });
+    el.props.onClick(fakeEvent);
+  }
+  assert.equal(clicks, 3, "aria-disabled='false' must keep Button active");
   assert.equal(prevented, 0);
 
   for (const inactiveProps of [
@@ -57,11 +72,11 @@ test("Button renders native safe defaults, remains focusable while busy, and blo
     const el = renderForwardRefElement(Button, { ...inactiveProps, onClick: () => { clicks++; } });
     el.props.onClick(fakeEvent);
   }
-  assert.equal(clicks, 1, "inactive Button states must block duplicate activation");
+  assert.equal(clicks, 3, "inactive Button states must block duplicate activation");
   assert.equal(prevented, 4);
 });
 
-test("IconButton requires an accessible label, preserves lightbox classes, and blocks busy clicks", () => {
+test("IconButton requires an accessible label, forwards ref, allows aria-disabled='false', and blocks busy/inactive clicks", () => {
   const navHtml = renderToStaticMarkup(
     React.createElement(
       IconButton,
@@ -79,24 +94,46 @@ test("IconButton requires an accessible label, preserves lightbox classes, and b
   assert.match(busyHtml, /aria-disabled="true"/);
   assert.doesNotMatch(busyHtml, /\sdisabled(?:=|\s|>)/);
 
+  const iconRef = { current: null };
   let clicks = 0;
   let prevented = 0;
   const fakeEvent = { preventDefault: () => { prevented++; } };
-  const idleEl = renderForwardRefElement(IconButton, {
-    label: "Close photograph viewer",
-    onClick: () => { clicks++; },
-  });
+  const idleEl = renderForwardRefElement(
+    IconButton,
+    { label: "Close photograph viewer", onClick: () => { clicks++; } },
+    iconRef,
+  );
+  assert.equal(idleEl.type, "button");
+  assert.equal(idleEl.props.ref ?? idleEl.ref, iconRef);
   idleEl.props.onClick(fakeEvent);
   assert.equal(clicks, 1);
 
-  const busyEl = renderForwardRefElement(IconButton, {
-    label: "Close photograph viewer",
-    busy: true,
-    onClick: () => { clicks++; },
-  });
-  busyEl.props.onClick(fakeEvent);
-  assert.equal(clicks, 1);
-  assert.equal(prevented, 1);
+  for (const activeProps of [{ "aria-disabled": "false" }, { "aria-disabled": false }]) {
+    const el = renderForwardRefElement(IconButton, {
+      label: "Close photograph viewer",
+      ...activeProps,
+      onClick: () => { clicks++; },
+    });
+    el.props.onClick(fakeEvent);
+  }
+  assert.equal(clicks, 3, "aria-disabled='false' must keep IconButton active");
+  assert.equal(prevented, 0);
+
+  for (const inactiveProps of [
+    { busy: true },
+    { disabled: true },
+    { "aria-disabled": true },
+    { "aria-disabled": "true" },
+  ]) {
+    const el = renderForwardRefElement(IconButton, {
+      label: "Close photograph viewer",
+      ...inactiveProps,
+      onClick: () => { clicks++; },
+    });
+    el.props.onClick(fakeEvent);
+  }
+  assert.equal(clicks, 3, "inactive IconButton states must block duplicate activation");
+  assert.equal(prevented, 4);
 });
 
 test("GalleryFeedback resolves loading, city resolution, error, retrying, and recovered states for Photography and Oshikatsu", () => {

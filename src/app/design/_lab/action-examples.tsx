@@ -32,16 +32,16 @@ export default function ActionExamples() {
         </Button>
       </div>
       <div className={styles.iconBar} role="group" aria-label="Lightbox icon action examples">
-        <IconButton label="Copy link" title="Copy link" onClick={() => trigger("Copy link")}>
+        <IconButton label="Copy link" title="Copy link" busy={busy} onClick={() => trigger("Copy link")}>
           <FiLink aria-hidden="true" />
         </IconButton>
-        <IconButton label="Previous photograph" onClick={() => trigger("Previous photograph")}>
+        <IconButton label="Previous photograph" busy={busy} onClick={() => trigger("Previous photograph")}>
           <FiChevronLeft size={22} aria-hidden="true" />
         </IconButton>
-        <IconButton label="Next photograph" onClick={() => trigger("Next photograph")}>
+        <IconButton label="Next photograph" busy={busy} onClick={() => trigger("Next photograph")}>
           <FiChevronRight size={22} aria-hidden="true" />
         </IconButton>
-        <IconButton label="Close photograph viewer" onClick={() => trigger("Close viewer")}>
+        <IconButton label="Close photograph viewer" busy={busy} onClick={() => trigger("Close viewer")}>
           <FiX size={20} aria-hidden="true" />
         </IconButton>
       </div>
