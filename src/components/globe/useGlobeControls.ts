@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type CanvasHTMLAttributes } from "react";
+import { useCallback, useEffect, useRef, type CanvasHTMLAttributes } from "react";
 import { globeSize, maxZoom, rotate, scaled, type Pixel, type View } from "./camera";
 
 import { useGlobeMotion } from "./useGlobeMotion";
@@ -77,6 +77,19 @@ export function useGlobeControls(
   function zoom(factor: number) {
     update((current) => scaled(current, factor), "zoom");
   }
+  const moveTo = useCallback(
+    (view: View) => {
+      update(
+        () => ({
+          lat: Math.max(-90, Math.min(90, view.lat)),
+          lon: view.lon,
+          zoom: Math.min(maxZoom, Math.max(1, view.zoom)),
+        }),
+        "zoom",
+      );
+    },
+    [update],
+  );
   const handlers: Pick<
     CanvasHTMLAttributes<HTMLCanvasElement>,
     | "onKeyDown"
@@ -154,5 +167,5 @@ export function useGlobeControls(
       }
     },
   };
-  return { stage, canvas, level, invalidate, handlers, reset, zoom };
+  return { stage, canvas, level, invalidate, handlers, reset, zoom, moveTo };
 }

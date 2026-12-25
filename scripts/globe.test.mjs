@@ -1,5 +1,11 @@
 import { flightView, cityByAirport, publicAirports } from "../src/components/globe/flightData.ts";
 import { hitTest, placeLabels } from "../src/components/globe/hitTest.ts";
+import {
+  clusterPlaces,
+  zoomTier,
+  REGIONAL_TARGET_ZOOM,
+  CITY_TARGET_ZOOM,
+} from "../src/components/photography/mapClusters.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -200,4 +206,65 @@ test("nearby airport and city labels avoid all dots, edges and each other", () =
       }
     }
   }
+});
+
+test("photo map clusters Japan across overview, prefecture and city zoom tiers", () => {
+  const sample = [
+    { id: "1850147", name: "Tokyo", country: "JP", region: "Tokyo", lat: 35.69, lon: 139.69, frames: ["t1", "t2", "t3", "t4"] },
+    { id: "1860672", name: "Kamakura", country: "JP", region: "Kanagawa", lat: 35.31, lon: 139.55, frames: ["k1", "k2"] },
+    { id: "1848354", name: "Yokohama", country: "JP", region: "Kanagawa", lat: 35.43, lon: 139.65, frames: ["y1"] },
+    { id: "1858428", name: "Kumagaya", country: "JP", region: "Saitama", lat: 36.13, lon: 139.39, frames: ["s1"] },
+    { id: "1853909", name: "Osaka", country: "JP", region: "Osaka", lat: 34.69, lon: 135.5, frames: ["o1", "o2"] },
+  ];
+
+  assert.equal(zoomTier(1), "overview");
+  assert.equal(zoomTier(3.5), "regional");
+  assert.equal(zoomTier(5.5), "city");
+
+  const overview = clusterPlaces(sample, 1);
+  assert.deepEqual(overview.map((c) => c.label), ["Tokyo", "Osaka"]);
+  assert.equal(overview[0].frames.length, 8);
+  assert.equal(overview[0].nextZoom, REGIONAL_TARGET_ZOOM);
+  // Osaka has only one city whose name matches its region, so clicking selects it directly.
+  assert.equal(overview[1].id, "1853909");
+  assert.equal(overview[1].nextZoom, null);
+
+  const regional = clusterPlaces(sample, 3.5);
+  assert.deepEqual(regional.map((c) => c.label), ["Tokyo", "Kanagawa", "Osaka", "Saitama"]);
+  const kanagawa = regional.find((c) => c.label === "Kanagawa");
+  const saitama = regional.find((c) => c.label === "Saitama");
+  const tokyo = regional.find((c) => c.label === "Tokyo");
+  assert.equal(kanagawa?.frames.length, 3);
+  assert.equal(kanagawa?.nextZoom, CITY_TARGET_ZOOM);
+  assert.equal(saitama?.frames.length, 1);
+  assert.equal(saitama?.nextZoom, CITY_TARGET_ZOOM);
+  assert.equal(tokyo?.id, "1850147");
+  assert.equal(tokyo?.nextZoom, null);
+
+  const cities = clusterPlaces(sample, 5.5);
+  assert.equal(cities.length, sample.length);
+  assert.ok(cities.every((c) => c.nextZoom === null));
+  assert.ok(cities.some((c) => c.label === "Kumagaya" && c.id === "1858428"));
+  assert.ok(cities.some((c) => c.label === "Kamakura" && c.id === "1860672"));
+});
+
+test("photo map shows US states at 1x, US cities at 3.5x+, and never merges across borders", () => {
+  const sample = [
+    { id: "5809844", name: "Seattle", country: "US", region: "Washington", lat: 47.61, lon: -122.33, frames: ["s1", "s2", "s3"] },
+    { id: "5786882", name: "Bellevue", country: "US", region: "Washington", lat: 47.61, lon: -122.2, frames: ["b1"] },
+    { id: "5368361", name: "Los Angeles", country: "US", region: "California", lat: 34.05, lon: -118.24, frames: ["la1", "la2"] },
+    { id: "6173331", name: "Vancouver", country: "CA", region: "British Columbia", lat: 49.25, lon: -123.12, frames: ["v1"] },
+  ];
+
+  const overview = clusterPlaces(sample, 1);
+  assert.deepEqual(overview.map((c) => c.label), ["Washington", "California", "British Columbia"]);
+  assert.equal(overview[0].frames.length, 4);
+  assert.equal(overview[0].nextZoom, REGIONAL_TARGET_ZOOM);
+  assert.equal(overview[1].nextZoom, REGIONAL_TARGET_ZOOM);
+
+  const regional = clusterPlaces(sample, 3.5);
+  assert.deepEqual(regional.map((c) => c.label), ["Seattle", "Los Angeles", "Bellevue", "Vancouver"]);
+  assert.ok(regional.every((c) => c.nextZoom === null));
+
+  assert.deepEqual(clusterPlaces([], 1), []);
 });
