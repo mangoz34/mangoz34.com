@@ -21,10 +21,10 @@ The optional test switches from candidate to previous and back against the same 
 ## 2. Hosted preconditions (separately approved preview)
 
 - Provision distinct D1 and R2 bindings and verify their IDs are not production. Apply all 5 migration files (`0000`–`0004`) in order and configure owner identity through the same gateway policy as production. Record the preview identifier and schema state; never commit secrets or owner email addresses.
-- Start logged out. Confirm public routes (`/`, `/photography/`, `/journal/`, `/projects/`, `/about/`, `/oshikatsu/`, `/album/`) and assets load, `/coding/` and `/work/` redirect to `/projects/`, `/design/` returns 404, anonymous owner routes (`/photo-admin/`, `/api/admin/*`) return 404/403, and draft media is unavailable. Sign in as the configured owner only after these checks pass.
+- Start logged out. Confirm public routes (`/`, `/photography/`, `/journal/`, `/projects/`, `/about/`, `/oshikatsu/`, `/album/`) and assets load, `/coding/` returns a Worker 308 redirect to `/projects/` while `/work/` redirects via Next.js static redirect, `/design/` returns `404`, anonymous `/photo-admin/` returns `404`, `/api/photo-admin/photos` returns `403`, `/api/photo-admin/session` returns `200` with `canManage=false`, and draft media is unavailable. Sign in as the configured owner only after these checks pass.
 - Exercise owner workflows with disposable data:
-  - Photos & albums: upload a draft, assign an album, publish, set per-collection cover, rename the album, and unpublish; verify public gallery, direct media URL, and cover in a logged-out session after each change.
-  - Flights & shows: create, publish, edit, withdraw, and delete a test flight and a test show; verify private fields (dates, drafts, database IDs) never leak publicly.
+  - Photos & albums: upload a draft, assign an album, publish, set the site-wide Home cover and per-collection album cover, rename the album, and unpublish; verify public gallery, direct media URL, and cover responses in a logged-out session after each change.
+  - Flights & shows: create, publish, edit, withdraw, and delete a test flight and a test show; note that published shows intentionally expose their `date` and `id`, while flight private dates and internal database IDs, unpublished/draft shows, and `albumKey` must never leak publicly.
 - Rehearse restoring the previous Worker artifact against the preview schema. Keep data backups separate from a deployment rollback.
 
 ## 3. Release decision

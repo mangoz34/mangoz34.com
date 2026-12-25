@@ -329,7 +329,7 @@ Branched `test/p0-map-release` from `origin/plan/personal-site-next` (`385517a`)
   - `npx tsc --noEmit`: passed.
   - `npm run lint`: passed.
   - `npm run verify:release` (includes `npm run build`): 67 passed, 0 failed, 1 skipped (`PHOTO_ROLLBACK_WORKER` not set in this run).
-  - Independent rollback rehearsal: Codex separately verified `385517a` against an isolated build of `38028c4` via `PHOTO_ROLLBACK_WORKER` (65/65 passed).
+  - Independent rollback rehearsal: Codex verified `c2bf26f` on Node v26.11.1 (`npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` with `PHOTO_ROLLBACK_WORKER` built from `38028c4`): **68/68 passed, 0 failed, 0 skipped** (and previously verified `385517a` against `38028c4` at 65/65 passed).
 - **P0 #4 (isolated preview via workspace-root `preview.mjs`, sha256 `9f92199d...645ed`, `MANGO_PUBLIC_PREVIEW` unset, headless Google Chrome `158.0.8127.36` + Python Playwright `1.65.2`)**:
   - Seeded 8 synthetic 2×2 WebP fixtures via admin port `4441` (`Tokyo, JP` ×4, `Kamakura, JP` ×2, `Yokohama, JP` ×1, `Kumagaya, JP` ×1); verified visitor port `4442` served 8 public photos and returned `404` on `/photo-admin/`, with all external network requests aborted.
   - Swept 12 viewport × theme combinations (`375`, `768`, `1440` px × `light`, `dark`, `system` dark/light): 0 horizontal overflows, 0 page errors, theme tokens and globe canvas (`343×343`, `520×520`, `559×559`) rendered cleanly, and `.map-index` listed all 4 cities with exact counts.
