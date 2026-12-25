@@ -375,3 +375,9 @@ Isolated local preview verification (workspace-root `preview.mjs`, sha256 `9f921
 - **Review follow-up**: Deduplicated `Button` and `IconButton` shared native button prop/busy/click-guard logic into `src/components/ui/actionButton.ts` (`actionButtonProps`) preserving both public APIs, refs, classes, tags, and DOM; applied `busy` to all four `IconButton` examples in `src/app/design/_lab/action-examples.tsx` while keeping `Set idle` operable; expanded `scripts/gallery-feedback.test.mjs` to assert ref forwarding, `aria-disabled="false"` remaining active, and `busy`/inactive callback blocking for both `Button` and `IconButton`. Re-verified on Node v22.23.5: `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release` passed (75 passed, 0 failed, 1 skipped for `PHOTO_ROLLBACK_WORKER` not set; preview server not restarted).
 
 Unverified / limitations: physical mobile touchscreens, Safari/iOS trackpad/clipboard behavior, live `/design/` dev-server visual inspection, and `PHOTO_ROLLBACK_WORKER` rollback check remain unverified in this run. No changes to Photo Map, schema, release workflows, dependencies, `main`, or hosting.
+
+### PR #9 independent review
+
+At `b531d27`, Node 26.11.1 passed typecheck, lint and the complete release gate (76 passed, 0 skipped) with a separately built `f4f1b76` Worker for the local rollback rehearsal. This exercised isolated storage only.
+
+Compared 72 server-rendered Photography and Oshikatsu cases against `3eb5e58` using stubbed photo data, map and image rendering. Output matched after normalizing attribute order and the decorative copy icon’s aria-hidden flag. The lab rendered all 15 fixture-size × feedback combinations and both busy and idle action states. These checks cover markup and state selection. The Chrome run above preceded the final shared button helper and covered the public pages only. Browser testing of the lab, physical devices and hosted rollback remain separate.
