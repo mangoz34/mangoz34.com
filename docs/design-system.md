@@ -173,3 +173,9 @@ Keep year headings in Contact Sheet only. On portrait phones, the viewer puts na
 ### Album and show navigation
 
 Photography and 推し活 use the same AlbumShelf before their complete galleries. Preserve the 4:3 thumbnail crop, plain text album name, count and responsive three-to-two column grid. Hide empty shelves. AlbumView reuses the gallery mode switch and photo lightbox. Shared photo links keep the album context. On Journal and 推し活 the artist and count link to the public concert album, with a separate Instagram link when available. Without a public album, retain the plain show row or the original post link.
+
+### Copy and flight recovery
+
+`CopyAction` receives a stable target and a function that builds the public URL at activation. The feature chooses the text or icon action. A busy trigger stays mounted. Successful writes announce Copied for two seconds. If writing fails, offer a read-only field and select its text on focus. A delayed result cannot replace another photo's feedback. Keep focus where the visitor moved it.
+
+Flight Log retains its loaded routes on refresh errors. Its retry action uses the same focus contract as albums. A visibility refresh yields to an in-flight retry and never moves focus to the heading. The flight feature owns cancellation, airport filters and selection.

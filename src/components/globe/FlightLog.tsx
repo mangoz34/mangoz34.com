@@ -7,6 +7,7 @@ import { photos } from "../../data/photos";
 import { usePublicPhotos } from "../photography/usePublicPhotos";
 import { usePhotoPlaces } from "../photography/PhotoMap";
 import Globe from "./Globe";
+import { useRetry } from "../ui/useRetry";
 import { cityByAirport, flightView, loadLog, type FlightRoute, type Log } from "./flightData";
 import styles from "./globe.module.css";
 
@@ -51,8 +52,10 @@ export default function FlightLog() {
   const [airportId, setAirportId] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string>();
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const { attempt, feedback, fail, succeed } = useRetry({
+    headingId: "flight-log-title", label: "Try again",
+  });
   const [canManage, setCanManage] = useState(false);
 
   useEffect(() => {
@@ -64,33 +67,39 @@ export default function FlightLog() {
         if (!controller.signal.aborted) setCanManage(data?.canManage === true);
       })
       .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     let pending: AbortController | undefined;
-    async function refresh() {
-      pending?.abort();
+    async function refresh(background = false) {
+      // A visibility event must not supersede a pending user retry.
+      if (pending) return;
       const request = new AbortController();
       pending = request;
       try {
         const data = await loadLog(request.signal);
         if (request.signal.aborted) return;
         setLog(data);
-        setStatus("ready");
+        succeed({ restoreFocus: !background && attempt > 0 });
       } catch {
         if (request.signal.aborted) return;
-        setLog(emptyLog);
-        setStatus("error");
+        fail("Couldn’t load flights.");
+      } finally {
+        pending = undefined;
+        if (!request.signal.aborted) setLoading(false);
       }
     }
     function resume() {
-      if (!document.hidden) void refresh();
+      if (!document.hidden) void refresh(true);
     }
     void refresh();
     document.addEventListener("visibilitychange", resume);
     return () => {
-      controller.abort();
       pending?.abort();
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [attempt]);
+  }, [attempt, fail, succeed]);
 
   useEffect(() => {
     function restore() {
@@ -140,25 +149,11 @@ export default function FlightLog() {
         activeRoute={active?.route}
       />
       <div className={styles.panel}>
-        <h2>Flight log</h2>
+        <h2 id="flight-log-title" tabIndex={-1}>Flight log</h2>
         {canManage && <a href="/photo-admin/flights.html">管理飛行紀錄</a>}
-        <div role="status" className="muted">
-          {status === "loading" && <p>Loading flights…</p>}
-          {status === "error" && (
-            <>
-              <p>Couldn’t load flights.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setStatus("loading");
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                Try again
-              </button>
-            </>
-          )}
-          {status === "ready" && !routes.length && <p>No flights to show yet.</p>}
+        <div className="muted">
+          {feedback ?? (loading ? <p role="status">Loading flights…</p> :
+            !routes.length && <p role="status">No flights to show yet.</p>)}
         </div>
         {routes.length > 0 && (
           <>
