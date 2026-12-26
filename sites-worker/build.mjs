@@ -42,11 +42,13 @@ await addAsset(assets, "/photo-admin/exifr.js", "node_modules/exifr/dist/full.es
 await addAsset(assets, "/photo-admin/heic-to.js", "node_modules/heic-to/dist/csp/heic-to.min.js");
 await addAsset(assets, "/photo-admin/heic-to-license.txt", "node_modules/heic-to/LICENSE", types[".txt"]);
 
-for (const file of ["review.html", "review.js", "shows.html", "shows.js", "clean-photo.js", "flights.html", "flights.js", "flights.css"]) {
+for (const file of ["shows.html", "shows.js", "trips.html", "trips.js", "clean-photo.js", "flights.html", "flights.js", "flights.css"]) {
   await addAsset(assets, "/photo-admin/" + file, "sites-worker/admin/" + file);
 }
 const airports = JSON.parse(await readFile("src/components/globe/airports.json", "utf8"));
 const airlines = JSON.parse(await readFile("src/data/airlines.json", "utf8"));
+// Inline the same URL builders used by the gallery into the single-file Worker.
+const links = await readFile("src/components/photography/galleryLinks.mjs", "utf8");
 const source = await readFile("sites-worker/index.mjs", "utf8");
 await mkdir("dist/server", { recursive: true });
-await writeFile("dist/server/index.js", `${source}\nconst airlineNames = ${JSON.stringify(airlines)};\nconst airportIndex = ${JSON.stringify(airports)};\nconst assets = ${JSON.stringify(assets)};\n`);
+await writeFile("dist/server/index.js", `${links.replace(/^export /gm, "")}\n${source}\nconst airlineNames = ${JSON.stringify(airlines)};\nconst airportIndex = ${JSON.stringify(airports)};\nconst assets = ${JSON.stringify(assets)};\n`);

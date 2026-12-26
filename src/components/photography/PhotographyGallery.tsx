@@ -136,6 +136,7 @@ export default function PhotographyGallery({ photos, albums }: Props) {
       />
       {showGallery && (
         <PhotoGallery
+          filterable
           key={placeId}
           ready={status === "ready"}
           layout={contact ? "contact" : "masonry"}

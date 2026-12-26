@@ -64,11 +64,39 @@ function canLeave() {
   return !busy && (!dirty || confirm("捨棄尚未儲存的變更？"));
 }
 
-async function list() {
-  const { shows } = await request("shows");
+let allShows = [];
+
+function renderRecords() {
+  const query = ($("filter-query")?.value || "").trim().toLowerCase();
+  const status = $("filter-status")?.value || "all";
+  const hasFilters = Boolean(query) || status !== "all";
+  if ($("filter-reset")) $("filter-reset").hidden = !hasFilters;
+
+  const filtered = allShows.filter(show => {
+    if (status === "published" && !show.published) return false;
+    if (status === "draft" && show.published) return false;
+    if (!query) return true;
+    return [show.artist, show.venue, show.city, show.title].some(
+      field => typeof field === "string" && field.toLowerCase().includes(query),
+    );
+  });
+
+  if ($("records-count")) {
+    $("records-count").textContent = allShows.length
+      ? (hasFilters ? `顯示 ${filtered.length} / ${allShows.length} 場` : `共 ${allShows.length} 場`)
+      : "";
+  }
+
   $("records").replaceChildren();
-  if (!shows.length) $("records").textContent = "還沒有場次。";
-  for (const show of shows) {
+  if (!allShows.length) {
+    $("records").textContent = "還沒有場次。";
+    return;
+  }
+  if (!filtered.length) {
+    $("records").textContent = "沒有符合條件的場次。";
+    return;
+  }
+  for (const show of filtered) {
     const row = document.createElement("article");
     row.className = "flight-row";
     const info = document.createElement("div");
@@ -108,6 +136,20 @@ async function list() {
     $("records").append(row);
   }
 }
+
+async function list() {
+  const { shows } = await request("shows");
+  allShows = shows;
+  renderRecords();
+}
+
+$("filter-query")?.addEventListener("input", renderRecords);
+$("filter-status")?.addEventListener("change", renderRecords);
+$("filter-reset")?.addEventListener("click", () => {
+  $("filter-query").value = "";
+  $("filter-status").value = "all";
+  renderRecords();
+});
 
 form.oninput = () => { dirty = true; };
 $("cancel").onclick = () => { if (canLeave()) { edit(null); $("feedback").textContent = ""; } };

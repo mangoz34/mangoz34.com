@@ -221,26 +221,42 @@ async function publicAlbums(env, params) {
   const key = params.get("id");
   if (key !== null) {
     if (!/^[a-f0-9]{24}$/.test(key)) throw new RequestError("Album not found.", 404);
-    const { results } = await env.DB.prepare(`SELECT p.*, a.name AS album_name
+    const { results } = await env.DB.prepare(`SELECT p.*, a.name AS album_name,
+      COALESCE(ap.description, '') AS album_description
       FROM albums a JOIN photographs p ON p.album_id = a.id
+      LEFT JOIN album_presentation ap ON ap.album_id = a.id AND ap.collection = ?
       WHERE a.public_id = ? AND p.published = 1 AND ${photoCollection} = ?
-      ORDER BY p.created_at DESC, p.id DESC`).bind(key, collection).all();
+      ORDER BY p.created_at DESC, p.id DESC`).bind(collection, key, collection).all();
     if (!results.length) throw new RequestError("Album not found.", 404);
-    return json({ name: results[0].album_name, photos: results.map(row => dto(row)) });
+    const description = results[0].album_description;
+    return json({
+      name: results[0].album_name,
+      ...(description ? { description } : {}),
+      photos: results.map(row => dto(row)),
+    });
   }
   await initializeAlbumLinks(env);
   // Only published members participate, including when the chosen cover moves or goes private.
   const { results } = await env.DB.prepare(`WITH visible AS (
     SELECT a.public_id AS id, a.name, p.id AS cover,
+      COALESCE(ap.description, '') AS description,
+      ap.position AS position,
       count(*) OVER (PARTITION BY a.id) AS count,
       max(p.created_at) OVER (PARTITION BY a.id) AS latest,
       row_number() OVER (PARTITION BY a.id ORDER BY (c.photo_id = p.id) DESC, p.created_at DESC, p.id DESC) AS rank
     FROM albums a JOIN photographs p ON p.album_id = a.id
     LEFT JOIN album_covers c ON c.album_id = a.id AND c.collection = ?
+    LEFT JOIN album_presentation ap ON ap.album_id = a.id AND ap.collection = ?
     WHERE a.public_id IS NOT NULL AND p.published = 1 AND ${photoCollection} = ?
-  ) SELECT id, name, cover, count FROM visible WHERE rank = 1 ORDER BY latest DESC, name`)
-    .bind(collection, collection).all();
-  return json({ albums: results });
+  ) SELECT id, name, cover, count, description FROM visible WHERE rank = 1
+    ORDER BY (position IS NULL), position ASC, latest DESC, name`)
+    .bind(collection, collection, collection).all();
+  return json({
+    albums: results.map(({ description, ...row }) => ({
+      ...row,
+      ...(description ? { description } : {}),
+    })),
+  });
 }
 
 async function setAlbumCover(request, env, id) {
@@ -308,6 +324,164 @@ async function writeShow(request, env, id) {
   return json(saved, id ? 200 : 201);
 }
 
+const tripPath = new RegExp(`^/api/photo-admin/trips/(${idPattern})$`);
+
+async function listTrips(env, admin) {
+  if (!admin) await initializeAlbumLinks(env);
+  const { results: tripRows } = await env.DB.prepare(
+    `SELECT id, title, published, created_at AS createdAt FROM trips ${admin ? "" : "WHERE published = 1"} ORDER BY created_at DESC, rowid DESC`,
+  ).all();
+  if (!tripRows.length) return json({ trips: [] });
+  if (admin) {
+    const { results: itemRows } = await env.DB.prepare(
+      "SELECT trip_id AS tripId, position, kind, flight_id AS flightId, album_id AS albumKey, collection FROM trip_items ORDER BY position ASC",
+    ).all();
+    const byTrip = new Map(tripRows.map(t => [t.id, []]));
+    for (const row of itemRows) {
+      const list = byTrip.get(row.tripId);
+      if (!list) continue;
+      list.push(row.kind === "flight"
+        ? { kind: "flight", flightId: row.flightId }
+        : { kind: "album", albumKey: row.albumKey, collection: row.collection });
+    }
+    return json({
+      trips: tripRows.map(t => ({
+        id: t.id,
+        title: t.title,
+        published: Boolean(t.published),
+        createdAt: t.createdAt,
+        items: byTrip.get(t.id) ?? [],
+      })),
+    });
+  }
+  const { results: itemRows } = await env.DB.prepare(`SELECT
+    ti.trip_id AS tripId, ti.position, ti.kind, ti.collection,
+    f.departure, f.arrival, f.published AS flightPublished,
+    a.public_id AS albumPublicId, a.name AS albumName,
+    (SELECT COUNT(*) FROM photographs p WHERE p.album_id = ti.album_id AND p.published = 1
+      AND ${photoCollection} = ti.collection) AS photoCount
+    FROM trip_items ti
+    JOIN trips t ON t.id = ti.trip_id
+    LEFT JOIN flights f ON f.id = ti.flight_id
+    LEFT JOIN albums a ON a.id = ti.album_id
+    WHERE t.published = 1
+    ORDER BY ti.position ASC`).all();
+  const byTrip = new Map(tripRows.map(t => [t.id, []]));
+  for (const row of itemRows) {
+    const list = byTrip.get(row.tripId);
+    if (!list) continue;
+    if (row.kind === "flight") {
+      if (row.flightPublished !== 1 || !row.departure || !Object.hasOwn(airportIndex, row.departure)) continue;
+      if (row.arrival && !Object.hasOwn(airportIndex, row.arrival)) continue;
+      list.push({
+        kind: "flight",
+        from: { id: row.departure, city: airportIndex[row.departure][0] },
+        to: row.arrival ? { id: row.arrival, city: airportIndex[row.arrival][0] } : null,
+      });
+    } else if (row.kind === "album") {
+      if (!row.albumPublicId || !row.photoCount) continue;
+      list.push({
+        kind: "album",
+        album: row.albumPublicId,
+        collection: row.collection,
+        name: row.albumName,
+        count: row.photoCount,
+      });
+    }
+  }
+  const trips = tripRows
+    .map(t => ({ id: t.id, title: t.title, items: byTrip.get(t.id) ?? [] }))
+    .filter(t => t.items.length > 0);
+  return json({ trips });
+}
+
+async function writeTrip(request, env, id = null) {
+  if (request.method === "DELETE") {
+    const removed = await env.DB.prepare("DELETE FROM trips WHERE id = ? RETURNING id").bind(id).first();
+    if (!removed) throw new RequestError("找不到行程。", 404);
+    return json(removed);
+  }
+  const input = await bodyJson(request, 65536);
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  if (!title || title.length > 120) throw new RequestError("請輸入行程標題（1–120 字）。");
+  if (typeof input.published !== "boolean") throw new RequestError("請確認公開狀態。");
+  if (!Array.isArray(input.items) || input.items.length > 100) {
+    throw new RequestError("請確認行程項目清單（最多 100 項）。");
+  }
+  const seenFlights = new Set();
+  const seenAlbums = new Set();
+  const items = [];
+  for (const raw of input.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new RequestError("行程項目格式不正確。");
+    if (raw.kind === "flight") {
+      const flightId = raw.flightId;
+      if (typeof flightId !== "string" || !flightId.trim() || flightId.length > 80) {
+        throw new RequestError("無效的航段識別。");
+      }
+      if (seenFlights.has(flightId)) throw new RequestError("行程中包含重複的航段。");
+      seenFlights.add(flightId);
+      items.push({ kind: "flight", flightId });
+    } else if (raw.kind === "album") {
+      const albumKey = raw.albumKey;
+      const collection = parseCollection(raw.collection, "");
+      if (!collection) throw new RequestError("Invalid collection.");
+      if (typeof albumKey !== "string" || !/^[0-9a-f-]{32,36}$/.test(albumKey)) {
+        throw new RequestError("無效的相簿識別。");
+      }
+      const key = `${albumKey}:${collection}`;
+      if (seenAlbums.has(key)) throw new RequestError("行程中包含重複的相簿。");
+      seenAlbums.add(key);
+      items.push({ kind: "album", albumKey, collection });
+    } else {
+      throw new RequestError("不支援的行程項目類型。");
+    }
+  }
+  if (seenFlights.size) {
+    const flightIds = [...seenFlights];
+    const found = await selectByIds(env, "flights", "id", flightIds);
+    if (found.length !== flightIds.length) throw new RequestError("找不到指定的航段。", 404);
+  }
+  if (seenAlbums.size) {
+    const albumIds = [...new Set(items.filter(i => i.kind === "album").map(i => i.albumKey))];
+    const found = await selectByIds(env, "albums", "id, collection", albumIds);
+    const byId = new Map(found.map(row => [row.id, row]));
+    for (const item of items) {
+      if (item.kind !== "album") continue;
+      const album = byId.get(item.albumKey);
+      if (!album) throw new RequestError("找不到指定的相簿。", 404);
+      checkAlbum(album, item.collection);
+    }
+  }
+  if (id) {
+    const existing = await env.DB.prepare("SELECT id FROM trips WHERE id = ?").bind(id).first();
+    if (!existing) throw new RequestError("找不到行程。", 404);
+  }
+  const tripId = id ?? crypto.randomUUID();
+  const statements = id
+    ? [
+        env.DB.prepare("UPDATE trips SET title = ?, published = ? WHERE id = ?").bind(title, Number(input.published), tripId),
+        env.DB.prepare("DELETE FROM trip_items WHERE trip_id = ?").bind(tripId),
+      ]
+    : [
+        env.DB.prepare("INSERT INTO trips (id, title, published) VALUES (?, ?, ?)").bind(tripId, title, Number(input.published)),
+      ];
+  items.forEach((item, position) => {
+    if (item.kind === "flight") {
+      statements.push(
+        env.DB.prepare("INSERT INTO trip_items (trip_id, position, kind, flight_id, album_id, collection) VALUES (?, ?, 'flight', ?, NULL, NULL)")
+          .bind(tripId, position, item.flightId),
+      );
+    } else {
+      statements.push(
+        env.DB.prepare("INSERT INTO trip_items (trip_id, position, kind, flight_id, album_id, collection) VALUES (?, ?, 'album', NULL, ?, ?)")
+          .bind(tripId, position, item.albumKey, item.collection),
+      );
+    }
+  });
+  await env.DB.batch(statements);
+  return json({ id: tripId }, id ? 200 : 201);
+}
+
 
 async function albumFor(env, key) {
   if (key == null || key === "") return null;
@@ -325,9 +499,72 @@ function albumName(value) {
 async function listAlbums(env) {
   const { results } = await env.DB.prepare(`SELECT a.id, a.name, a.collection, a.public_id AS publicId,
     (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='photography') AS photographyCover,
-    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuCover
+    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuCover,
+    (SELECT position FROM album_presentation WHERE album_id=a.id AND collection='photography') AS photographyPosition,
+    COALESCE((SELECT description FROM album_presentation WHERE album_id=a.id AND collection='photography'), '') AS photographyDescription,
+    (SELECT position FROM album_presentation WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuPosition,
+    COALESCE((SELECT description FROM album_presentation WHERE album_id=a.id AND collection='oshikatsu'), '') AS oshikatsuDescription
     FROM albums a ORDER BY a.name COLLATE NOCASE, a.id`).all();
   return json({ albums: results });
+}
+
+async function selectByIds(env, table, columns, ids) {
+  const rows = [];
+  for (let offset = 0; offset < ids.length; offset += 80) {
+    const chunk = ids.slice(offset, offset + 80);
+    const placeholders = chunk.map(() => "?").join(",");
+    const { results } = await env.DB.prepare(
+      `SELECT ${columns} FROM ${table} WHERE id IN (${placeholders})`,
+    ).bind(...chunk).all();
+    rows.push(...results);
+  }
+  return rows;
+}
+
+async function writeAlbumPresentation(request, env) {
+  const input = await bodyJson(request, 65536);
+  const collection = parseCollection(input.collection, "");
+  if (!collection) throw new RequestError("Invalid collection.");
+  if (input.reset === true) {
+    await env.DB.prepare("DELETE FROM album_presentation WHERE collection = ?").bind(collection).all();
+    return json({ collection, reset: true });
+  }
+  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 500) {
+    throw new RequestError("Invalid album presentation list.");
+  }
+  const seen = new Set();
+  const entries = [];
+  for (const raw of input.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new RequestError("Invalid album entry.");
+    const id = raw.id;
+    if (typeof id !== "string" || !/^[0-9a-f-]{32,36}$/.test(id)) throw new RequestError("Invalid album.");
+    if (seen.has(id)) throw new RequestError("相簿順序中包含重複項目。");
+    seen.add(id);
+    const descRaw = raw.description == null ? "" : raw.description;
+    if (typeof descRaw !== "string") throw new RequestError("相簿說明必須為純文字。");
+    const description = descRaw.trim();
+    if (description.length > 180) throw new RequestError("相簿說明上限為 180 字。");
+    entries.push({ id, description });
+  }
+  const rows = await selectByIds(env, "albums", "id, collection", entries.map(item => item.id));
+  const byId = new Map(rows.map(row => [row.id, row]));
+  for (const item of entries) {
+    const album = byId.get(item.id);
+    if (!album) throw new RequestError("找不到指定的相簿。", 404);
+    checkAlbum(album, collection);
+  }
+  // Preserve descriptions of omitted albums (e.g. from a stale tab) while placing them stably after ordered items.
+  const statements = [
+    env.DB.prepare("UPDATE album_presentation SET position = NULL WHERE collection = ?").bind(collection),
+    ...entries.map((item, position) =>
+      env.DB.prepare(
+        `INSERT INTO album_presentation (album_id, collection, position, description) VALUES (?, ?, ?, ?)
+         ON CONFLICT(album_id, collection) DO UPDATE SET position = excluded.position, description = excluded.description`,
+      ).bind(item.id, collection, position, item.description),
+    ),
+  ];
+  await env.DB.batch(statements);
+  return json({ collection, count: entries.length });
 }
 
 // Idempotent data backfill, explicitly executed only by the owner after the schema migration.
@@ -592,6 +829,94 @@ function sendAsset(path, head, headers = {}, status = 200) {
   });
 }
 
+const sharePhotoId = new RegExp(`^${idPattern}$`);
+
+function escapeAttribute(text) {
+  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+async function sharePage(url, env, filename) {
+  const params = url.searchParams;
+  const photo = params.get("photo");
+  const album = filename === "/album/index.html";
+  const id = params.get("id");
+  if (photo !== null && !sharePhotoId.test(photo)) return null;
+  if (album ? !/^[a-f0-9]{24}$/.test(id ?? "") : !photo) return null;
+  const collection = album ? params.get("collection") ?? "photography" : filename.split("/")[1];
+  if (!collections.has(collection)) return null;
+
+  // Resolve membership and visibility in one read, even for owner requests.
+  const row = album
+    ? await env.DB.prepare(`SELECT p.id, p.details, p.width, p.height, a.name AS album_name
+        FROM albums a JOIN photographs p ON p.album_id = a.id
+        LEFT JOIN album_covers c ON c.album_id = a.id AND c.collection = ?
+        WHERE a.public_id = ? AND p.published = 1 AND ${photoCollection} = ?
+          AND (? IS NULL OR p.id = ?)
+        ORDER BY (c.photo_id = p.id) DESC, p.created_at DESC, p.id DESC LIMIT 1`)
+        .bind(collection, id, collection, photo, photo).first()
+    : await env.DB.prepare(`SELECT p.id, p.details, p.width, p.height FROM photographs p
+        WHERE p.id = ? AND p.published = 1 AND ${photoCollection} = ?`).bind(photo, collection).first();
+  if (!row) return null;
+
+  const item = dto(row);
+  const title = escapeAttribute(photo ? item.title || item.alt : row.album_name);
+  const alt = escapeAttribute(item.alt);
+  const image = escapeAttribute(new URL(item.src, url.origin).href);
+  const page = new URL(album ? albumHref(id, collection) : photoHref(photo, collection), url.origin);
+  const link = escapeAttribute(photo && album ? photoLink(page.href, photo) : page.href);
+  const html = await sendAsset(filename, false).text();
+  const tags = [
+    `<meta property="og:title" content="${title}"/>`,
+    `<meta property="og:url" content="${link}"/>`,
+    `<meta property="og:image" content="${image}"/>`,
+    `<meta property="og:image:alt" content="${alt}"/>`,
+    `<meta property="og:image:width" content="${item.width}"/>`,
+    `<meta property="og:image:height" content="${item.height}"/>`,
+    `<meta name="twitter:card" content="summary_large_image"/>`,
+    `<meta name="twitter:title" content="${title}"/>`,
+    `<meta name="twitter:image" content="${image}"/>`,
+    `<meta name="twitter:image:alt" content="${alt}"/>`,
+  ].join("");
+  const previous = /<meta (?:property="og:|name="twitter:)(?:title|url|card|image(?::alt|:width|:height)?)"[^>]*>/g;
+  const result = html.replace(/<head>.*?<\/head>/s, head =>
+    head.replace(previous, "").replace("</head>", () => tags + "</head>")
+  );
+  return new Response(result, { headers: { ...noCache, "Content-Type": "text/html; charset=utf-8" } });
+}
+
+// D1 rows and media inventory are private. Media bytes require a separate backup.
+async function exportLibrary(env) {
+  const tables = ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows", "trips", "trip_items"];
+  const batches = await env.DB.batch(tables.map(name => env.DB.prepare("SELECT * FROM " + name)));
+  const records = Object.fromEntries(tables.map((name, i) => [name, batches[i].results]));
+  const expected = new Set(records.photographs.flatMap(({ id }) => [id + "/display", id + "/thumb"]));
+  const media = [];
+  let cursor;
+  if (env.BUCKET.list) {
+    do {
+      const page = await env.BUCKET.list({ cursor, limit: 1000 });
+      for (const { key, size } of page.objects) {
+        if (!expected.has(key) && !/^[a-f0-9-]{36}\/(display|thumb)$/.test(key)) continue;
+        media.push({ key, size, orphan: !expected.delete(key) });
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  } else {
+    // The isolated launcher implements head() but cannot discover orphan objects.
+    for (const key of expected) {
+      const item = await env.BUCKET.head(key);
+      if (item) {
+        media.push({ key, size: item.size, orphan: false });
+        expected.delete(key);
+      }
+    }
+  }
+  const response = json({ format: 1, schema: "0006", created: new Date().toISOString(),
+    records, media, missing: [...expected], scannedBucket: Boolean(env.BUCKET.list) });
+  response.headers.set("Content-Disposition", 'attachment; filename="private-library.json"');
+  return response;
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   if (url.hostname === "www.mangoz34.com") {
@@ -626,12 +951,19 @@ async function handle(request, env) {
     if (!get && ((sender && sender !== origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
       return json({ error: "Request must come from this site." }, 403);
     }
+    if (path === "/api/photo-admin/export" && request.method === "GET") return exportLibrary(env);
     if (path === "/api/photo-admin/shows") {
       if (request.method === "GET") return listShows(env, true);
       if (request.method === "POST") return writeShow(request, env);
     }
     const show = path.match(showPath);
     if (show && ["PUT", "DELETE"].includes(request.method)) return writeShow(request, env, show[1]);
+    if (path === "/api/photo-admin/trips") {
+      if (request.method === "GET") return listTrips(env, true);
+      if (request.method === "POST") return writeTrip(request, env);
+    }
+    const trip = path.match(tripPath);
+    if (trip && ["PUT", "DELETE"].includes(request.method)) return writeTrip(request, env, trip[1]);
     const albumCover = path.match(albumCoverPath);
     if (albumCover && request.method === "PUT") return setAlbumCover(request, env, albumCover[1]);
     if (path === "/api/photo-admin/airports" && request.method === "GET") return json(airportIndex);
@@ -649,6 +981,7 @@ async function handle(request, env) {
       if (request.method === "GET") return listAlbums(env);
       if (request.method === "POST") return writeAlbum(request, env);
     }
+    if (path === "/api/photo-admin/albums/presentation" && request.method === "PUT") return writeAlbumPresentation(request, env);
     if (path === "/api/photo-admin/albums/import" && request.method === "POST") return importLegacyAlbums(env);
     const album = path.match(albumPath);
     if (album && ["PATCH", "DELETE"].includes(request.method)) return writeAlbum(request, env, album[1]);
@@ -662,6 +995,7 @@ async function handle(request, env) {
     return json({ error: "Not found." }, 404);
   }
   if (path === "/api/shows" && request.method === "GET") return listShows(env, false);
+  if (path === "/api/trips" && request.method === "GET") return listTrips(env, false);
   if (path === "/api/albums" && request.method === "GET") return publicAlbums(env, url.searchParams);
   if (path === "/api/flights" && request.method === "GET") {
     return listFlights(env, false, url.searchParams.get("view") === "log");
@@ -677,6 +1011,15 @@ async function handle(request, env) {
   if (!get) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const filename = [path, `${path.replace(/\/$/, "")}/index.html`].find((name) => Object.hasOwn(assets, name));
   if (!filename) return sendAsset("/404.html", head, {}, 404);
+  if (!head && env.DB && ["/photography/index.html", "/oshikatsu/index.html", "/album/index.html"].includes(filename)) {
+    try {
+      const preview = await sharePage(url, env, filename);
+      if (preview) return preview;
+    } catch {
+      // A failed metadata lookup must not prevent the gallery from opening.
+      console.error("Share preview unavailable");
+    }
+  }
   const cache = filename.startsWith("/_next/static/") ? "private, max-age=31536000, immutable" : "private, no-cache";
   return sendAsset(filename, head, { "Cache-Control": cache });
 }

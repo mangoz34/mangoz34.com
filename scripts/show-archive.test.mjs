@@ -38,6 +38,12 @@ function loadLiveArchiveComponent() {
     if (specifier.endsWith("/galleryNavigation")) return { albumHref };
     if (specifier === "react") return React;
     if (specifier === "next/link") assert.fail("Photo links must trigger native navigation for same-page queries");
+    if (specifier === "../../components/ui/Button") {
+      return {
+        __esModule: true,
+        default: ({ children, ...props }) => React.createElement("button", { type: "button", ...props }, children),
+      };
+    }
     if (specifier === "../../data/shows") return { shows };
     if (specifier === "./showArchive") {
       return { browseShows, formatShowDate, formatShowLinkLabel, groupShows, isInternalShowHref };
@@ -390,4 +396,30 @@ test("artist and year intersect without hiding choices or retaining withdrawn li
   assert.equal(remaining.activeArtist, "");
   assert.equal(remaining.activeYear, "");
   assert.equal(remaining.count, 1);
+});
+
+test("keyword search trims whitespace, ignores case, matches artist/venue/city/title, and combines with artist/year", () => {
+  const entries = [
+    { id: "day-1", date: "2026-03-15", artist: "乃木坂46", venue: "東京ドーム", city: "Tokyo", title: "Spring Tour Day 1" },
+    { id: "day-2", date: "2026-03-15", artist: "櫻坂46", venue: "横浜アリーナ", city: "Yokohama", title: "Night Live" },
+    { id: "en-1", date: "2025-11-02", artist: "YOASOBI", venue: "Nippon Budokan", city: "Tokyo", title: "Acoustic Session" },
+  ];
+  const groups = groupShows(entries);
+  // Same-day source order preserved
+  assert.deepEqual(groups[0].entries.map((s) => s.id), ["day-1", "day-2"]);
+  // Trimmed, case-insensitive match on venue/city/title/artist
+  assert.deepEqual(browseShows(groups, "", "", "  budokan  ").visible[0].entries.map((s) => s.id), ["en-1"]);
+  assert.deepEqual(browseShows(groups, "", "", "SPRING TOUR").visible[0].entries.map((s) => s.id), ["day-1"]);
+  assert.deepEqual(browseShows(groups, "", "", "横浜").visible[0].entries.map((s) => s.id), ["day-2"]);
+  assert.equal(browseShows(groups, "", "", "  tokyo  ").count, 2);
+  // Combine keyword + year + artist
+  const combined = browseShows(groups, "YOASOBI", "2025", "tokyo");
+  assert.equal(combined.count, 1);
+  assert.equal(combined.hasActiveFilters, true);
+  assert.equal(browseShows(groups, "櫻坂46", "2025", "横浜").count, 0);
+  // Show with neither album nor IG link renders readable text
+  const html = renderToStaticMarkup(React.createElement(LiveArchive, { entries }));
+  assert.match(html, /aria-label="Search shows"/);
+  assert.match(html, /東京ドーム/);
+  assert.match(html, /横浜アリーナ/);
 });

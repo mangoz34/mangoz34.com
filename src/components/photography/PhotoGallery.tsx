@@ -10,12 +10,13 @@ import {
   type PhotoAlbum,
   type PhotoItem,
 } from "../../data/photos";
-import { byCaptureDate, packPhotos, yearBreaks } from "./galleryLayout";
+import { byCaptureDate, packPhotos, yearBreaks, metadataOptions, matchingPhotos, type PhotoFilters } from "./galleryLayout";
 import PhotoLightbox from "./PhotoLightbox";
 import CountedLabel from "../ui/CountedLabel";
 import EmptyState from "../ui/EmptyState";
 
 interface PhotoGalleryProps {
+  filterable?: boolean;
   ready?: boolean;
   layout: "masonry" | "contact";
   photos: readonly PhotoItem[];
@@ -25,6 +26,7 @@ interface PhotoGalleryProps {
 }
 
 export default function PhotoGallery({
+  filterable = false,
   ready = true,
   layout,
   photos,
@@ -70,10 +72,16 @@ export default function PhotoGallery({
   // A renamed or retired album must not strand a valid public photo.
   const selectedAlbum = visibleAlbums.find(album => album.id === selectedAlbumId);
   const albumId = selectedAlbum?.id ?? null;
+  const [filters, setFilters] = useState<PhotoFilters>({});
+  const fields = useMemo(() => filterable ? metadataOptions(photos) : [], [filterable, photos]);
   const visiblePhotos = useMemo(
-    () => byCaptureDate(filterPhotosByAlbum(photos, albumId)),
-    [photos, albumId],
+    () => byCaptureDate(matchingPhotos(filterPhotosByAlbum(photos, albumId), filters)),
+    [photos, albumId, filters],
   );
+  function changeFilters(next: PhotoFilters) {
+    chooseAlbum(albumId);
+    setFilters(next);
+  }
 
   const years = useMemo(() => layout === "contact" ? yearBreaks(visiblePhotos) : null,
     [layout, visiblePhotos]);
@@ -115,7 +123,16 @@ export default function PhotoGallery({
     return deck.map(id => byId.get(id)!);
   }, [deck, visiblePhotos]);
   const activeIndex = ordered.findIndex(photo => photo.id === activePhotoId);
-  const unavailable = ready && activePhotoId !== null && activeIndex < 0;
+  // Forward navigation can revisit a viewer opened before the filters changed.
+  const outsideFilters = activeIndex < 0 && activePhotoId !== null && Object.keys(filters).length > 0
+    && photos.some(photo => photo.id === activePhotoId && (!albumId || albumId === photo.albumId));
+  useEffect(() => {
+    if (outsideFilters) {
+      setFilters({});
+      setShuffle(null);
+    }
+  }, [outsideFilters]);
+  const unavailable = ready && !outsideFilters && activePhotoId !== null && activeIndex < 0;
   const notice = unavailable && <p role="status">Photo unavailable.</p>;
 
   function show(id: string, origin?: string) {
@@ -188,7 +205,7 @@ export default function PhotoGallery({
       {notice}
       {(visibleAlbums.length > 0 || visiblePhotos.length > 1) && (
         <div className="album-bar" role="group" aria-label="Browse photographs">
-          {visibleAlbums.length === 0 && <span className="date">{photos.length} frames</span>}
+          {visibleAlbums.length === 0 && !fields.length && <span className="date">{photos.length} frames</span>}
           {visibleAlbums.length > 0 && [
             { id: null, title: "All", count: photos.length }, ...visibleAlbums,
           ].map(album => (
@@ -207,6 +224,32 @@ export default function PhotoGallery({
               <FiShuffle aria-hidden="true" /> Shuffle
             </button>
           )}
+        </div>
+      )}
+
+      {fields.length > 0 && (
+        <div className="photo-filters" role="group" aria-label="Filter photographs">
+          {fields.map(({ key, options }) => (
+            <label key={key}>
+              {{ year: "Year", camera: "Camera", lens: "Lens" }[key]}
+              <select className="ui-field" value={filters[key] === undefined ? "" : "=" + filters[key]}
+                onChange={event => {
+                  const next = { ...filters };
+                  if (event.target.value) next[key] = event.target.value.slice(1);
+                  else delete next[key];
+                  changeFilters(next);
+                }}>
+                <option value="">All</option>
+                {options.map(([value, count]) => (
+                  <option key={value} value={"=" + value}>{value || "Unknown"} ({count})</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <span role="status" className="date">{visiblePhotos.length === 0 ? "No matches" :
+            visiblePhotos.length === 1 ? "1 frame" : visiblePhotos.length + " frames"}</span>
+          <button type="button" className="album-tab" disabled={!Object.keys(filters).length}
+            onClick={() => changeFilters({})}>Clear filters</button>
         </div>
       )}
 

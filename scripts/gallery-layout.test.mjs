@@ -76,3 +76,18 @@ test("filter counts read the album ID once per frame even with a large catalog",
   assert.ok(filters.every(album => album.count === 10));
   assert.equal(reads, photos.length);
 });
+
+test("year and equipment intersect, including missing metadata and empty results", async () => {
+  const { matchingPhotos, metadataOptions } = await import("../src/components/photography/galleryLayout.ts");
+  const items = [
+    { takenAt: "2025-01-01", exif: { camera: " A ", lens: "Prime" } },
+    { takenAt: "2025-04-01", exif: { camera: "A", lens: "Zoom" } },
+    { takenAt: "2025-02-29", exif: { camera: "B" } },
+    {},
+  ];
+  assert.deepEqual(metadataOptions(items)[0].options, [["2025", 2], ["", 2]]);
+  assert.deepEqual(matchingPhotos(items, { year: "2025", camera: "A", lens: "Prime" }), [items[0]]);
+  assert.deepEqual(matchingPhotos(items, { year: "2025", camera: "B" }), []);
+  assert.deepEqual(matchingPhotos(items, { year: "", lens: "" }), items.slice(2));
+  assert.deepEqual(matchingPhotos(items, {}), items);
+});

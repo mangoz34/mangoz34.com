@@ -1,6 +1,7 @@
 """Test the real static export in Chromium with all requests intercepted, no server."""
 import argparse
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -25,7 +26,7 @@ def respond(route, *, root=OUT):
     if url.netloc != "mango.test":
         return route.abort()
     if url.path.startswith("/api/"):
-        return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [],
+        return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [], "trips": [],
                                    "canManage": False, "name": "Sample album"})
     path = (root / url.path.lstrip("/")).resolve()
     if path.is_dir():
@@ -190,6 +191,227 @@ def check_field(field):
     }""")
 
 
+def check_photo_filters(page):
+    frames = [dict(FRAMES[0], id=str(i), title=f"Frame {i}", takenAt="2025-01-01",
+                   exif={"camera": "A", "lens": "Prime"}) for i in range(2)]
+    frames += [dict(FRAMES[1], takenAt="2024-02-01", exif={"camera": "B", "lens": "Zoom"}), FRAMES[2]]
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json={"photos": frames}))
+    page.goto(ORIGIN + "/photography/")
+    fields = page.locator(".photo-filters")
+    for label, value in (("Year", "=2025"), ("Camera", "=A"), ("Lens", "=Prime")):
+        fields.get_by_label(label).select_option(value)
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+    button(page, "Shuffle").click()
+    for _ in range(4):
+        expect(page.locator("dialog[open]")).to_be_visible()
+        assert "?photo=0" in page.url or "?photo=1" in page.url
+        page.keyboard.press("ArrowRight")
+    page.keyboard.press("Escape")
+    fields.get_by_label("Lens").select_option("=Zoom")
+    expect(fields).to_contain_text("No matches")
+    button(page, "Clear filters").click()
+    expect(page.locator(".photo-trigger")).to_have_count(4)
+    fields.get_by_label("Camera").select_option("=")
+    expect(page.locator(".photo-trigger")).to_have_count(1)
+    page.unroute(ORIGIN + "/api/gallery")
+
+
+def check_adjacent(page, save_data):
+    page.add_init_script("Object.defineProperty(navigator, 'connection', {value:{saveData:" +
+                         str(save_data).lower() + "}})")
+    frames = [dict(id=str(i), src=f"/photo-media/{i}/display", thumbnailSrc=IMAGE,
+                   width=400, height=600, alt="Frame", exif=dict(camera="B" if i % 2 else "A"))
+              for i in range(8)]
+    requests = []
+
+    def display(route):
+        requests.append(route.request.url.split("/")[-2])
+        route.fulfill(content_type="image/svg+xml",
+                      body='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>')
+
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json=dict(photos=frames)))
+    page.route(ORIGIN + "/photo-media/**", display)
+    page.goto(ORIGIN + "/photography/")
+    page.locator(".photo-filters").get_by_label("Camera").select_option("=A")
+    page.locator(".photo-trigger").first.click()
+    expect(page.locator(".lightbox-image")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    assert sorted(requests) == (["0"] if save_data else ["0", "2", "6"]), requests
+    page.keyboard.press("Escape")
+
+
+def wait_image_loaded(page, expected_src):
+    state = page.wait_for_function(
+        """(expectedSrc) => {
+            const dialog = document.querySelector('dialog[open]');
+            if (!dialog) return false;
+            const err = dialog.querySelector('.lightbox-error');
+            if (err && !dialog.querySelector('.lightbox-image[hidden]')) return { error: true };
+            const img = dialog.querySelector('.lightbox-image');
+            if (!img || img.hidden) return false;
+            const src = img.getAttribute('src') || '';
+            if (!src.endsWith(expectedSrc)) return false;
+            if (!img.complete) return false;
+            return { error: false, naturalWidth: img.naturalWidth, src };
+        }""",
+        arg=expected_src,
+        timeout=5000,
+    ).json_value()
+    assert not state["error"], f"Image {expected_src} failed instead of loading: {state}"
+    assert state["naturalWidth"] > 0, f"Image {expected_src} decoded with naturalWidth=0: {state}"
+
+
+def check_full_photo_retry(page):
+    frames = [
+        dict(id=f"retry-{i}", title=f"Retry {i}", alt=f"Retry frame {i}",
+             width=400, height=600, src=f"/photo-media/{i}/display", thumbnailSrc=IMAGE)
+        for i in range(5)
+    ]
+    good_svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="teal"/></svg>'
+    mode = {"0": "corrupt", "1": "corrupt", "2": "corrupt", "3": "good", "4": "corrupt"}
+    requests = []
+    pending = []
+
+    def display(route):
+        photo_id = route.request.url.split("/")[-2]
+        requests.append(photo_id)
+        action = mode.get(photo_id, "good")
+        if action == "hold":
+            pending.append(route)
+        elif action == "corrupt":
+            route.fulfill(status=200, content_type="image/jpeg",
+                          headers={"Cache-Control": "no-store"}, body=b"corrupt-image-bytes")
+        else:
+            route.fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json=dict(photos=frames)))
+    page.route(ORIGIN + "/photo-media/**", display)
+    page.goto(ORIGIN + "/photography/")
+    triggers = page.locator(".photo-trigger")
+    expect(triggers).to_have_count(5)
+
+    # Scenario 1: Corrupt image -> Enter -> pause -> Enter again -> fail
+    opener0 = triggers.nth(0)
+    opener0.press("Enter")
+    dialog = page.get_by_role("dialog")
+    close_btn = button(page, "Close photograph viewer")
+    retry = button(page, "Try again")
+    expect(retry).to_be_visible()
+    expect(close_btn).to_be_focused()
+    assert requests == ["0"], f"Unexpected requests before retry: {requests}"
+    initial_url = page.url
+    initial_history = page.evaluate("history.length")
+
+    mode["0"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/0/display"):
+        retry.press("Enter")
+    expect(retry).to_be_focused()
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    expect(dialog.locator(".lightbox-error [role='status']")).to_contain_text("Loading")
+    # Retrying hidden image must not take layout space (display: none overrides display: block).
+    hidden_box = dialog.locator(".lightbox-image").evaluate(
+        "el => ({ hidden: el.hidden, display: getComputedStyle(el).display, height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width })"
+    )
+    assert hidden_box == {"hidden": True, "display": "none", "height": 0, "width": 0}, hidden_box
+    page.keyboard.press("Enter")
+    assert len(pending) == 1, f"Duplicate Enter triggered extra request: {len(pending)}"
+    assert requests == ["0", "0"], f"Adjacent preload or duplicate request while retrying: {requests}"
+
+    pending.pop().fulfill(status=200, content_type="image/jpeg",
+                          headers={"Cache-Control": "no-store"}, body=b"corrupt-image-bytes")
+    expect(retry).to_be_visible()
+    expect(retry).to_be_focused()
+    expect(retry).to_be_enabled()
+    assert retry.get_attribute("aria-disabled") != "true"
+    expect(dialog.locator(".lightbox-error [role='status']")).to_contain_text("Couldn’t load")
+
+    # Scenario 2: Retry succeeds -> naturalWidth > 0, error gone, focus returns to Close, URL/history unchanged, Escape to opener
+    with page.expect_request(ORIGIN + "/photo-media/0/display"):
+        retry.press("Enter")
+    expect(retry).to_be_focused()
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    pending.pop().fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(retry).to_have_count(0)
+    wait_image_loaded(page, "/photo-media/0/display")
+    expect(close_btn).to_be_focused()
+    assert page.url == initial_url
+    assert page.evaluate("history.length") == initial_history
+    def close_and_wait(opener):
+        page.keyboard.press("Escape")
+        expect(page.locator("dialog[open]")).to_have_count(0)
+        expect(page).to_have_url(ORIGIN + "/photography/")
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        expect(opener).to_be_focused()
+
+    close_and_wait(opener0)
+
+    # Scenario 3: Move focus to another control while waiting -> success preserves user's new focus
+    opener1 = triggers.nth(1)
+    opener1.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 1")
+    expect(retry).to_be_visible()
+    mode["1"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/1/display"):
+        retry.press("Enter")
+    next_btn = button(page, "Next photograph")
+    next_btn.focus()
+    expect(next_btn).to_be_focused()
+    pending.pop().fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(retry).to_have_count(0)
+    wait_image_loaded(page, "/photo-media/1/display")
+    expect(next_btn).to_be_focused()
+    close_and_wait(opener1)
+
+    # Scenario 4a: Switch photo while waiting -> stale request completes without disrupting new photo or focus
+    opener2 = triggers.nth(2)
+    opener2.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 2")
+    expect(retry).to_be_visible()
+    mode["2"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/2/display"):
+        retry.press("Enter")
+    stale_route = pending.pop()
+    next_btn.click()
+    expect(dialog).to_have_accessible_name("Retry 3")
+    wait_image_loaded(page, "/photo-media/3/display")
+    assert "?photo=retry-3" in page.url
+    copy_btn = button(page, "Copy link")
+    copy_btn.focus()
+    expect(copy_btn).to_be_focused()
+    stale_route.fulfill(status=200, content_type="image/svg+xml",
+                        headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(dialog).to_have_accessible_name("Retry 3")
+    expect(dialog.locator(".lightbox-error")).to_have_count(0)
+    expect(copy_btn).to_be_focused()
+    assert "?photo=retry-3" in page.url
+    close_and_wait(opener2)
+
+    # Scenario 4b: Close lightbox while waiting -> stale request aborts/settles without reopening or stealing focus
+    opener4 = triggers.nth(4)
+    opener4.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 4")
+    expect(retry).to_be_visible()
+    mode["4"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/4/display"):
+        retry.press("Enter")
+    stale_route = pending.pop()
+    close_and_wait(opener4)
+    stale_route.abort()
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    expect(opener4).to_be_focused()
+    assert "?photo=" not in page.url
+
+    page.unroute(ORIGIN + "/photo-media/**", display)
+    page.unroute(ORIGIN + "/api/gallery")
+
+
 def check_airport(page):
     endpoint = ORIGIN + "/api/flights?view=log"
     city = "Synthetic long city name " * 6
@@ -199,11 +421,15 @@ def check_airport(page):
     page.route(endpoint, lambda route: route.fulfill(json=data))
     page.goto(ORIGIN + "/journal/")
     field = page.get_by_label("Filter flights by airport")
-    field.press("ArrowDown")
+    # macOS opens a native picker on ArrowDown. Keyboard typeahead commits directly.
+    field.press("a" if sys.platform == "darwin" else "ArrowDown")
     expect(field).to_have_value("AAA")
     check_field(field)
     assert "airport=AAA" in page.url
-    field.press("Home")
+    if sys.platform == "darwin":
+        field.select_option("")
+    else:
+        field.press("Home")
     expect(field).to_have_value("")
     page.unroute(endpoint)
 
@@ -313,11 +539,22 @@ def check_journal(page):
         expect(rows).to_have_count(3)
         acts = page.get_by_label("Filter shows by artist")
         years = page.get_by_label("Filter shows by year")
-        years.press("ArrowDown")
+        years.press("2" if sys.platform == "darwin" else "ArrowDown")
         expect(years).to_have_value("2026")
         acts.select_option("Other")
         expect(archive.get_by_role("status")).to_have_text("No matches")
+        expect(archive.locator(".live-archive-empty")).to_be_visible()
+        button(page, "Reset filters").click()
+        expect(rows).to_have_count(3)
+        search = page.get_by_label("Search shows")
+        search.fill("  STUDIO  ")
+        expect(rows).to_have_count(1)
+        expect(archive.get_by_role("status")).to_have_text("1 show")
+        button(page, "Reset filters").click()
+        expect(search).to_have_value("")
+        expect(rows).to_have_count(3)
         years.select_option("2025")
+        acts.select_option("Other")
         expect(rows).to_have_count(1)
         expect(rows.locator("a")).to_have_count(0)
         acts.select_option(artist)
@@ -338,6 +575,62 @@ def check_journal(page):
         expect(rows).to_have_count(1)
         expect(acts).to_have_value(artist)
         expect(years).to_have_value("2026")
+        # Regression: searching when a visibilitychange refresh shrinks shows to 1 must keep Reset filters usable.
+        button(page, "Reset filters").click()
+        hall = dict(id="hall-1", date="2026-04-01", artist="Band A", venue="Hall")
+        stage = dict(id="stage-1", date="2026-04-02", artist="Band A", venue="Stage")
+        page.route(site, lambda route: route.fulfill(json=dict(shows=[hall, stage])), times=1)
+        with page.expect_response(site):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(rows).to_have_count(2)
+        search.fill("Stage")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Stage")
+        page.route(site, lambda route: route.fulfill(json=dict(shows=[hall])), times=1)
+        with page.expect_response(site):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(rows).to_have_count(0)
+        expect(archive.locator(".live-archive-empty")).to_be_visible()
+        expect(button(page, "Reset filters")).to_be_visible()
+        button(page, "Reset filters").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Hall")
+
+
+def check_admin_shows(page):
+    for asset in ("shows.html", "admin.css", "flights.css", "shows.js"):
+        path = Path("sites-worker/admin") / asset
+        page.route(ORIGIN + "/photo-admin/" + asset,
+                   lambda route, request=None, *, path=path: route.fulfill(path=path))
+    admin_shows = [
+        dict(id="s1", date="2026-03-15", artist="乃木坂46", venue="東京ドーム", city="Tokyo",
+             title="Spring Live", albumKey=None, album=None, count=0, instagram="", published=True),
+        dict(id="s2", date="2026-03-15", artist="櫻坂46", venue="横浜アリーナ", city="Yokohama",
+             title="Draft Night", albumKey=None, album=None, count=0, instagram="", published=False),
+    ]
+    page.route(ORIGIN + "/api/photo-admin/albums", lambda r: r.fulfill(json={"albums": []}))
+    page.route(ORIGIN + "/api/photo-admin/shows", lambda r: r.fulfill(json={"shows": admin_shows}))
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photo-admin/shows.html")
+    records = page.locator("#records .flight-row")
+    expect(records).to_have_count(2)
+    # Enter unsaved edit in the form, then filter by status and query: form input must survive!
+    artist_input = page.locator('#show input[name="artist"]')
+    artist_input.fill("Unsaved Artist")
+    page.locator("#filter-status").select_option("draft")
+    expect(records).to_have_count(1)
+    expect(records.first).to_contain_text("櫻坂46")
+    expect(artist_input).to_have_value("Unsaved Artist")
+    page.locator("#filter-status").select_option("published")
+    expect(records).to_have_count(1)
+    expect(records.first).to_contain_text("乃木坂46")
+    page.locator("#filter-query").fill("  yokohama ")
+    expect(records).to_have_count(0)
+    expect(page.locator("#records")).to_contain_text("沒有符合條件的場次")
+    page.locator("#filter-reset").click()
+    expect(records).to_have_count(2)
+    expect(artist_input).to_have_value("Unsaved Artist")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def check_flight_refresh(page):
@@ -373,55 +666,6 @@ def fixture_page(browser, errors, root=OUT):
     page.set_default_timeout(7000)
     page.route("**/*", lambda route: respond(route, root=root))
     return page
-
-
-def check_year_review(page):
-    # Exercise the editor in isolation. The packaged Worker tests enforce owner access.
-    for asset in ("review.html", "admin.css", "review.js"):
-        path = Path("sites-worker/admin") / asset
-        page.route(ORIGIN + "/photo-admin/" + asset, lambda route, *, path=path: route.fulfill(path=path))
-    observed = []
-    page.on("request", lambda request: observed.append((request.method, request.url)))
-    shows = [dict(date="2026-02-01", artist="Sample <strong>Act</strong>", venue="Hall"),
-             dict(date="2025-01-02", artist="Earlier", venue="Club")]
-    photos = [dict(takenAt="2026-12-31T23:55:00-08:00"), dict(takenAt="2025-02-29"),
-              dict(createdAt="2024-01-01", exif=dict(date="2024-01-01"))]
-    concerts = [dict(takenAt="2026-01-01")]
-    feeds = {"/api/shows": dict(shows=shows), "/api/gallery?collection=photography": dict(photos=photos),
-             "/api/gallery?collection=oshikatsu": dict(photos=concerts)}
-    for url, data in feeds.items():
-        page.route(ORIGIN + url, lambda route, *, data=data: route.fulfill(json=data))
-    page.set_viewport_size({"width": 375, "height": 812})
-    page.goto(ORIGIN + "/photo-admin/review.html")
-    draft = page.locator("#draft")
-    year = page.get_by_role("combobox", name="年份")
-    expect(year.locator("option")).to_have_text(["2026", "2025"])
-    expect(draft).to_contain_text("Sample <strong>Act</strong>")
-    expect(draft.locator("strong")).to_have_count(0)
-    expect(draft.locator("h3")).to_have_text(["Live archive", "Photography", "Concert photos"])
-    expect(draft.locator("p")).to_have_text(["1 public photograph taken in 2026."] * 2)
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    year.select_option("2025")
-    expect(draft.locator("h3")).to_have_text(["Live archive"])
-    expect(draft).to_contain_text("Earlier")
-    refresh = button(page, "重新讀取公開資料")
-    shows.pop()
-    refresh.press("Enter")
-    expect(year).to_have_value("2026")
-    expect(draft).not_to_contain_text("Earlier")
-    page.route(ORIGIN + "/api/shows", lambda route: route.fulfill(status=503, body=""), times=1)
-    refresh.press("Enter")
-    expect(page.get_by_role("status")).to_contain_text("無法取得完整")
-    expect(draft).to_be_empty()
-    shows.clear()
-    photos.clear()
-    concerts.clear()
-    refresh.press("Enter")
-    expect(page.get_by_role("status")).to_contain_text("沒有可依年份")
-    expect(year).to_be_disabled()
-    expect(draft).to_be_empty()
-    assert all(method == "GET" and "/api/flights" not in url and "/api/photo-admin" not in url
-               for method, url in observed), observed
 
 
 def check_lab(page):
@@ -463,6 +707,15 @@ def check_lab(page):
     expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".photo-trigger")).to_have_count(2)
 
+    shelf = page.get_by_role("list", name="Sample albums")
+    description = shelf.get_by_label("Description for Sample A")
+    expect(description).to_have_value("")
+    description.fill("Sample <b>text</b>")
+    button(page, "Move up Sample B").press("Enter")
+    expect(shelf.locator("a").first).to_have_attribute("href", "/album/?collection=photography&id=" + "c"*24)
+    expect(shelf.locator("p").last).to_have_text("Sample <b>text</b>")
+    button(page, "Reset sample albums").click()
+    expect(description).to_have_value("")
     trip = page.get_by_role("list", name="Sample trip")
     city = page.get_by_role("link", name="Photos in Tokyo →")
     expect(trip).to_have_count(0)
@@ -484,6 +737,163 @@ def check_lab(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_album_presentation(page):
+    second = "b" * 24
+    xss = "<img src=x onerror=alert(1)> Morning walk"
+
+    def route_albums(route):
+        url = route.request.url
+        if "id=" + ALBUM in url:
+            return route.fulfill(json={"name": "First Album", "description": xss, "photos": FRAMES})
+        return route.fulfill(json={"albums": [
+            {"id": ALBUM, "name": "First Album", "description": xss, "count": 2, "cover": "example"},
+            {"id": second, "name": "Second Album", "count": 1, "cover": "second"},
+        ]})
+
+    page.route("**/api/albums*", route_albums)
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photography/")
+    shelf = page.locator(".album-shelf a")
+    expect(shelf).to_have_count(2)
+    expect(shelf.nth(0).locator("span")).to_have_text("First Album")
+    expect(shelf.nth(0).locator(".album-shelf-desc")).to_have_text(xss)
+    assert shelf.nth(0).locator(".album-shelf-desc img").count() == 0
+    expect(shelf.nth(1).locator("span")).to_have_text("Second Album")
+    expect(shelf.nth(1).locator(".album-shelf-desc")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto(ORIGIN + f"/album/?collection=photography&id={ALBUM}")
+    expect(page.locator("#album-title")).to_have_text("First Album")
+    expect(page.locator(".album-description")).to_have_text(xss)
+    assert page.locator(".album-description img").count() == 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_journal_trips(page):
+    mode = {"state": "empty"}
+
+    def route_trips(route):
+        if mode["state"] == "fail":
+            return route.fulfill(status=500, body="")
+        if mode["state"] == "populated":
+            return route.fulfill(json={"trips": [{
+                "id": "trip-1",
+                "title": "Spring Tokyo",
+                "items": [
+                    {"kind": "flight", "from": {"id": "SEA", "city": "Seattle"}, "to": {"id": "HND", "city": "Tokyo"}},
+                    {"kind": "album", "album": ALBUM, "collection": "photography", "name": "Tokyo Walk", "count": 4},
+                    {"kind": "flight", "from": {"id": "HND", "city": "Tokyo"}, "to": {"id": "SEA", "city": "Seattle"}},
+                ],
+            }]})
+        return route.fulfill(json={"trips": []})
+
+    page.route("**/api/trips", route_trips)
+    page.set_viewport_size({"width": 375, "height": 812})
+
+    # Empty state hides the section completely.
+    page.goto(ORIGIN + "/journal/")
+    expect(page.locator("#flight-log")).to_be_visible()
+    expect(page.locator("#trips")).to_have_count(0)
+
+    # Failure degrades quietly without breaking FlightLog or LiveArchive.
+    mode["state"] = "fail"
+    page.reload()
+    expect(page.locator("#flight-log")).to_be_visible()
+    expect(page.locator("#oshikatsu")).to_be_visible()
+    expect(page.locator("#trips")).to_have_count(0)
+
+    # Populated state renders ordered flight legs and album link without overflow.
+    mode["state"] = "populated"
+    page.reload()
+    expect(page.locator("#trips-title")).to_have_text("Trips")
+    items = page.locator("#trips .trip-items li")
+    expect(items).to_have_count(3)
+    expect(items.nth(0)).to_contain_text("SEA → HND")
+    link = items.nth(1).locator("a")
+    expect(link).to_have_text("Tokyo Walk →")
+    expect(link).to_have_attribute("href", "/album/?collection=photography&id=" + ALBUM)
+    expect(items.nth(2)).to_contain_text("HND → SEA")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_admin_album_order(page):
+    for asset in ("index.html", "admin.css", "admin.js", "clean-photo.js"):
+        path = Path("sites-worker/admin") / asset
+        page.route(ORIGIN + "/photo-admin/" + asset,
+                   lambda route, request=None, *, path=path: route.fulfill(path=path))
+    page.route(ORIGIN + "/photo-admin/exifr.js",
+               lambda route: route.fulfill(content_type="text/javascript", body="export async function parse(){return {}}"))
+    page.route(ORIGIN + "/photo-places.js",
+               lambda route: route.fulfill(content_type="text/javascript", body="export async function loadPlaces(){return () => null}"))
+
+    state = {
+        "albums": [
+            {"id": "00000000-0000-4000-8000-0000000000a1", "name": "Alpha", "collection": "photography",
+             "publicId": "a" * 24, "photographyPosition": 0, "photographyDescription": "First",
+             "oshikatsuPosition": None, "oshikatsuDescription": ""},
+            {"id": "00000000-0000-4000-8000-0000000000a2", "name": "Beta", "collection": "photography",
+             "publicId": "b" * 24, "photographyPosition": 1, "photographyDescription": "",
+             "oshikatsuPosition": None, "oshikatsuDescription": ""},
+            {"id": "00000000-0000-4000-8000-0000000000a3", "name": "Concert", "collection": "oshikatsu",
+             "publicId": "c" * 24, "photographyPosition": None, "photographyDescription": "",
+             "oshikatsuPosition": 0, "oshikatsuDescription": "Live"},
+        ],
+    }
+    pending_save = []
+
+    page.route(ORIGIN + "/api/photo-admin/albums/import", lambda r: r.fulfill(json={"albums": state["albums"]}))
+    page.route(ORIGIN + "/api/photo-admin/albums", lambda r: r.fulfill(json={"albums": state["albums"]}))
+    page.route(ORIGIN + "/api/photo-admin/photos", lambda r: r.fulfill(json={"photos": []}))
+    page.route(ORIGIN + "/api/photo-admin/cover", lambda r: r.fulfill(json={"photo": None}))
+    page.route(ORIGIN + "/api/photo-admin/albums/presentation", lambda r: pending_save.append(r))
+
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photo-admin/index.html")
+    page.locator("#album-order-open").click()
+    dialog = page.locator("#album-order-dialog")
+    expect(dialog).to_be_visible()
+
+    # Move up Beta -> focus stays on Beta's fallback Down button (since Up is now disabled at index 0).
+    up_beta = dialog.get_by_role("button", name="上移 Beta")
+    up_beta.focus()
+    up_beta.press("Enter")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+    expect(dialog.get_by_role("button", name="下移 Beta")).to_be_focused()
+
+    # Dismissing confirm on collection switch keeps photography and unsaved order.
+    page.once("dialog", lambda d: d.dismiss())
+    col = dialog.locator("#album-order-collection")
+    col.select_option("oshikatsu")
+    expect(col).to_have_value("photography")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+
+    # Dismissing confirm on close keeps dialog open with unsaved edits.
+    page.once("dialog", lambda d: d.dismiss())
+    dialog.locator("#album-order-close").click()
+    expect(dialog).to_be_visible()
+
+    # While save is in flight, collection selector is locked (disabled).
+    dialog.locator("#album-order-save").click()
+    expect(col).to_be_disabled()
+    assert len(pending_save) == 1
+    pending_save.pop().fulfill(status=500, json={"error": "模擬儲存失敗"})
+    expect(dialog.locator("#album-order-status")).to_contain_text("模擬儲存失敗")
+    expect(col).to_be_enabled()
+    # Unsaved order is still intact after failure.
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+
+    # Succeed on retry: dirty clears and switching collection no longer prompts.
+    dialog.locator("#album-order-save").click()
+    expect(col).to_be_disabled()
+    pending_save.pop().fulfill(status=200, json={"collection": "photography", "count": 2})
+    expect(dialog.locator("#album-order-status")).to_contain_text("已儲存")
+    expect(col).to_be_enabled()
+    col.select_option("oshikatsu")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Concert")
+    dialog.locator("#album-order-close").click()
+    expect(dialog).not_to_be_visible()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab-out", type=Path, help="Test only an isolated lab export")
@@ -503,10 +913,18 @@ def main():
             print("Design Lab checks passed")
             browser.close()
             return
+        for save_data in (True, False):
+            page = fixture_page(browser, errors)
+            check_adjacent(page, save_data)
+            page.close()
         # Same-URL navigation can restore the previous filter from history.state.
         for width in (375, 768, 1440):
             page = fixture_page(browser, errors)
             check_gallery(page, width)
+            page.close()
+            page = fixture_page(browser, errors)
+            page.set_viewport_size({"width": width, "height": 812})
+            check_photo_filters(page)
             page.close()
             print(f"Gallery interaction checks passed at {width}px", flush=True)
         page = fixture_page(browser, errors)
@@ -518,11 +936,19 @@ def main():
         page.close()
         print("Sharing and Back checks passed", flush=True)
         page = fixture_page(browser, errors)
-        check_year_review(page)
+        check_album_presentation(page)
         page.close()
-        print("Year in Review draft checks passed", flush=True)
+        page = fixture_page(browser, errors)
+        check_admin_album_order(page)
+        page.close()
         page = fixture_page(browser, errors)
         check_journal(page)
+        page.close()
+        page = fixture_page(browser, errors)
+        check_journal_trips(page)
+        page.close()
+        page = fixture_page(browser, errors)
+        check_admin_shows(page)
         page.close()
         print("Journal flight and archive checks passed", flush=True)
         page = fixture_page(browser, errors)
@@ -541,6 +967,7 @@ def main():
                     {"shows": [{"id": "1", "date": "2026-01-01", "venue": "Hall", "artist": "Test"}]})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []}, True)
+        check_full_photo_retry(page)
         assert not errors, errors
         print("Retry focus checks passed", flush=True)
         browser.close()

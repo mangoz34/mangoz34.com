@@ -1,26 +1,5 @@
-export type PhotoCollection = "photography" | "oshikatsu";
-
-export function photoHref(id: string, collection: PhotoCollection = "photography") {
-  const path = collection === "oshikatsu" ? "/oshikatsu/" : "/photography/";
-  return path + "?" + new URLSearchParams({ photo: id });
-}
-
-export function albumHref(id: string, collection: PhotoCollection) {
-  return "/album/?" + new URLSearchParams({ collection, id });
-}
-
-export function photoLink(current: string, id: string) {
-  const url = new URL(current);
-  const album = url.searchParams.get("id") ?? "";
-  if (url.pathname === "/album/" && /^[a-f0-9]{24}$/.test(album)) {
-    const gallery = url.searchParams.get("collection") === "oshikatsu" ? "oshikatsu" : "photography";
-    const link = new URL(albumHref(album, gallery), url.origin);
-    link.searchParams.set("photo", id);
-    return link.href;
-  }
-  const collection = /^\/oshikatsu\/?$/.test(url.pathname) ? "oshikatsu" : "photography";
-  return new URL(photoHref(id, collection), url.origin).href;
-}
+export { albumHref, photoHref, photoLink } from "./galleryLinks.mjs";
+export type { PhotoCollection } from "./galleryLinks.mjs";
 
 export function shuffleRound(ids: readonly string[], last?: string) {
   const order = [...ids];

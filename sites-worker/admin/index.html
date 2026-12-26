@@ -16,12 +16,17 @@
   <p id="status" role="status" aria-live="polite"></p>
   <main class="workspace">
     <aside class="sidebar" aria-label="相簿導覽">
+      <details>
+        <summary>匯出私人資料</summary>
+        <p class="muted">含未公開照片資料及航班日期。請妥善保管。清單不含照片檔案。</p>
+        <a href="/api/photo-admin/export" download>下載資料與媒體清單</a>
+      </details>
       <p class="section-label"><a href="/photo-admin/flights.html">飛行紀錄 · Flight Log</a></p>
       <p class="section-label"><a href="/photo-admin/shows.html">推し活場次 · Shows</a></p>
-      <p class="section-label"><a href="/photo-admin/review.html">年度回顧 · Year in Review</a></p>
+      <p class="section-label"><a href="/photo-admin/trips.html">旅行時間軸 · Trips</a></p>
       <p class="section-label">LIBRARY</p>
       <nav id="library" aria-label="照片總覽"></nav>
-      <div class="album-header"><p class="section-label">ALBUMS</p><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div>
+      <div class="album-header"><p class="section-label">ALBUMS</p><div class="album-header-actions"><button id="album-order-open" class="subtle icon-button" type="button" aria-label="相簿排序與說明" title="相簿排序與說明">⇅</button><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div></div>
       <nav id="albums" aria-label="相簿列表"></nav>
       <div class="cover-panel">
         <p class="section-label">HOMEPAGE COVER</p>
@@ -56,6 +61,10 @@
           <button id="bulk-location" type="button">修改地點</button>
           <button id="delete" type="button" class="danger">刪除</button>
         </div>
+      </section>
+      <section id="batch-report" aria-label="未完成的變更" hidden>
+        <ul id="batch-errors"></ul>
+        <button id="retry-failed" type="button"></button>
       </section>
       <div id="photos" class="photo-grid" aria-label="照片網格"></div>
       <div id="empty" class="empty" hidden><div class="empty-icon" aria-hidden="true">▧</div><h3>這裡還沒有照片</h3><p>上傳照片，或從其他相簿移動照片到這裡。</p><button id="empty-upload" class="primary" type="button">上傳照片</button></div>
@@ -138,6 +147,19 @@
       <div class="dialog-head"><h2 id="location-dialog-title">批次修改地點</h2><button id="location-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
       <label>地點<input name="location" maxlength="120"></label><small>留空會清除所選照片的地點。</small>
       <button class="primary" type="submit">套用</button>
+    </form>
+  </dialog>
+  <dialog id="album-order-dialog" aria-labelledby="album-order-title">
+    <form id="album-order-form">
+      <div class="dialog-head"><h2 id="album-order-title">相簿排序與說明</h2><button id="album-order-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
+      <label>分類<select id="album-order-collection"><option value="photography">攝影集 · Photography</option><option value="oshikatsu">推し活 · Concert photos</option></select></label>
+      <small>每個分類獨立儲存公開相簿的顯示順序與簡短純文字說明（最多 180 字）。未排序相簿將接續於後，依最新公開照片排序。</small>
+      <div id="album-order-list" aria-label="相簿順序清單"></div>
+      <p id="album-order-status" role="status" aria-live="polite"></p>
+      <div class="order-actions">
+        <button id="album-order-save" class="primary" type="submit">儲存排序與說明</button>
+        <button id="album-order-reset" class="subtle" type="button">重設為預設順序</button>
+      </div>
     </form>
   </dialog>
 </body>

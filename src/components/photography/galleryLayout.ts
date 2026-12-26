@@ -41,3 +41,33 @@ export function yearBreaks(photos: readonly PhotoItem[]) {
   });
   return breaks;
 }
+
+export const metadataKeys = ["year", "camera", "lens"] as const;
+type MetadataKey = typeof metadataKeys[number];
+export type PhotoFilters = Partial<Record<MetadataKey, string>>;
+
+// Empty string is the selectable missing bucket. An absent key means all values.
+function metadata(photo: PhotoItem, key: MetadataKey) {
+  return key === "year" ? captureDate(photo).slice(0, 4) : photo.exif?.[key]?.trim() ?? "";
+}
+
+export function metadataOptions(photos: readonly PhotoItem[]) {
+  return metadataKeys.map(key => {
+    const counts = new Map<string, number>();
+    for (const photo of photos) {
+      const value = metadata(photo, key);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+    }
+    const options = [...counts].sort(([a], [b]) => {
+      if (!a || !b) return Number(!a) - Number(!b);
+      return key === "year" ? b.localeCompare(a) : a.localeCompare(b);
+    });
+    return { key, options };
+  }).filter(field => field.options.length > 1);
+}
+
+export function matchingPhotos(photos: readonly PhotoItem[], filters: PhotoFilters) {
+  return photos.filter(photo => metadataKeys.every(key =>
+    filters[key] === undefined || metadata(photo, key) === filters[key]
+  ));
+}

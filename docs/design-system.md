@@ -193,3 +193,9 @@ Use the shared metadata size for dates, indexes, label counts and the viewer cou
 Compute flight statistics from the filtered public rows. Each flight contributes its great-circle distance in kilometres, including repeated legs. Airport-only visits contribute to visits and unique airports. Count distinct known carriers and aircraft labels only. Keep flight dates out of this view.
 
 Both show archives use native artist and year filters. Offer each control only when its dimension has more than one choice. Keep all choices available when combining filters and announce the result count. Refresh on returning to a visible tab and use only current public album links. Keep standalone shows accessible after an album is withdrawn.
+
+### Photography filters and viewer
+
+Year, camera and lens use the native field treatment. Offer fields with multiple options, including an explicit Unknown choice. Counts describe the whole current location. The live result count reflects the intersection with the selected album and other fields. Clear filters preserves the album and place. Shuffle uses only those results. Sharing carries the photo and public album context, never private filter state.
+
+On a successful single-finger swipe, the incoming print travels 12 px over 140 ms. Reduced motion removes this transition. Caption scrolling, multi-touch, zoom and existing gesture thresholds still take precedence. Album reordering and descriptions in the Design Lab use disposable examples with stable public links. Existing albums retain their original ordering and blank optional descriptions.

@@ -90,9 +90,30 @@ dialog form{display:grid;gap:16px}
 .flight-layout select,.flight-layout label{min-width:0;max-width:100%}
 .collection-header{flex-wrap:wrap;overflow-wrap:anywhere}
 
-.annual-review {max-width:720px;margin:auto;padding:32px 16px;overflow-wrap:anywhere}
-.annual-review>div {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:20px 0}
-.annual-review article {margin-top:24px;display:grid;gap:16px}
-.annual-review article h3 {border-top:1px solid var(--line);padding-top:16px}
-.annual-review ul {margin:0;padding-inline-start:20px}
-.annual-review li+li {margin-top:8px}
+#batch-report { margin-block:16px; border-block:1px solid var(--line); padding-block:12px; overflow-wrap:anywhere }
+#batch-errors { color:var(--danger); max-height:12rem; overflow:auto; padding-inline-start:20px }
+#retry-failed { white-space:normal; max-width:100% }
+:where(button,input,select,textarea) { min-height:40px; max-width:100% }
+:where(textarea,a,button):focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+[role=status] { overflow-wrap:anywhere }
+@media(max-width:650px) {
+  input:not([type=checkbox]),select,textarea { font-size:16px }
+  .topbar { flex-wrap:wrap; gap:12px }
+}
+.album-header-actions { display:flex; align-items:center; gap:4px }
+#album-order-dialog { max-width:min(94vw,600px); max-height:90dvh; overflow:auto }
+#album-order-list { display:grid; gap:12px }
+.order-item { display:grid; gap:8px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--bg) }
+.order-item-head { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap }
+.order-item-title { font-weight:600; overflow-wrap:anywhere }
+.order-item-controls { display:flex; gap:6px; flex-wrap:wrap }
+.order-item-controls button { padding:4px 10px; font-size:.85rem }
+.order-item-desc { display:flex; gap:8px; align-items:center }
+.order-item-desc input { flex:1; min-width:0 }
+.order-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+#album-order-status { font-size:.875rem; color:var(--muted) }
+#album-order-status[data-error="true"] { color:var(--danger) }
+.trip-picker { display:flex; gap:8px; align-items:end; flex-wrap:wrap }
+.trip-picker label { flex:1 1 200px }
+#trip-items { display:grid; gap:8px; margin-top:8px }
+#trip-preview ol { margin:8px 0 0; padding-inline-start:20px; display:grid; gap:4px }

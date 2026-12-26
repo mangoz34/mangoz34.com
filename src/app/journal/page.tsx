@@ -3,6 +3,7 @@ import Link from "next/link";
 import FlightLog from "../../components/globe/FlightLog";
 import Reveal from "../../components/ui/Reveal";
 import ShowList from "./ShowList";
+import TripTimeline from "./TripTimeline";
 
 const idolPhotography = "https://www.instagram.com/jcphotographh/";
 
@@ -29,6 +30,8 @@ export default function Journal() {
       <section id="flight-log" className="section" aria-label="Flight log">
         <FlightLog />
       </section>
+
+      <TripTimeline />
 
       <section id="oshikatsu" className="section about-row oshikatsu" aria-labelledby="oshi-title">
         <div>
