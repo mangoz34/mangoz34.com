@@ -450,3 +450,13 @@ The isolated workspace launcher verified visitor 404, 403 and session boundaries
 ## A1 · Retry reconciliation · 2026-12-26
 
 The [collaboration plan](agy-plan.md) was recorded at `5b594eb`. agy supplied the admin change and browser regression in `69eeb91`. Codex reviewed the two files and reran typecheck, lint, the production build and all 91 release tests including the v35 Worker rollback on isolated storage. The owner suite passed against the rebuilt workspace preview. It simulated a second writer, checked the reduced confirmation count, cancellation and a failed read, and verified zero repeat POSTs once the other writer had completed the work. No hosted release or production edit.
+
+## Concert archive, album curation and trips · 2026-12-26
+
+AGY implemented the [delivery plan](agy-plan.md) on feat/photo-sharing. Codex reviewed the changes against the candidate and independently verified application commit `a611204` with Node 22.24.0, TypeScript, lint, the release build and all 95 tests with no skips. The latest Sites version was v35 with successful deployment status. The previous Worker was built from its separate `57f6eba` checkout. Rollback used synthetic local storage. The manifest restore included all nine tables and separate media. No hosted migration state was read or changed.
+
+Chrome passed the intercepted browser suite, including 375, 768 and 1440 px gallery checks. The initial retry test had checked natural width before the new image loaded. A later intermittent failure reopened the previous frame. The final scenario waits for dialog close, history and animation frames before activating the next thumbnail. This does not establish behavior for a second keypress during that transition. Both concert pages reproduced a missing reset button after Stage disappeared and only Hall remained. The corrected build restored Hall through Reset filters on both pages.
+
+On `38a3fb1`, the isolated workspace launcher passed owner-browser, including upload recovery and anonymous checks. At 375 px, a disposable SEA–HND trip was saved as a draft, published, withdrawn and deleted. The visitor response omitted the private date and flight key. The original leg survived. A test concert and trip shared the same public album link. Withdrawing its only photo removed the album and empty trip but kept the show without a link. The final album guard changes were verified in the browser fixture and release tests, including an omitted description and a list of over 100 albums.
+
+Before publication, verify migration state, back up D1 and R2, rehearse on isolated hosted bindings, confirm real content and trip membership, and check physical Safari/iOS. No deployment, production data edit or merge to main.
