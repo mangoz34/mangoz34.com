@@ -92,3 +92,8 @@
   border-radius: var(--control-radius);
   background: var(--overlay-surface);
 }
+
+.timeline { margin:0; padding-inline-start:var(--space-6); list-style:decimal; }
+.timeline li { padding:var(--space-2); border-bottom:1px solid var(--line); }
+.timeline li::marker { font-family:var(--font-mono),monospace; color:var(--muted); }
+.timeline a { text-decoration:underline; text-decoration-color:var(--accent); }

@@ -424,3 +424,9 @@ Local Node 24.24.0 passed typecheck, lint and all 84 release tests with the prev
 ## Phase 3 · Journal browsing · 2026-12-25
 
 Started from `be33b27` before Phase 2 at Jerry’s request. Local typecheck, lint, release build and 87 tests including rollback passed. Chromium exercised repeated legs, a visit-only airport, combined artist/year filters on both routes, empty results, long Japanese text and withdrawn concert albums. Inspected populated Journal layouts at 375, 768 and 1440 px. All 45 previous screenshot cases matched, including the empty flight log and single-show fixture. The additional populated fixtures exercise the new controls. No production data, new dependencies, schema changes or deployment.
+
+## Phase 3 · Curation and annual drafts · 2026-12-25
+
+Based on `6eb4450` ([#18](https://github.com/mangoz34/mangoz34.com/pull/18)). The isolated Design Lab test added synthetic trip references in a chosen order, removed the album and a leg, checked that restoring the album did not reattach it and preserved the city link without a trip. The lab remains excluded from the export.
+
+The packaged Worker returned 404 to anonymous requests for the review page and script, including after owner access. The owner fixture received both with private no-store headers. Chromium covered year selection, invalid and missing dates, empty categories, literal text, withdrawn records, partial fetch failure and empty feeds. All requests were reads. The admin browser test uses isolated assets and synthetic feeds. Inspected the draft and trip preview at 375 px. Typecheck, lint, release build, 88 tests including local rollback, the public interaction suite and 45 visual comparisons passed. No hosted launcher, physical devices, real annual copy or production trip data were used. Owner review is still required before publication.

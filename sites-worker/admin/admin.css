@@ -89,3 +89,10 @@ dialog form{display:grid;gap:16px}
 .flight-layout .flight-row{overflow-wrap:anywhere}
 .flight-layout select,.flight-layout label{min-width:0;max-width:100%}
 .collection-header{flex-wrap:wrap;overflow-wrap:anywhere}
+
+.annual-review {max-width:720px;margin:auto;padding:32px 16px;overflow-wrap:anywhere}
+.annual-review>div {display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:20px 0}
+.annual-review article {margin-top:24px;display:grid;gap:16px}
+.annual-review article h3 {border-top:1px solid var(--line);padding-top:16px}
+.annual-review ul {margin:0;padding-inline-start:20px}
+.annual-review li+li {margin-top:8px}

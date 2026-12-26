@@ -375,6 +375,55 @@ def fixture_page(browser, errors, root=OUT):
     return page
 
 
+def check_year_review(page):
+    # Exercise the editor in isolation. The packaged Worker tests enforce owner access.
+    for asset in ("review.html", "admin.css", "review.js"):
+        path = Path("sites-worker/admin") / asset
+        page.route(ORIGIN + "/photo-admin/" + asset, lambda route, *, path=path: route.fulfill(path=path))
+    observed = []
+    page.on("request", lambda request: observed.append((request.method, request.url)))
+    shows = [dict(date="2026-02-01", artist="Sample <strong>Act</strong>", venue="Hall"),
+             dict(date="2025-01-02", artist="Earlier", venue="Club")]
+    photos = [dict(takenAt="2026-12-31T23:55:00-08:00"), dict(takenAt="2025-02-29"),
+              dict(createdAt="2024-01-01", exif=dict(date="2024-01-01"))]
+    concerts = [dict(takenAt="2026-01-01")]
+    feeds = {"/api/shows": dict(shows=shows), "/api/gallery?collection=photography": dict(photos=photos),
+             "/api/gallery?collection=oshikatsu": dict(photos=concerts)}
+    for url, data in feeds.items():
+        page.route(ORIGIN + url, lambda route, *, data=data: route.fulfill(json=data))
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photo-admin/review.html")
+    draft = page.locator("#draft")
+    year = page.get_by_role("combobox", name="年份")
+    expect(year.locator("option")).to_have_text(["2026", "2025"])
+    expect(draft).to_contain_text("Sample <strong>Act</strong>")
+    expect(draft.locator("strong")).to_have_count(0)
+    expect(draft.locator("h3")).to_have_text(["Live archive", "Photography", "Concert photos"])
+    expect(draft.locator("p")).to_have_text(["1 public photograph taken in 2026."] * 2)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    year.select_option("2025")
+    expect(draft.locator("h3")).to_have_text(["Live archive"])
+    expect(draft).to_contain_text("Earlier")
+    refresh = button(page, "重新讀取公開資料")
+    shows.pop()
+    refresh.press("Enter")
+    expect(year).to_have_value("2026")
+    expect(draft).not_to_contain_text("Earlier")
+    page.route(ORIGIN + "/api/shows", lambda route: route.fulfill(status=503, body=""), times=1)
+    refresh.press("Enter")
+    expect(page.get_by_role("status")).to_contain_text("無法取得完整")
+    expect(draft).to_be_empty()
+    shows.clear()
+    photos.clear()
+    concerts.clear()
+    refresh.press("Enter")
+    expect(page.get_by_role("status")).to_contain_text("沒有可依年份")
+    expect(year).to_be_disabled()
+    expect(draft).to_be_empty()
+    assert all(method == "GET" and "/api/flights" not in url and "/api/photo-admin" not in url
+               for method, url in observed), observed
+
+
 def check_lab(page):
     page.set_viewport_size({"width": 375, "height": 812})
     page.goto(ORIGIN + "/design/")
@@ -414,6 +463,26 @@ def check_lab(page):
     expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".photo-trigger")).to_have_count(2)
 
+    trip = page.get_by_role("list", name="Sample trip")
+    city = page.get_by_role("link", name="Photos in Tokyo →")
+    expect(trip).to_have_count(0)
+    expect(city).to_have_attribute("href", "/photography/?place=1850147#gallery")
+    for item in ("HND → SEA", "Evening walks", "SEA → HND"):
+        button(page, "Add " + item).press("Enter")
+    expect(trip.locator("li")).to_have_text(["HND → SEA", "Evening walks →", "SEA → HND"])
+    anchor = trip.locator("a")
+    expect(anchor).to_have_attribute("href", "/album/?collection=photography&id=" + "a"*24)
+    button(page, "Withdraw Evening walks").press("Enter")
+    expect(anchor).to_have_count(0)
+    button(page, "Restore Evening walks").press("Enter")
+    expect(anchor).to_have_count(0)
+    button(page, "Withdraw SEA → HND").press("Enter")
+    expect(trip.locator("li")).to_have_text(["HND → SEA"])
+    button(page, "Remove HND → SEA").press("Enter")
+    expect(trip).to_have_count(0)
+    expect(city).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -448,6 +517,10 @@ def main():
         check_city_share(page, browser, errors)
         page.close()
         print("Sharing and Back checks passed", flush=True)
+        page = fixture_page(browser, errors)
+        check_year_review(page)
+        page.close()
+        print("Year in Review draft checks passed", flush=True)
         page = fixture_page(browser, errors)
         check_journal(page)
         page.close()
