@@ -162,7 +162,7 @@ Flight log · Display one 28px carrier mark per flight. Right-align the flight n
 
 The brand is the home link. On small screens, the theme switch shares the first row with it and the three section links sit below. Home uses a short introduction and a Seattle clock. Projects includes the gallery algorithm snippet. Keep the dynamic cover and alternating sections. Site history uses labeled sketches based on source revisions, not screenshots.
 
-Shuffle follows the visible city and album. The viewer owns one browser history entry. Copy link produces a clean public photo URL without the viewing context. Flight links identify cities only. The show listing stays hidden until public records are available in src/data/shows.ts.
+Shuffle follows the visible city and album. The viewer owns one browser history entry. Copy link produces a clean public photo URL without the viewing context. Flight links identify cities only. The show listing stays hidden until public records are available from the public shows endpoint or src/data/shows.ts.
 
 ## Second visitor preview
 
@@ -187,3 +187,9 @@ Use the native airport select and one read-only field inside CopyAction. Apply `
 ### Editorial type
 
 Use the shared metadata size for dates, indexes, label counts and the viewer counter. Live Archive and Contact Sheet share a monospaced year treatment with distinct sizes. Keep the smaller contact captions and viewer fit rules in the gallery. The Journal intro and About portrait have different content structures from PageIntro. Reuse SectionHead when headings have adjacent controls.
+
+### Journal browsing
+
+Compute flight statistics from the filtered public rows. Each flight contributes its great-circle distance in kilometres, including repeated legs. Airport-only visits contribute to visits and unique airports. Count distinct known carriers and aircraft labels only. Keep flight dates out of this view.
+
+Both show archives use native artist and year filters. Offer each control only when its dimension has more than one choice. Keep all choices available when combining filters and announce the result count. Refresh on returning to a visible tab and use only current public album links. Keep standalone shows accessible after an album is withdrawn.

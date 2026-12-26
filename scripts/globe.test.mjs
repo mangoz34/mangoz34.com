@@ -1,4 +1,4 @@
-import { flightView, cityByAirport, publicAirports } from "../src/components/globe/flightData.ts";
+import { flightStatistics, flightView, cityByAirport, publicAirports } from "../src/components/globe/flightData.ts";
 import { hitTest, placeLabels } from "../src/components/globe/hitTest.ts";
 import {
   clusterPlaces,
@@ -492,4 +492,21 @@ test("edge pins clamp labels inside the canvas and honor exact hit boundaries", 
   const labelHit = { id: "lbl", x: 300, y: 300, width: 80, height: 40, pinX: 250, pinY: 300 };
   const nearDot = { id: "near", x: 335, y: 300, width: 0, height: 0, pinX: 335, pinY: 300 };
   assert.equal(hitTest([labelHit, nearDot], { x: 335, y: 300 }), labelHit);
+});
+
+test("public flight totals count legs separately and sum before rounding", () => {
+  const a = { id: "AAA", lat: 0, lon: 179 };
+  const b = { id: "BBB", lat: 0, lon: -179 };
+  const leg = { from: a, to: b, carrier: "BR", aircraft: "A320" };
+  const stats = flightStatistics([leg, { ...leg, aircraft: " a320 " },
+    { from: b, to: a, carrier: "CI", aircraft: null },
+    { from: a, aircraft: "invalid", carrier: "ignored" }]);
+  assert.deepEqual(stats, { flights: 3, airports: 2, visits: 1, carriers: 2, models: 1, km: 667 });
+});
+
+test("visits, missing details and empty filters do not manufacture flight totals", () => {
+  const empty = { flights: 0, visits: 0, airports: 0, carriers: 0, models: 0, km: null };
+  assert.deepEqual(flightStatistics([]), empty);
+  assert.deepEqual(flightStatistics(flightView(log, "NRT").rows), { ...empty, airports: 1, visits: 1 });
+  assert.deepEqual(flightStatistics(flightView(log, "HND").rows), { ...empty, airports: 2, flights: 3 });
 });

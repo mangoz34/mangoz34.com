@@ -1,3 +1,4 @@
+import { distanceKm } from "./distance.mjs";
 import type { Pin } from "./camera";
 
 export type Airport = Pin & { city: string };
@@ -42,6 +43,29 @@ export function flightView({ routes, entries }: Log, requested: string) {
   });
   const pins = [...(airport ? publicAirports(available) : airports).values()];
   return { airports, airport, rows, available, pins };
+}
+
+// Rows represent individual published entries, even when several share a globe arc.
+export function flightStatistics(rows: readonly (FlightRoute & Pick<Entry, "carrier" | "aircraft">)[]) {
+  const airports = new Set<string>();
+  const carriers = new Set<string>();
+  const models = new Set<string>();
+  let flights = 0;
+  let km = 0;
+  for (const { from, to, carrier, aircraft } of rows) {
+    airports.add(from.id);
+    if (!to) continue;
+    flights++;
+    airports.add(to.id);
+    if (carrier?.trim()) carriers.add(carrier.trim().toUpperCase());
+    if (aircraft?.trim()) models.add(aircraft.trim().toUpperCase());
+    km += distanceKm(from.lat, from.lon, to.lat, to.lon);
+  }
+  return {
+    flights, visits: rows.length - flights, airports: airports.size,
+    km: flights && Number.isFinite(km) ? Math.round(km) : null,
+    carriers: carriers.size, models: models.size,
+  };
 }
 
 export async function loadLog(signal: AbortSignal): Promise<Log> {

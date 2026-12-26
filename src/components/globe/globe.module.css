@@ -45,3 +45,14 @@
 }
 .count select:enabled { cursor:pointer; }
 .count span { white-space:nowrap; }
+
+.statistics {
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--space-1) var(--space-4);
+  padding-block:var(--space-3);
+  border-bottom:1px solid var(--line);
+  color:var(--muted);
+  font:var(--type-detail)/1.5 var(--font-mono),monospace;
+}
+.statistics span:first-child {color:var(--fg)}

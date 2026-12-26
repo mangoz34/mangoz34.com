@@ -8,7 +8,7 @@ import { usePublicPhotos } from "../photography/usePublicPhotos";
 import { usePhotoPlaces } from "../photography/PhotoMap";
 import Globe from "./Globe";
 import { useRetry } from "../ui/useRetry";
-import { cityByAirport, flightView, loadLog, type FlightRoute, type Log } from "./flightData";
+import { cityByAirport, flightStatistics, flightView, loadLog, type FlightRoute, type Log } from "./flightData";
 import styles from "./globe.module.css";
 
 const emptyLog: Log = { routes: [], entries: [] };
@@ -116,7 +116,7 @@ export default function FlightLog() {
   const { airports, airport, available, rows, pins } = useMemo(
     () => flightView({ routes, entries }, airportId), [routes, entries, airportId]);
   const active = rows.find(row => row.key === selected) ?? rows[0];
-  const flights = rows.filter(row => row.to).length;
+  const stats = useMemo(() => flightStatistics(rows), [rows]);
 
   useEffect(() => {
     const panel = list.current;
@@ -169,7 +169,14 @@ export default function FlightLog() {
                   <option key={pin.id} value={pin.id}>{pin.id} · {pin.city}</option>
                 ))}
               </select>
-              <span role="status">{flights} flight{flights === 1 ? "" : "s"}</span>
+              <span>{stats.flights} flight{stats.flights === 1 ? "" : "s"}</span>
+            </div>
+            <div className={styles.statistics} role="status" aria-label="Flight statistics">
+              {stats.km !== null && <span>≈ {stats.km.toLocaleString("en-US")} km</span>}
+              <span>{stats.airports} airport{stats.airports === 1 ? "" : "s"}</span>
+              {stats.visits > 0 && <span>{stats.visits} visit{stats.visits === 1 ? "" : "s"}</span>}
+              {stats.carriers > 0 && <span>{stats.carriers} carrier{stats.carriers === 1 ? "" : "s"}</span>}
+              {stats.models > 0 && <span>{stats.models} aircraft model{stats.models === 1 ? "" : "s"}</span>}
             </div>
             <div className={styles.list} ref={list}>
               {rows.map(({ from, to, carrier, flightNumber, aircraft, key }) => (

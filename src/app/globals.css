@@ -389,6 +389,20 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 #oshikatsu { scroll-margin-top:12px; }
 .oshikatsu a:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); border-radius:2px; }
 .live-archive { margin-bottom:28px; }
+.archive-filters {
+  display:flex;
+  align-items:center;
+  gap:var(--space-3);
+  border-block:1px solid var(--line);
+  margin-bottom:var(--space-4);
+}
+.archive-filters select { text-overflow:ellipsis; cursor:pointer; font-size:var(--type-small); }
+.archive-filters select:first-child { flex:1; }
+.archive-filters span { white-space:nowrap; }
+@container (max-width:360px) {
+  .archive-filters { flex-wrap:wrap; gap:0 var(--space-2); }
+  .archive-filters span { width:100%; padding-bottom:var(--space-2); }
+}
 .live-archive-year + .live-archive-year { margin-top:24px; }
 .live-archive h3 { margin:0 0 6px; letter-spacing:var(--tracking-label); color:var(--muted); }
 .live-archive ul { list-style:none; margin:0; padding:0; }

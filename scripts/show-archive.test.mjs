@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { shows } from "../src/data/shows.ts";
 import {
+  browseShows,
   formatShowDate,
   formatShowLinkLabel,
   groupShows,
@@ -39,7 +40,7 @@ function loadLiveArchiveComponent() {
     if (specifier === "next/link") assert.fail("Photo links must trigger native navigation for same-page queries");
     if (specifier === "../../data/shows") return { shows };
     if (specifier === "./showArchive") {
-      return { formatShowDate, formatShowLinkLabel, groupShows, isInternalShowHref };
+      return { browseShows, formatShowDate, formatShowLinkLabel, groupShows, isInternalShowHref };
     }
     return localRequire(specifier);
   };
@@ -372,4 +373,21 @@ test("one show can link to both a concert album and an Instagram post", () => {
   assert.match(html, /collection=oshikatsu&amp;id=0123456789abcdef12345678/);
   assert.match(html, /3 photos/);
   assert.match(html, /instagram.com/);
+});
+
+test("artist and year intersect without hiding choices or retaining withdrawn links", () => {
+  const first = { id: "a", date: "2026-02-01", artist: "長い名前".repeat(20), venue: "Hall" };
+  const second = { ...first, id: "b", artist: "Other", date: "2025-05-01" };
+  const groups = groupShows([first, second, { ...first, id: "c", date: "2025-06-02" }]);
+  const view = browseShows(groups, first.artist, "2025");
+  assert.deepEqual(view.years, ["2026", "2025"]);
+  assert.equal(view.artists.length, 2);
+  assert.equal(view.count, 1);
+  assert.equal(view.visible[0].entries[0].id, "c");
+  assert.equal(browseShows(groups, "Other", "2026").count, 0);
+  assert.equal(browseShows(groups, "", "").count, 3);
+  const remaining = browseShows(groupShows([second]), first.artist, "2026");
+  assert.equal(remaining.activeArtist, "");
+  assert.equal(remaining.activeYear, "");
+  assert.equal(remaining.count, 1);
 });
