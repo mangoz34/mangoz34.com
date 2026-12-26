@@ -404,3 +404,7 @@ Local Node 24.24.0 passed the build and 84 tests with the isolated `1ad9c3f` rol
 ## Phase 1 · Native fields · 2026-12-25
 
 After [#13](https://github.com/mangoz34/mangoz34.com/pull/13), the only public field implementations are the airport filter and the manual clipboard fallback. Kept both native. Chromium at 375 px exercised keyboard selection, an unusually long city name, copy-field selection, outlines and bounds. Typecheck, lint, build and all 84 isolated tests passed with rollback. Physical devices remain open.
+
+## Phase 1 · Typography · 2026-12-25
+
+After [#14](https://github.com/mangoz34/mangoz34.com/pull/14), shared metadata, tracking, spacing and year rules replaced repeated values. Compared the isolated export to the pre-phase build in the same Chromium 158 environment. The 45 PNGs matched byte for byte across five pages, three themes and three widths. Fixtures included a long Japanese act name and synthetic images. Contact Sheet checks cover year breaks, undated frames and missing EXIF. Tested 419–421, 649–651 and 799–801 px. Local typecheck, lint, build and 84 tests including rollback passed.
