@@ -592,6 +592,61 @@ function sendAsset(path, head, headers = {}, status = 200) {
   });
 }
 
+const sharePhotoId = new RegExp(`^${idPattern}$`);
+
+function escapeAttribute(text) {
+  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+async function sharePage(url, env, filename) {
+  const params = url.searchParams;
+  const photo = params.get("photo");
+  const album = filename === "/album/index.html";
+  const id = params.get("id");
+  if (photo !== null && !sharePhotoId.test(photo)) return null;
+  if (album ? !/^[a-f0-9]{24}$/.test(id ?? "") : !photo) return null;
+  const collection = album ? params.get("collection") ?? "photography" : filename.split("/")[1];
+  if (!collections.has(collection)) return null;
+
+  // Resolve membership and visibility in one read, even for owner requests.
+  const row = album
+    ? await env.DB.prepare(`SELECT p.id, p.details, p.width, p.height, a.name AS album_name
+        FROM albums a JOIN photographs p ON p.album_id = a.id
+        LEFT JOIN album_covers c ON c.album_id = a.id AND c.collection = ?
+        WHERE a.public_id = ? AND p.published = 1 AND ${photoCollection} = ?
+          AND (? IS NULL OR p.id = ?)
+        ORDER BY (c.photo_id = p.id) DESC, p.created_at DESC, p.id DESC LIMIT 1`)
+        .bind(collection, id, collection, photo, photo).first()
+    : await env.DB.prepare(`SELECT p.id, p.details, p.width, p.height FROM photographs p
+        WHERE p.id = ? AND p.published = 1 AND ${photoCollection} = ?`).bind(photo, collection).first();
+  if (!row) return null;
+
+  const item = dto(row);
+  const title = escapeAttribute(photo ? item.title || item.alt : row.album_name);
+  const alt = escapeAttribute(item.alt);
+  const image = escapeAttribute(new URL(item.src, url.origin).href);
+  const page = new URL(album ? albumHref(id, collection) : photoHref(photo, collection), url.origin);
+  const link = escapeAttribute(photo && album ? photoLink(page.href, photo) : page.href);
+  const html = await sendAsset(filename, false).text();
+  const tags = [
+    `<meta property="og:title" content="${title}"/>`,
+    `<meta property="og:url" content="${link}"/>`,
+    `<meta property="og:image" content="${image}"/>`,
+    `<meta property="og:image:alt" content="${alt}"/>`,
+    `<meta property="og:image:width" content="${item.width}"/>`,
+    `<meta property="og:image:height" content="${item.height}"/>`,
+    `<meta name="twitter:card" content="summary_large_image"/>`,
+    `<meta name="twitter:title" content="${title}"/>`,
+    `<meta name="twitter:image" content="${image}"/>`,
+    `<meta name="twitter:image:alt" content="${alt}"/>`,
+  ].join("");
+  const previous = /<meta (?:property="og:|name="twitter:)(?:title|url|card|image(?::alt|:width|:height)?)"[^>]*>/g;
+  const result = html.replace(/<head>.*?<\/head>/s, head =>
+    head.replace(previous, "").replace("</head>", () => tags + "</head>")
+  );
+  return new Response(result, { headers: { ...noCache, "Content-Type": "text/html; charset=utf-8" } });
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   if (url.hostname === "www.mangoz34.com") {
@@ -677,6 +732,15 @@ async function handle(request, env) {
   if (!get) return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
   const filename = [path, `${path.replace(/\/$/, "")}/index.html`].find((name) => Object.hasOwn(assets, name));
   if (!filename) return sendAsset("/404.html", head, {}, 404);
+  if (!head && env.DB && ["/photography/index.html", "/oshikatsu/index.html", "/album/index.html"].includes(filename)) {
+    try {
+      const preview = await sharePage(url, env, filename);
+      if (preview) return preview;
+    } catch {
+      // A failed metadata lookup must not prevent the gallery from opening.
+      console.error("Share preview unavailable");
+    }
+  }
   const cache = filename.startsWith("/_next/static/") ? "private, max-age=31536000, immutable" : "private, no-cache";
   return sendAsset(filename, head, { "Cache-Control": cache });
 }

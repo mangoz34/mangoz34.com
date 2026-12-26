@@ -34,7 +34,7 @@ test("anonymous requests cannot open the admin UI or list owner photos", async (
   assert.equal((await request("/api/photo-admin/photos")).status, 403);
 });
 
-test("deep links resolve to the correct public page without a server-side record lookup", async () => {
+test("deep links resolve to the correct public page when storage bindings are absent", async () => {
   for (const [path, title] of [
     ["/photography/?photo=unavailable", "Photography"],
     ["/photography/?place=1850147", "Photography"],

@@ -115,3 +115,9 @@ The [isolated Design Lab](#mango-ui-browser-checks) includes a travel timeline a
 `/design/#trip-preview`. Add sample legs and an album in the desired order,
 then withdraw or restore items. Its album URL is a synthetic fixture. No trip
 associations exist in the public API or database.
+
+### Photography share previews
+
+The Worker resolves public Photography and 推し活 photo links, album links and photos inside albums before sending HTML. The gallery and Worker use the same URL builders in `src/components/photography/galleryLinks.mjs`. Album links use a stable public ID. Renaming an album changes its preview title without changing its URL. Album previews use the selected published cover or the newest remaining public member in that collection.
+
+Inspect the initial HTML on a fresh request without JavaScript. Missing, withdrawn, mismatched or moved records should give the ordinary page metadata, including for an owner opening a draft link. Check both the preview image and the page anonymously. Third-party services may retain previously fetched titles and images after withdrawal. Their caches cannot be cleared by this Worker.

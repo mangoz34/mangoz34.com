@@ -47,6 +47,8 @@ for (const file of ["review.html", "review.js", "shows.html", "shows.js", "clean
 }
 const airports = JSON.parse(await readFile("src/components/globe/airports.json", "utf8"));
 const airlines = JSON.parse(await readFile("src/data/airlines.json", "utf8"));
+// Inline the same URL builders used by the gallery into the single-file Worker.
+const links = await readFile("src/components/photography/galleryLinks.mjs", "utf8");
 const source = await readFile("sites-worker/index.mjs", "utf8");
 await mkdir("dist/server", { recursive: true });
-await writeFile("dist/server/index.js", `${source}\nconst airlineNames = ${JSON.stringify(airlines)};\nconst airportIndex = ${JSON.stringify(airports)};\nconst assets = ${JSON.stringify(assets)};\n`);
+await writeFile("dist/server/index.js", `${links.replace(/^export /gm, "")}\n${source}\nconst airlineNames = ${JSON.stringify(airlines)};\nconst airportIndex = ${JSON.stringify(airports)};\nconst assets = ${JSON.stringify(assets)};\n`);

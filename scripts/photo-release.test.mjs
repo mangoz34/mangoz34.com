@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { photoHref } from "../src/components/photography/galleryNavigation.ts";
+import { albumHref, photoHref, photoLink } from "../src/components/photography/galleryNavigation.ts";
 import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
@@ -496,4 +496,70 @@ test("Year in Review is available only through the owner gate", async t => {
   assert.match(await library.text(), /href="\/photo-admin\/review.html"/);
   const journal = await send("/journal/");
   assert.doesNotMatch(await journal.text(), /photo-admin\/review|trip-preview|Evening walks/);
+});
+
+test("initial share HTML follows public collection, membership, cover and publication changes", async t => {
+  const { send } = fixture(t);
+  const owner = (path, body, method = "POST") => send("/api/photo-admin/" + path, { owner: true, method, body });
+  const collection = "oshikatsu";
+  const album = await json(await owner("albums", { name: "Live & Loud", collection }), 201);
+  const href = albumHref(album.publicId, collection);
+  const upload = options => owner("photos", uploadForm(options)).then(response => json(response, 201));
+  const regular = await upload({ published: true, alt: 'Sunset over water', title: '日落 "<海>" & $&' });
+  const member = { collection, albumKey: album.id };
+  const first = await upload({ ...member, title: "First frame" });
+  const second = await upload({ ...member, title: "Second frame", published: true });
+  const single = photoHref(first.id, collection);
+  const inside = photoLink(origin + href, first.id).slice(origin.length);
+  const head = async (path, asOwner = false) => {
+    const response = await send(path, { owner: asOwner });
+    assert.equal(response.status, 200);
+    const html = (await response.text()).split("</head>")[0];
+    if (html.includes('property="og:image"')) assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.ok(!html.includes(album.id));
+    return html;
+  };
+  const fallback = async path => {
+    const page = await head(path.split("?")[0]);
+    assert.ok(await head(path) === page, "expected site metadata for " + path);
+  };
+  const preview = async (path, title, photo) => {
+    const html = await head(path + "&utm_source=test");
+    for (const [property, value] of Object.entries({
+      "og:title": title, "og:url": origin + path.replaceAll("&", "&amp;"), "og:image": origin + photo.src,
+      "og:image:width": "2", "og:image:height": "2",
+      "og:image:alt": photo.alt,
+    })) {
+      const tags = html.match(new RegExp('<meta property="' + property + '"[^>]*>', "g"));
+      assert.equal(tags?.length, 1, property);
+      assert.ok(tags[0].includes('content="' + value + '"'), tags[0]);
+    }
+    assert.equal((await send(photo.src)).status, 200);
+  };
+  await preview(photoHref(regular.id), "日落 &quot;&lt;海&gt;&quot; &amp; $&amp;", regular);
+  await fallback(photoHref(regular.id, collection));
+  await fallback(albumHref(album.publicId, "photography"));
+  await fallback("/album/?collection=oshikatsu");
+  await fallback(href + "&photo=");
+  await fallback(photoHref(crypto.randomUUID()));
+  assert.doesNotMatch(await head(single, true), /First frame|og:image/);
+  await fallback(single);
+  await fallback(inside);
+  await json(await owner("photos/" + first.id, { ...first.details, published: true }, "PATCH"), 200);
+  await json(await owner("albums/" + album.id + "/cover", { collection, photoId: first.id }, "PUT"), 200);
+  await preview(single, "First frame", first);
+  await preview(inside, "First frame", first);
+  await preview(href, "Live &amp; Loud", first);
+  await json(await owner("albums/" + album.id, { name: "新名" }, "PATCH"), 200);
+  await preview(href, "新名", first);
+  await json(await owner("photos/" + first.id, { ...first.details, published: true, albumKey: null }, "PATCH"), 200);
+  await fallback(inside);
+  await preview(href, "新名", second);
+  await preview(single, "First frame", first);
+  await head(single, true);
+  await json(await owner("photos/" + first.id, { ...first.details, published: false }, "PATCH"), 200);
+  await fallback(single);
+  assert.equal((await send(first.src)).status, 404);
+  await json(await owner("photos/" + second.id, { ...second.details, published: false }, "PATCH"), 200);
+  await fallback(href);
 });
