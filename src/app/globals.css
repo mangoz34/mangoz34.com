@@ -5,6 +5,7 @@
 @import "../styles/motion.css";
 @import "../styles/segmented-control.css";
 @import "../styles/actions.css";
+@import "../styles/fields.css";
 
 * { box-sizing:border-box; }
 a { color:inherit; text-decoration:none; } a:hover { color:var(--accent); }
@@ -380,7 +381,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
 .viewer-actions { display:flex; justify-self:end; gap:6px; }
 .photo-share { position:relative; }
 .photo-share input,.photo-share span:not(:empty) { position:absolute; right:0; top:46px; background:#18181b; color:white; padding:8px 12px; border-radius:6px; z-index:3; font-size:14px; }
-.photo-share input { width:min(68vw,380px); font-size:16px; }
+.photo-share input.ui-field { --field-focus:var(--overlay-focus); width:min(68vw,380px); max-inline-size:none; border-color:var(--overlay-line); }
 @media(max-width:360px) {
   .lightbox-shell { padding-inline:8px; }
   .lightbox-counter { letter-spacing:0; font-size:10px; }

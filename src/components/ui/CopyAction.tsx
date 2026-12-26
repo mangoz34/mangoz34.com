@@ -72,7 +72,7 @@ export default function CopyAction({
       ) : <Button {...props}>{label}</Button>}
       <span role="status">{copied && "Copied"}</span>
       {result?.kind === "manual" && (
-        <input ref={input} aria-label={fieldLabel} readOnly value={result.text}
+        <input className="ui-field" ref={input} aria-label={fieldLabel} readOnly value={result.text}
           onFocus={event => event.currentTarget.select()} />
       )}
     </>

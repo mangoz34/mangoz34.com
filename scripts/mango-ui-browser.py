@@ -158,6 +158,33 @@ def check_retry(page, path, endpoint, label, target, data, move_away=False):
     page.unroute(ORIGIN + endpoint, delay)
 
 
+def check_field(field):
+    assert field.evaluate("""el => {
+        const bounds = el.getBoundingClientRect();
+        return bounds.left >= 0 && bounds.right <= innerWidth && bounds.height >= 40 &&
+               getComputedStyle(el).outlineStyle !== 'none' &&
+               document.documentElement.scrollWidth <= innerWidth;
+    }""")
+
+
+def check_airport(page):
+    endpoint = ORIGIN + "/api/flights?view=log"
+    city = "Synthetic long city name " * 6
+    origin = dict(id="AAA", city=city, label="AAA", lat=10, lon=10)
+    dest = dict(id="BBB", city="Sample", label="BBB", lat=20, lon=20)
+    data = {"routes": [{"from": origin, "to": dest}], "entries": [{"route": 0}]}
+    page.route(endpoint, lambda route: route.fulfill(json=data))
+    page.goto(ORIGIN + "/journal/")
+    field = page.get_by_label("Filter flights by airport")
+    field.press("ArrowDown")
+    expect(field).to_have_value("AAA")
+    check_field(field)
+    assert "airport=AAA" in page.url
+    field.press("Home")
+    expect(field).to_have_value("")
+    page.unroute(endpoint)
+
+
 def check_copy(page):
     # Real controls, isolated clipboard. Complete the pending write after switching frames.
     page.add_init_script("""Object.defineProperty(navigator, "clipboard", {value: {
@@ -177,6 +204,7 @@ def check_copy(page):
     field = page.get_by_label("Album link", exact=True)
     expect(field).to_be_focused()
     expect(field).to_have_value(album)
+    check_field(field)
     assert field.evaluate("el => el.selectionEnd - el.selectionStart === el.value.length")
     trigger.press("Enter")
     page.evaluate("finish(true)")
@@ -195,6 +223,7 @@ def check_copy(page):
     page.evaluate("finish(false)")
     expect(photo_field).to_have_value(album + "&photo=fixture-2")
     expect(photo_field).to_be_focused()
+    check_field(photo_field)
     page.keyboard.press("ArrowLeft")
     expect(page.get_by_role("dialog")).to_have_accessible_name("Frame 2")
     page.keyboard.press("Escape")
@@ -280,6 +309,8 @@ def main():
             page.close()
             print(f"Gallery interaction checks passed at {width}px", flush=True)
         page = fixture_page(browser, errors)
+        page.set_viewport_size({"width": 375, "height": 812})
+        check_airport(page)
         check_copy(page)
         check_city_share(page, browser, errors)
         page.close()

@@ -1,0 +1,22 @@
+/* Keep browser selection, native menus and keyboard shortcuts. */
+.ui-field {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: var(--field-height);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.ui-field:focus-visible {
+  outline: var(--focus-width) solid var(--field-focus, var(--focus-color));
+  outline-offset: var(--switch-focus-offset);
+}
+.ui-field:disabled { color: var(--muted); cursor: default; }
+.ui-field[readonly] {
+  width: min(100%, 380px);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: var(--space-2) var(--space-3);
+  font-size: 16px;
+  line-height: 1.4;
+}

@@ -400,3 +400,7 @@ The browser script intercepts all requests against the static export. It does no
 Based on `4af131d`. The original browser suite passed once locally. Each viewport now starts in a clean context because the gallery intentionally restores filters from history. A separate journey checks city → album → Contact Sheet → copy → Back and a fresh recipient. The original intermittent two-photo result was not reproduced.
 
 Local Node 24.24.0 passed the build and 84 tests with the isolated `1ad9c3f` rollback Worker. The new Chromium checks passed on the static export, including stale clipboard results, manual fallback and visibility refresh during retry. Typecheck and lint passed after simplifying the request token. CI verifies the final build. Physical Safari and hosted storage remain untested.
+
+## Phase 1 · Native fields · 2026-12-25
+
+After [#13](https://github.com/mangoz34/mangoz34.com/pull/13), the only public field implementations are the airport filter and the manual clipboard fallback. Kept both native. Chromium at 375 px exercised keyboard selection, an unusually long city name, copy-field selection, outlines and bounds. Typecheck, lint, build and all 84 isolated tests passed with rollback. Physical devices remain open.

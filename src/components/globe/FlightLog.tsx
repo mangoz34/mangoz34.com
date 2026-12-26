@@ -159,6 +159,7 @@ export default function FlightLog() {
           <>
             <div className={styles.count}>
               <select
+                className="ui-field"
                 aria-label="Filter flights by airport"
                 value={airport?.id ?? ""}
                 onChange={e => filterAirport(e.target.value)}
