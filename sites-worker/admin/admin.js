@@ -261,6 +261,7 @@ function render() {
 }
 function setBusy(value) {
   processing = value;
+  $("#retry-failed").disabled = value;
   for (const selector of ["#upload-open","#album-new","#album-rename","#clear-selection","#make-public","#make-private","#bulk-location","#delete","#move","#move-target","#visibility-filter","#sort","#empty-upload"]) $(selector).disabled = value;
   $("#fields").disabled = value;
   const photo = currentPhoto();
@@ -308,31 +309,80 @@ $("#cover-clear").addEventListener("click",()=>void changeCover(null));
 $("#select-all").addEventListener("click",()=>{selected = new Set(viewPhotos().map(photo=>photo.id)); renderGrid();});
 $("#clear-selection").addEventListener("click",()=>{selected.clear();renderGrid();});
 for (const id of ["#sort","#visibility-filter"]) $(id).addEventListener("change",()=>{renderGrid();});
+function bulkChange(action, values) {
+  switch (action) {
+    case "move": return "移至「" + albumLabel(values.albumKey) + "」";
+    case "visibility": return values.published ? "設為公開" : "設為不公開";
+    case "location": return values.location ? "地點改為「" + values.location + "」" : "清除地點";
+    case "delete": return "永久刪除照片與檔案，此操作無法復原";
+  }
+}
+
+function applied(action, values, photo) {
+  if (action === "delete") return !photo;
+  if (!photo) return false;
+  if (action === "visibility") return photo.published === values.published;
+  if (action === "move") return photo.albumKey === values.albumKey;
+  return (photo.location || "") === values.location;
+}
+
 async function bulk(action, values = {}, ids = [...selected]) {
-  if (processing || !ids.length || !confirmDiscard()) return;
+  if (processing || !ids.length) return;
+  ids = [...new Set(ids)];
+  const before = new Map(photos.map(photo => [photo.id, photo]));
   const target = action === "move" && albums.find(a => a.id === values.albumKey);
-  if (target?.collection && ids.some(id => photos.find(photo => photo.id === id)?.collection !== target.collection)) {
+  if (action === "move" && values.albumKey && !target) return message("目標相簿已不存在。", true);
+  if (target?.collection && ids.some(id => before.get(id)?.collection !== target.collection)) {
     return message("選取的照片與相簿分類不同，請先調整照片分類。", true);
   }
-  dirty = false; setBusy(true); let changed = 0;
+  const change = bulkChange(action, values);
+  if (!confirmDiscard() || !confirm(`將對 ${ids.length} 張照片執行「${change}」。確定繼續？`)) return;
+  const report = $("#batch-report");
+  report.hidden = true;
+  dirty = false;
+  setBusy(true);
+  const errors = new Map();
   try {
-    for (let offset=0; offset<ids.length; offset+=50) {
-      message(`正在更新 ${Math.min(offset+50,ids.length)} / ${ids.length} 張照片…`);
-      const result = await jsonRequest("/bulk","POST",{action,ids:ids.slice(offset,offset+50),...values});
-      changed += result.changed;
+    for (let offset = 0; offset < ids.length; offset += 50) {
+      const group = ids.slice(offset, offset + 50);
+      message(`正在更新 ${offset + group.length} / ${ids.length} 張照片…`);
+      try {
+        await jsonRequest("/bulk", "POST", { action, ids: group, ...values });
+      } catch (error) {
+        for (const id of group) errors.set(id, error.message);
+      }
     }
-    selected.clear(); await refresh(); message(`已更新 ${changed} 張照片。`);
-  } catch(error) {
-    try { await refresh(); } catch {}
-    message(`已更新 ${changed} 張照片。 ${error.message}`,true);
-  } finally {setBusy(false);}
+    // A lost response can follow a successful write. Reconcile before offering a retry.
+    selected.clear();
+    await refresh();
+    const after = new Map(photos.map(photo => [photo.id, photo]));
+    const failed = ids.filter(id => !applied(action, values, after.get(id)));
+    message(`完成 ${ids.length - failed.length} / ${ids.length} 張照片。 ${change}`, !!failed.length);
+    if (failed.length) {
+      const retry = failed.filter(id => after.has(id));
+      selected = new Set(retry);
+      const list = $("#batch-errors");
+      list.replaceChildren();
+      for (const id of failed) {
+        const entry = document.createElement("li");
+        const reason = after.has(id) ? errors.get(id) || "未套用變更" : "照片已不存在";
+        entry.textContent = `${before.get(id)?.title || "未命名"} · ${id} — ${reason}`;
+        list.append(entry);
+      }
+      const button = $("#retry-failed");
+      button.hidden = !retry.length;
+      button.textContent = `只重試失敗的 ${retry.length} 張 · ${change}`;
+      button.onclick = () => void bulk(action, values, retry);
+      report.hidden = false;
+    }
+  } catch {
+    message("無法核對更新結果，請重新整理並檢查照片後再操作。", true);
+  } finally { setBusy(false); }
 }
 $("#make-public").addEventListener("click",()=>void bulk("visibility",{published:true}));
 $("#make-private").addEventListener("click",()=>void bulk("visibility",{published:false}));
 $("#move").addEventListener("click",()=>void bulk("move",{albumKey:$("#move-target").value || null}));
-$("#delete").addEventListener("click",()=>{
-  if (selected.size && confirm(`確定永久刪除選取的 ${selected.size} 張照片？此操作無法復原。`)) void bulk("delete");
-});
+$("#delete").addEventListener("click", () => void bulk("delete"));
 $("#bulk-location").addEventListener("click",()=>{$("#location-form").reset();$("#location-dialog").showModal();});
 $("#location-close").addEventListener("click",()=>$("#location-dialog").close());
 $("#location-form").addEventListener("submit",event=>{
@@ -424,7 +474,7 @@ async function selectUploadFile(file) {
     pendingPhoto = prepared;
     uploadPreviewUrl = URL.createObjectURL(prepared.display.blob);
     $("#upload-preview").src = uploadPreviewUrl; $("#upload-preview").hidden = false;
-    progress.textContent = Object.values(values).some(Boolean) ? "已讀取 EXIF，可在上傳前修改。" : "沒有可讀取的 EXIF，可手動填寫。";
+    progress.textContent = Object.values(values).some(Boolean) ? "準備完成。已讀取 EXIF，可在上傳前修改。" : "準備完成。沒有可讀取的 EXIF，可手動填寫。";
   } catch (error) {
     if (version !== selectionVersion) return;
     uploadForm.elements.file.value = "";
@@ -578,7 +628,38 @@ async function uploadOne(prepared, settings) {
   data.set("thumb",thumb.blob,`thumb.${extension}`);
   data.set("width",display.width); data.set("height",display.height);
   data.set("details",JSON.stringify(settings));
-  return request("/photos",{method:"POST",body:data});
+  const known = new Set(photos.map(photo => photo.id));
+  let response;
+  try {
+    response = await fetch(base + "/photos", {method:"POST", body:data});
+    if (response.ok) return await response.json();
+  } catch { /* Check the owner feed before deciding whether the upload failed. */ }
+  if (response && response.status >= 400 && response.status < 500) {
+    const reason = await response.json().catch(() => ({}));
+    throw new Error(reason.error || "上傳失敗，請檢查檔案及設定後重試。");
+  }
+  // Never automatically repeat an unacknowledged POST. Match both generated variants.
+  pendingPhoto = null;
+  $("#upload-progress").textContent = "連線中斷，正在核對是否已儲存…";
+  try {
+    const { photos: latest } = await request("/photos");
+    for (const photo of latest) {
+      if (known.has(photo.id) || photo.width !== display.width || photo.height !== display.height ||
+          photo.albumKey !== settings.albumKey || photo.collection !== settings.collection ||
+          photo.published !== settings.published || (photo.title || "") !== settings.title) continue;
+      if (await sameImage(photo.thumbnailSrc, thumb.blob) && await sameImage(photo.src, display.blob)) return photo;
+    }
+  } catch { /* An inconclusive check must not trigger another upload. */ }
+  throw new Error("未能確認上傳結果。請關閉視窗並重新整理照片庫，確認沒有這張照片後再重新選取檔案。");
+}
+
+async function sameImage(src, blob) {
+  const response = await fetch(src, {cache:"no-store"});
+  if (!response.ok) return false;
+  const actual = new Uint8Array(await response.arrayBuffer());
+  if (actual.length !== blob.size) return false;
+  const expected = new Uint8Array(await blob.arrayBuffer());
+  return actual.every((byte, i) => byte === expected[i]);
 }
 uploadForm.addEventListener("submit",async event=>{
   event.preventDefault(); if(uploadRunning || uploadPreparing || !pendingPhoto) return;

@@ -96,3 +96,14 @@ dialog form{display:grid;gap:16px}
 .annual-review article h3 {border-top:1px solid var(--line);padding-top:16px}
 .annual-review ul {margin:0;padding-inline-start:20px}
 .annual-review li+li {margin-top:8px}
+
+#batch-report { margin-block:16px; border-block:1px solid var(--line); padding-block:12px; overflow-wrap:anywhere }
+#batch-errors { color:var(--danger); max-height:12rem; overflow:auto; padding-inline-start:20px }
+#retry-failed { white-space:normal; max-width:100% }
+:where(button,input,select,textarea) { min-height:40px; max-width:100% }
+:where(textarea,a,button):focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+[role=status] { overflow-wrap:anywhere }
+@media(max-width:650px) {
+  input:not([type=checkbox]),select,textarea { font-size:16px }
+  .topbar { flex-wrap:wrap; gap:12px }
+}

@@ -647,6 +647,39 @@ async function sharePage(url, env, filename) {
   return new Response(result, { headers: { ...noCache, "Content-Type": "text/html; charset=utf-8" } });
 }
 
+// D1 rows and media inventory are private. Media bytes require a separate backup.
+async function exportLibrary(env) {
+  const tables = ["albums", "photographs", "photo_settings", "album_covers", "flights", "live_shows"];
+  const batches = await env.DB.batch(tables.map(name => env.DB.prepare("SELECT * FROM " + name)));
+  const records = Object.fromEntries(tables.map((name, i) => [name, batches[i].results]));
+  const expected = new Set(records.photographs.flatMap(({ id }) => [id + "/display", id + "/thumb"]));
+  const media = [];
+  let cursor;
+  if (env.BUCKET.list) {
+    do {
+      const page = await env.BUCKET.list({ cursor, limit: 1000 });
+      for (const { key, size } of page.objects) {
+        if (!expected.has(key) && !/^[a-f0-9-]{36}\/(display|thumb)$/.test(key)) continue;
+        media.push({ key, size, orphan: !expected.delete(key) });
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  } else {
+    // The isolated launcher implements head() but cannot discover orphan objects.
+    for (const key of expected) {
+      const item = await env.BUCKET.head(key);
+      if (item) {
+        media.push({ key, size: item.size, orphan: false });
+        expected.delete(key);
+      }
+    }
+  }
+  const response = json({ format: 1, schema: "0004", created: new Date().toISOString(),
+    records, media, missing: [...expected], scannedBucket: Boolean(env.BUCKET.list) });
+  response.headers.set("Content-Disposition", 'attachment; filename="private-library.json"');
+  return response;
+}
+
 async function handle(request, env) {
   const url = new URL(request.url);
   if (url.hostname === "www.mangoz34.com") {
@@ -681,6 +714,7 @@ async function handle(request, env) {
     if (!get && ((sender && sender !== origin) || request.headers.get("Sec-Fetch-Site") === "cross-site")) {
       return json({ error: "Request must come from this site." }, 403);
     }
+    if (path === "/api/photo-admin/export" && request.method === "GET") return exportLibrary(env);
     if (path === "/api/photo-admin/shows") {
       if (request.method === "GET") return listShows(env, true);
       if (request.method === "POST") return writeShow(request, env);

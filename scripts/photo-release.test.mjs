@@ -45,8 +45,14 @@ function fixture(t, beforeAlbumMigration) {
   const objects = new Map();
   const env = {
     PHOTO_ADMIN_EMAIL: identity["oai-authenticated-user-email"],
-    DB: { prepare },
+    DB: { prepare, batch: statements => Promise.all(statements.map(statement => statement.all())) },
     BUCKET: {
+      async list({ cursor }) {
+        const offset = Number(cursor ?? 0);
+        const entries = [...objects].slice(offset, offset + 2);
+        return { objects: entries.map(([key, item]) => ({ key, size: item.size })),
+          truncated: objects.size > offset + 2, cursor: String(offset + 2) };
+      },
       async put(key, bytes, { httpMetadata }) {
         if (key.endsWith("/" + controls.failVariant)) throw new Error("Fixture: object write failed");
         const body = new Uint8Array(bytes).slice();
@@ -66,7 +72,7 @@ function fixture(t, beforeAlbumMigration) {
     }
     return artifact.fetch(new Request(origin + path, { method, headers, body }), env);
   };
-  return { send, objects, controls };
+  return { send, objects, controls, sql };
 }
 
 function uploadForm(overrides = {}) {
@@ -552,14 +558,60 @@ test("initial share HTML follows public collection, membership, cover and public
   await preview(href, "Live &amp; Loud", first);
   await json(await owner("albums/" + album.id, { name: "新名" }, "PATCH"), 200);
   await preview(href, "新名", first);
+  await json(await owner("cover", { photoId: first.id }, "PUT"), 200);
   await json(await owner("photos/" + first.id, { ...first.details, published: true, albumKey: null }, "PATCH"), 200);
   await fallback(inside);
   await preview(href, "新名", second);
+  assert.equal((await json(await send("/api/home-cover"), 200)).photo.id, first.id);
   await preview(single, "First frame", first);
   await head(single, true);
   await json(await owner("photos/" + first.id, { ...first.details, published: false }, "PATCH"), 200);
   await fallback(single);
   assert.equal((await send(first.src)).status, 404);
+  assert.equal((await json(await send("/api/home-cover"), 200)).photo, null);
+  await preview(href, "新名", second);
   await json(await owner("photos/" + second.id, { ...second.details, published: false }, "PATCH"), 200);
   await fallback(href);
+});
+
+test("owner inventory and separate media restore the library to fresh isolated bindings", async t => {
+  const source = fixture(t), restored = fixture(t);
+  const path = "/api/photo-admin/export";
+  const write = (key, body, method = "POST") => source.send("/api/photo-admin/" + key, {owner:true, method, body});
+  const album = await json(await write("albums", {name:"Backup sample"}), 201);
+  const photo = await json(await write("photos", uploadForm({albumKey:album.id, published:true})), 201);
+  const draft = await json(await write("photos", uploadForm()), 201);
+  await json(await write("cover", {photoId:photo.id}, "PUT"), 200);
+  await json(await write("albums/" + album.id + "/cover", {photoId:photo.id, collection:"photography"}, "PUT"), 200);
+  source.sql.exec(`INSERT INTO flights (id, departure, arrival, flown_on) VALUES ('sample', 'SEA', 'SFO', '2025-01-01');
+    INSERT INTO live_shows (id, show_date, artist, venue) VALUES ('show', '2025-01-01', 'Sample', 'Hall')`);
+  const response = await source.send(path, {owner:true});
+  assert.match(response.headers.get("Cache-Control"), /no-store/);
+  const { records, media, missing, scannedBucket } = await json(response, 200);
+  assert.equal((await source.send(path)).status, 403);
+  assert.equal(scannedBucket, true);
+  assert.deepEqual(missing, []);
+  assert.equal(media.length, 4);
+  for (const {key, size} of media) {
+    const item = structuredClone(source.objects.get(key));
+    assert.equal(item.body.byteLength, size);
+    restored.objects.set(key, item);
+  }
+  for (const table of ["albums", "photographs", "photo_settings", "album_covers", "flights", "live_shows"]) {
+    const columns = restored.sql.prepare("PRAGMA table_info(" + table + ")").all().map(col => col.name);
+    const insert = restored.sql.prepare("INSERT INTO " + table + " VALUES (" + columns.map(() => "?").join() + ")");
+    for (const row of records[table]) insert.run(...columns.map(name => row[name]));
+  }
+  const copy = await json(await restored.send(path, {owner:true}), 200);
+  assert.deepEqual(copy.records, records);
+  assert.deepEqual(copy.media, media);
+  assert.equal((await restored.send(draft.src)).status, 404);
+  assert.equal((await json(await restored.send("/api/home-cover"), 200)).photo.id, photo.id);
+  assert.equal((await json(await restored.send("/api/albums"), 200)).albums[0].cover, photo.id);
+  assert.deepEqual(Buffer.from(await (await restored.send(photo.src)).arrayBuffer()), image);
+  restored.objects.delete(photo.id + "/thumb");
+  restored.objects.set(crypto.randomUUID() + "/display", source.objects.get(photo.id + "/display"));
+  const drift = await json(await restored.send(path, {owner:true}), 200);
+  assert.deepEqual(drift.missing, [photo.id + "/thumb"]);
+  assert.equal(drift.media.filter(item => item.orphan).length, 1);
 });
