@@ -1,5 +1,9 @@
 # Jerry 的個人網站，下一版
 
+> **歷史提案，保留當時的驗收案例。** 下方勾選狀態只反映提案當時的進度。首頁現在以 Photography 和 Journal 為主，航班與推し活已移至 Journal。分享、Shuffle、城市與機場互連都已實作。
+>
+> [整合實作計畫](v2-refactor-plan.md)是目前的工作清單。先依 [Mango UI 的 PR 順序](v2-design-system-plan.md#implementation-order)統一複製連結與重試回饋，再做照片和相簿的分享預覽。Journal 與後台改進另列後續階段，[發布前驗收](v2-refactor-plan.md#phase-5-release-readiness)可同步進行。
+
 提案起點為 `feat/mango-ui-about-v22` 的 `38028c4`。這份計畫安排訪客體驗的改動順序。照片發布與上線前檢查仍沿用[原有清單](v2-refactor-plan.md)。
 
 我希望朋友打開首頁，看見一張喜歡的照片，順手多翻幾張，最後傳一張給我說「這裡我也去過」。第一輪先把這段體驗做好。
