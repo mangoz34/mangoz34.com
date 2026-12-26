@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>年度回顧草稿 | mangoz34</title>
+  <link rel="stylesheet" href="/photo-admin/admin.css">
+  <script type="module" src="/photo-admin/review.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><a class="back" href="/photo-admin/">← 照片與相簿</a><h1>年度回顧<span>.</span></h1></div>
+  </header>
+  <main class="annual-review">
+    <p>草稿只供你確認，不會儲存或發布。年份依公開場次與照片的拍攝日期分組，未標日期的照片和航班都不列入。</p>
+    <div>
+      <label>年份 <select id="year" disabled></select></label>
+      <button type="button" id="refresh">重新讀取公開資料</button>
+    </div>
+    <p id="notice" role="status"></p>
+    <article id="draft" lang="en" aria-label="Year in Review draft"></article>
+  </main>
+</body>
+</html>

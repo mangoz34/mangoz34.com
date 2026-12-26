@@ -482,3 +482,18 @@ test("an existing mixed album migrates without exposing the other collection or 
     assert.deepEqual(photos.map(row=>row.id), [cover]);
   }
 });
+
+test("Year in Review is available only through the owner gate", async t => {
+  const { send } = fixture(t);
+  for (const path of ["/photo-admin/review.html", "/photo-admin/review.js"]) {
+    assert.equal((await send(path)).status, 404);
+    const response = await send(path, { owner: true });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("Cache-Control"), /no-store/);
+    assert.equal((await send(path)).status, 404);
+  }
+  const library = await send("/photo-admin/", { owner: true });
+  assert.match(await library.text(), /href="\/photo-admin\/review.html"/);
+  const journal = await send("/journal/");
+  assert.doesNotMatch(await journal.text(), /photo-admin\/review|trip-preview|Evening walks/);
+});

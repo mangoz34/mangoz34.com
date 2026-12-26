@@ -1,6 +1,6 @@
 # mangoz34.com implementation roadmap
 
-Updated 2026-12-25 · Integration branch `plan/personal-site-next` · Phase 1 complete
+Updated 2026-12-25 · Integration branch `plan/personal-site-next` · Phase 1 and Phase 3 implementation complete
 
 **Next up is [Photography sharing](#phase-2-photography).** A visitor should be able to share a photo, recover from a failed request and return to the same place without losing context. Keep Home short, with Photography and Journal covers, Projects through Journal and the personal story on About.
 
@@ -12,7 +12,7 @@ This is the active backlog. The [PR sequence](v2-design-system-plan.md#implement
 | --- | --- | --- |
 | [1. Mango UI](#phase-1-mango-ui) | Consistent actions and predictable recovery | Complete on the integration branch |
 | [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | Start with Open Graph previews. Collect performance baselines in parallel. |
-| [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Start with published records. New associations need owner input. |
+| [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Implemented ahead of Phase 2. Trips stay in the lab and annual drafts stay owner-only. |
 | [4. Admin](#phase-4-admin) | Safer edits and recoverable uploads | Reuse verified feedback rules. Test writes on isolated data. |
 | [5. Release readiness](#phase-5-release-readiness) | Reproducible release and rollback | Run alongside phases 1–4. Apply the checklist to each release candidate. |
 
@@ -58,10 +58,11 @@ The [original visitor plan](personal-site-next.md) and [concert handoff](oshikat
 
 ## Phase 3. Journal
 
-- [ ] **P2 · Flight statistics** Extend the existing flight count with estimated distance, carriers, aircraft and distinct airports. Count repeated legs separately and airport-only visits as visits. Check missing models, duplicate routes and empty logs. Never expose flight dates.
-- [ ] **P2 · Live Archive** Build on `/journal/#oshikatsu`, `/oshikatsu/` and the existing shows editor. Improve browsing by artist and year using published entries. Test long Japanese names, shows without photos, missing Instagram links and withdrawn albums.
-- [ ] **P2 · Travel timeline** Prototype an owner-curated trip linking selected legs and albums. Preserve city links when no trip exists. Never infer a trip from a connection, timestamp or EXIF. Verify that withdrawing an item removes its public association.
-- [ ] **P3 · Year in Review** Generate a draft from approved public material. Use only explicitly public year groupings. Omit private flight dates, unsupported totals and empty categories. Review the result with Jerry before publication.
+- [x] **P2 · Flight statistics** [#18](https://github.com/mangoz34/mangoz34.com/pull/18) adds filtered distance estimates, unique airports, known carriers and models. Count repeated legs separately and airport-only visits as visits. Dates remain private.
+- [x] **P2 · Live Archive** Both `/journal/#oshikatsu` and `/oshikatsu/` filter published shows by artist and year. Shows without photos or Instagram remain visible. Returning to a visible tab refreshes public associations.
+- [x] **P2 · Travel timeline prototype** [Design Lab](../src/app/design/_lab/trip-preview.tsx) demonstrates manual ordering and withdrawal of sample legs and albums. City links work independently. Nothing infers a trip from connections, timestamps or EXIF.
+- [x] **P3 · Year in Review generator** [Owner preview](../README.md#journal-and-annual-drafts) groups public shows and dated photographs. No flight dates, empty categories, writes or automatic publication.
+- [ ] **Owner review before release** Confirm actual trip membership and review any annual copy with Jerry. Real trip storage needs a separate design for stable leg references, migration, backup and withdrawal. Keep the public flight response free of private IDs.
 
 ## Phase 4. Admin
 

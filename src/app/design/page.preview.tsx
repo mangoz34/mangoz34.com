@@ -3,6 +3,7 @@ import ContrastCheck from "./_lab/contrast-check";
 import ContentTabs from "./_lab/content-tabs";
 import ActionExamples from "./_lab/action-examples";
 import FeedbackExamples from "./_lab/feedback-examples";
+import TripPreview from "./_lab/trip-preview";
 import PreviewGallery from "./preview-gallery";
 import styles from "./preview.module.css";
 
@@ -27,6 +28,7 @@ export default function DesignPreview() {
           <a href="#mango-foundations">01 Foundations</a>
           <a href="#mango-components">02 Components</a>
           <a href="#mango-patterns">03 Patterns</a>
+          <a href="#trip-preview">04 Journal</a>
         </nav>
       </section>
       <section className="section" aria-labelledby="mango-foundations">
@@ -96,6 +98,7 @@ export default function DesignPreview() {
         <FeedbackExamples />
       </section>
       <PreviewGallery />
+      <TripPreview />
     </>
   );
 }
