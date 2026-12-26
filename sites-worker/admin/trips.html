@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>旅行時間軸 | mangoz34</title>
+  <link rel="stylesheet" href="/photo-admin/admin.css">
+  <link rel="stylesheet" href="/photo-admin/flights.css">
+  <script type="module" src="/photo-admin/trips.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><a class="back" href="/photo-admin/">← 照片與相簿</a><h1>旅行時間軸<span>.</span></h1></div>
+    <a href="/journal/#trips">查看公開頁 ↗</a>
+  </header>
+  <main class="flight-layout">
+    <section>
+      <h2 id="heading">新增行程</h2>
+      <form id="trip">
+        <fieldset disabled>
+          <label>行程標題<input name="title" maxlength="120" required placeholder="例如：東京週末、關西演出之旅"></label>
+          <div class="trip-picker">
+            <label>加入航段
+              <select id="flight-pick"></select>
+            </label>
+            <button type="button" id="add-flight">加入航段</button>
+          </div>
+          <div class="trip-picker">
+            <label>加入相簿
+              <select id="album-pick"></select>
+            </label>
+            <button type="button" id="add-album">加入相簿</button>
+          </div>
+          <div>
+            <h3>行程項目（依顯示順序）</h3>
+            <div id="trip-items"></div>
+          </div>
+          <div>
+            <h3>訪客預覽</h3>
+            <div id="trip-preview" aria-live="polite"></div>
+          </div>
+          <label class="publish"><input type="checkbox" name="published">公開此行程</label>
+          <small>預設為草稿。公開後僅顯示已公開航段的機場資訊，以及同分類含有公開照片的相簿；若無任何公開可見項目，Journal 會自動隱藏。刪除行程不會刪除原始航段或相簿。</small>
+          <div class="actions"><button class="primary" type="submit">儲存行程</button><button type="button" id="cancel">清除</button></div>
+        </fieldset>
+      </form>
+      <p id="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <section>
+      <h2>已儲存行程</h2>
+      <div id="records"></div>
+    </section>
+  </main>
+</body>
+</html>

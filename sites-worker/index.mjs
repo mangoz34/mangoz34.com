@@ -324,6 +324,168 @@ async function writeShow(request, env, id) {
   return json(saved, id ? 200 : 201);
 }
 
+const tripPath = new RegExp(`^/api/photo-admin/trips/(${idPattern})$`);
+
+async function listTrips(env, admin) {
+  if (!admin) await initializeAlbumLinks(env);
+  const { results: tripRows } = await env.DB.prepare(
+    `SELECT id, title, published, created_at AS createdAt FROM trips ${admin ? "" : "WHERE published = 1"} ORDER BY created_at DESC, rowid DESC`,
+  ).all();
+  if (!tripRows.length) return json({ trips: [] });
+  if (admin) {
+    const { results: itemRows } = await env.DB.prepare(
+      "SELECT trip_id AS tripId, position, kind, flight_id AS flightId, album_id AS albumKey, collection FROM trip_items ORDER BY position ASC",
+    ).all();
+    const byTrip = new Map(tripRows.map(t => [t.id, []]));
+    for (const row of itemRows) {
+      const list = byTrip.get(row.tripId);
+      if (!list) continue;
+      list.push(row.kind === "flight"
+        ? { kind: "flight", flightId: row.flightId }
+        : { kind: "album", albumKey: row.albumKey, collection: row.collection });
+    }
+    return json({
+      trips: tripRows.map(t => ({
+        id: t.id,
+        title: t.title,
+        published: Boolean(t.published),
+        createdAt: t.createdAt,
+        items: byTrip.get(t.id) ?? [],
+      })),
+    });
+  }
+  const { results: itemRows } = await env.DB.prepare(`SELECT
+    ti.trip_id AS tripId, ti.position, ti.kind, ti.collection,
+    f.departure, f.arrival, f.published AS flightPublished,
+    a.public_id AS albumPublicId, a.name AS albumName,
+    (SELECT COUNT(*) FROM photographs p WHERE p.album_id = ti.album_id AND p.published = 1
+      AND ${photoCollection} = ti.collection) AS photoCount
+    FROM trip_items ti
+    JOIN trips t ON t.id = ti.trip_id
+    LEFT JOIN flights f ON f.id = ti.flight_id
+    LEFT JOIN albums a ON a.id = ti.album_id
+    WHERE t.published = 1
+    ORDER BY ti.position ASC`).all();
+  const byTrip = new Map(tripRows.map(t => [t.id, []]));
+  for (const row of itemRows) {
+    const list = byTrip.get(row.tripId);
+    if (!list) continue;
+    if (row.kind === "flight") {
+      if (row.flightPublished !== 1 || !row.departure || !Object.hasOwn(airportIndex, row.departure)) continue;
+      if (row.arrival && !Object.hasOwn(airportIndex, row.arrival)) continue;
+      list.push({
+        kind: "flight",
+        from: { id: row.departure, city: airportIndex[row.departure][0] },
+        to: row.arrival ? { id: row.arrival, city: airportIndex[row.arrival][0] } : null,
+      });
+    } else if (row.kind === "album") {
+      if (!row.albumPublicId || !row.photoCount) continue;
+      list.push({
+        kind: "album",
+        album: row.albumPublicId,
+        collection: row.collection,
+        name: row.albumName,
+        count: row.photoCount,
+      });
+    }
+  }
+  const trips = tripRows
+    .map(t => ({ id: t.id, title: t.title, items: byTrip.get(t.id) ?? [] }))
+    .filter(t => t.items.length > 0);
+  return json({ trips });
+}
+
+async function writeTrip(request, env, id = null) {
+  if (request.method === "DELETE") {
+    const removed = await env.DB.prepare("DELETE FROM trips WHERE id = ? RETURNING id").bind(id).first();
+    if (!removed) throw new RequestError("找不到行程。", 404);
+    return json(removed);
+  }
+  const input = await bodyJson(request, 65536);
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  if (!title || title.length > 120) throw new RequestError("請輸入行程標題（1–120 字）。");
+  if (typeof input.published !== "boolean") throw new RequestError("請確認公開狀態。");
+  if (!Array.isArray(input.items) || input.items.length > 100) {
+    throw new RequestError("請確認行程項目清單（最多 100 項）。");
+  }
+  const seenFlights = new Set();
+  const seenAlbums = new Set();
+  const items = [];
+  for (const raw of input.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new RequestError("行程項目格式不正確。");
+    if (raw.kind === "flight") {
+      const flightId = raw.flightId;
+      if (typeof flightId !== "string" || !flightId.trim() || flightId.length > 80) {
+        throw new RequestError("無效的航段識別。");
+      }
+      if (seenFlights.has(flightId)) throw new RequestError("行程中包含重複的航段。");
+      seenFlights.add(flightId);
+      items.push({ kind: "flight", flightId });
+    } else if (raw.kind === "album") {
+      const albumKey = raw.albumKey;
+      const collection = parseCollection(raw.collection, "");
+      if (!collection) throw new RequestError("Invalid collection.");
+      if (typeof albumKey !== "string" || !/^[0-9a-f-]{32,36}$/.test(albumKey)) {
+        throw new RequestError("無效的相簿識別。");
+      }
+      const key = `${albumKey}:${collection}`;
+      if (seenAlbums.has(key)) throw new RequestError("行程中包含重複的相簿。");
+      seenAlbums.add(key);
+      items.push({ kind: "album", albumKey, collection });
+    } else {
+      throw new RequestError("不支援的行程項目類型。");
+    }
+  }
+  if (seenFlights.size) {
+    const flightIds = [...seenFlights];
+    const { results } = await env.DB.prepare(
+      `SELECT id FROM flights WHERE id IN (${flightIds.map(() => "?").join(",")})`,
+    ).bind(...flightIds).all();
+    if (results.length !== flightIds.length) throw new RequestError("找不到指定的航段。", 404);
+  }
+  if (seenAlbums.size) {
+    const albumIds = [...new Set(items.filter(i => i.kind === "album").map(i => i.albumKey))];
+    const { results } = await env.DB.prepare(
+      `SELECT id, collection FROM albums WHERE id IN (${albumIds.map(() => "?").join(",")})`,
+    ).bind(...albumIds).all();
+    const byId = new Map(results.map(row => [row.id, row]));
+    for (const item of items) {
+      if (item.kind !== "album") continue;
+      const album = byId.get(item.albumKey);
+      if (!album) throw new RequestError("找不到指定的相簿。", 404);
+      checkAlbum(album, item.collection);
+    }
+  }
+  if (id) {
+    const existing = await env.DB.prepare("SELECT id FROM trips WHERE id = ?").bind(id).first();
+    if (!existing) throw new RequestError("找不到行程。", 404);
+  }
+  const tripId = id ?? crypto.randomUUID();
+  const statements = id
+    ? [
+        env.DB.prepare("UPDATE trips SET title = ?, published = ? WHERE id = ?").bind(title, Number(input.published), tripId),
+        env.DB.prepare("DELETE FROM trip_items WHERE trip_id = ?").bind(tripId),
+      ]
+    : [
+        env.DB.prepare("INSERT INTO trips (id, title, published) VALUES (?, ?, ?)").bind(tripId, title, Number(input.published)),
+      ];
+  items.forEach((item, position) => {
+    if (item.kind === "flight") {
+      statements.push(
+        env.DB.prepare("INSERT INTO trip_items (trip_id, position, kind, flight_id, album_id, collection) VALUES (?, ?, 'flight', ?, NULL, NULL)")
+          .bind(tripId, position, item.flightId),
+      );
+    } else {
+      statements.push(
+        env.DB.prepare("INSERT INTO trip_items (trip_id, position, kind, flight_id, album_id, collection) VALUES (?, ?, 'album', NULL, ?, ?)")
+          .bind(tripId, position, item.albumKey, item.collection),
+      );
+    }
+  });
+  await env.DB.batch(statements);
+  return json({ id: tripId }, id ? 200 : 201);
+}
+
 
 async function albumFor(env, key) {
   if (key == null || key === "") return null;
@@ -718,7 +880,7 @@ async function sharePage(url, env, filename) {
 
 // D1 rows and media inventory are private. Media bytes require a separate backup.
 async function exportLibrary(env) {
-  const tables = ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows"];
+  const tables = ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows", "trips", "trip_items"];
   const batches = await env.DB.batch(tables.map(name => env.DB.prepare("SELECT * FROM " + name)));
   const records = Object.fromEntries(tables.map((name, i) => [name, batches[i].results]));
   const expected = new Set(records.photographs.flatMap(({ id }) => [id + "/display", id + "/thumb"]));
@@ -743,7 +905,7 @@ async function exportLibrary(env) {
       }
     }
   }
-  const response = json({ format: 1, schema: "0005", created: new Date().toISOString(),
+  const response = json({ format: 1, schema: "0006", created: new Date().toISOString(),
     records, media, missing: [...expected], scannedBucket: Boolean(env.BUCKET.list) });
   response.headers.set("Content-Disposition", 'attachment; filename="private-library.json"');
   return response;
@@ -790,6 +952,12 @@ async function handle(request, env) {
     }
     const show = path.match(showPath);
     if (show && ["PUT", "DELETE"].includes(request.method)) return writeShow(request, env, show[1]);
+    if (path === "/api/photo-admin/trips") {
+      if (request.method === "GET") return listTrips(env, true);
+      if (request.method === "POST") return writeTrip(request, env);
+    }
+    const trip = path.match(tripPath);
+    if (trip && ["PUT", "DELETE"].includes(request.method)) return writeTrip(request, env, trip[1]);
     const albumCover = path.match(albumCoverPath);
     if (albumCover && request.method === "PUT") return setAlbumCover(request, env, albumCover[1]);
     if (path === "/api/photo-admin/airports" && request.method === "GET") return json(airportIndex);
@@ -821,6 +989,7 @@ async function handle(request, env) {
     return json({ error: "Not found." }, 404);
   }
   if (path === "/api/shows" && request.method === "GET") return listShows(env, false);
+  if (path === "/api/trips" && request.method === "GET") return listTrips(env, false);
   if (path === "/api/albums" && request.method === "GET") return publicAlbums(env, url.searchParams);
   if (path === "/api/flights" && request.method === "GET") {
     return listFlights(env, false, url.searchParams.get("view") === "log");

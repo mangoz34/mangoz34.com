@@ -9,7 +9,7 @@ import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
 const image = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsnZ2p/+BiOh/AAA=", "base64");
-const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql", "0004_show_albums.sql", "0005_album_presentation.sql"];
+const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql", "0004_show_albums.sql", "0005_album_presentation.sql", "0006_trips.sql"];
 const origin = "https://release-test.invalid";
 const identity = {
   "oai-authenticated-user-email": "owner@example.invalid",
@@ -599,6 +599,14 @@ test("owner inventory and separate media restore the library to fresh isolated b
   await json(await write("albums/presentation", {collection:"photography", items:[{id:album.id, description:"Backup note"}]}, "PUT"), 200);
   source.sql.exec(`INSERT INTO flights (id, departure, arrival, flown_on) VALUES ('sample', 'SEA', 'SFO', '2025-01-01');
     INSERT INTO live_shows (id, show_date, artist, venue) VALUES ('show', '2025-01-01', 'Sample', 'Hall')`);
+  await json(await write("trips", {
+    title: "Backup trip",
+    published: true,
+    items: [
+      { kind: "flight", flightId: "sample" },
+      { kind: "album", albumKey: album.id, collection: "photography" },
+    ],
+  }, "POST"), 201);
   const response = await source.send(path, {owner:true});
   assert.match(response.headers.get("Cache-Control"), /no-store/);
   const { records, media, missing, scannedBucket } = await json(response, 200);
@@ -611,7 +619,7 @@ test("owner inventory and separate media restore the library to fresh isolated b
     assert.equal(item.body.byteLength, size);
     restored.objects.set(key, item);
   }
-  for (const table of ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows"]) {
+  for (const table of ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows", "trips", "trip_items"]) {
     const columns = restored.sql.prepare("PRAGMA table_info(" + table + ")").all().map(col => col.name);
     const insert = restored.sql.prepare("INSERT INTO " + table + " VALUES (" + columns.map(() => "?").join() + ")");
     for (const row of records[table]) insert.run(...columns.map(name => row[name]));
@@ -624,6 +632,11 @@ test("owner inventory and separate media restore the library to fresh isolated b
   const restoredAlbums = (await json(await restored.send("/api/albums"), 200)).albums;
   assert.equal(restoredAlbums[0].cover, photo.id);
   assert.equal(restoredAlbums[0].description, "Backup note");
+  const restoredTrips = (await json(await restored.send("/api/trips"), 200)).trips;
+  assert.equal(restoredTrips.length, 1);
+  assert.equal(restoredTrips[0].title, "Backup trip");
+  assert.equal(restoredTrips[0].items.length, 1);
+  assert.equal(restoredTrips[0].items[0].kind, "album");
   assert.deepEqual(Buffer.from(await (await restored.send(photo.src)).arrayBuffer()), image);
   restored.objects.delete(photo.id + "/thumb");
   restored.objects.set(crypto.randomUUID() + "/display", source.objects.get(photo.id + "/display"));
@@ -735,4 +748,127 @@ test("album presentation stores per-collection order and plain-text descriptions
   const oshiStillSet = (await json(await send("/api/albums?collection=oshikatsu"), 200)).albums;
   assert.equal(oshiStillSet[1].description, "Concert side note");
 });
+
+test("trips enforce foreign keys, privacy, repeated routes, source withdrawal and non-destructive deletion", async t => {
+  const { send } = fixture(t);
+  const owner = (path, method = "GET", body) => send("/api/photo-admin/" + path, { owner: true, method, body });
+  const publicTrips = async () => (await json(await send("/api/trips"), 200)).trips;
+
+  // Admin UI assets are owner-only; anonymous API writes are forbidden.
+  for (const path of ["/photo-admin/trips.html", "/photo-admin/trips.js"]) {
+    assert.equal((await send(path)).status, 404);
+    assert.equal((await send(path, { owner: true })).status, 200);
+  }
+  assert.equal((await send("/api/photo-admin/trips")).status, 403);
+  assert.equal((await send("/api/photo-admin/trips", { method: "POST", body: { title: "Anon", published: true, items: [] } })).status, 403);
+  assert.deepEqual(await publicTrips(), []);
+
+  // Two distinct legs on the same SEA -> HND route with private dates.
+  const leg1 = await json(await owner("flights", "POST", {
+    from: "SEA", to: "HND", date: "2025-03-01", flightNumber: "NH177", aircraft: "787-9", published: true,
+  }), 201);
+  const leg2 = await json(await owner("flights", "POST", {
+    from: "SEA", to: "HND", date: "2025-04-01", flightNumber: "NH177", aircraft: "787-9", published: true,
+  }), 201);
+  const photoAlbum = await json(await owner("albums", "POST", { name: "Tokyo Walk", collection: "photography" }), 201);
+  const oshiAlbum = await json(await owner("albums", "POST", { name: "Arena Live", collection: "oshikatsu" }), 201);
+  const frame = await json(await owner("photos", "POST", uploadForm({ albumKey: photoAlbum.id, published: true })), 201);
+
+  // Validation checks: title, published, duplicate leg, duplicate album, missing FK, collection mismatch.
+  assert.equal((await owner("trips", "POST", { title: " ", published: false, items: [] })).status, 400);
+  assert.equal((await owner("trips", "POST", { title: "Bad pub", published: 1, items: [] })).status, 400);
+  assert.equal((await owner("trips", "POST", { title: "Dup leg", published: false, items: [
+    { kind: "flight", flightId: leg1.id }, { kind: "flight", flightId: leg1.id },
+  ] })).status, 400);
+  assert.equal((await owner("trips", "POST", { title: "Dup album", published: false, items: [
+    { kind: "album", albumKey: photoAlbum.id, collection: "photography" },
+    { kind: "album", albumKey: photoAlbum.id, collection: "photography" },
+  ] })).status, 400);
+  assert.equal((await owner("trips", "POST", { title: "Missing leg", published: false, items: [
+    { kind: "flight", flightId: crypto.randomUUID() },
+  ] })).status, 404);
+  assert.equal((await owner("trips", "POST", { title: "Wrong col", published: false, items: [
+    { kind: "album", albumKey: oshiAlbum.id, collection: "photography" },
+  ] })).status, 409);
+
+  // Draft trip stays private.
+  const created = await json(await owner("trips", "POST", {
+    title: "Spring Tokyo",
+    published: false,
+    items: [
+      { kind: "flight", flightId: leg1.id },
+      { kind: "album", albumKey: photoAlbum.id, collection: "photography" },
+      { kind: "flight", flightId: leg2.id },
+    ],
+  }), 201);
+  assert.deepEqual(await publicTrips(), []);
+
+  // Publish trip: exposes repeated-route distinct legs & public album link without private dates or internal IDs.
+  await json(await owner("trips/" + created.id, "PUT", {
+    title: "Spring Tokyo",
+    published: true,
+    items: [
+      { kind: "flight", flightId: leg1.id },
+      { kind: "album", albumKey: photoAlbum.id, collection: "photography" },
+      { kind: "flight", flightId: leg2.id },
+    ],
+  }), 200);
+  const live = await publicTrips();
+  assert.equal(live.length, 1);
+  assert.equal(live[0].id, created.id);
+  assert.equal(live[0].title, "Spring Tokyo");
+  assert.equal(live[0].items.length, 3);
+  assert.deepEqual(live[0].items[0], {
+    kind: "flight",
+    from: { id: "SEA", city: "Seattle" },
+    to: { id: "HND", city: "Tokyo" },
+  });
+  assert.deepEqual(live[0].items[1], {
+    kind: "album",
+    album: photoAlbum.publicId,
+    collection: "photography",
+    name: "Tokyo Walk",
+    count: 1,
+  });
+  assert.deepEqual(live[0].items[2], live[0].items[0]);
+  const serialized = JSON.stringify(live);
+  for (const secret of ["2025-03-01", "2025-04-01", leg1.id, leg2.id, photoAlbum.id]) {
+    assert.ok(!serialized.includes(secret), "public trip leaked " + secret);
+  }
+
+  // Withdrawing leg1 removes only leg1; leg2 remains visible.
+  await json(await owner("flights/" + leg1.id, "PUT", {
+    from: "SEA", to: "HND", date: "2025-03-01", flightNumber: "NH177", aircraft: "787-9", published: false,
+  }), 200);
+  const afterLeg1Withdraw = await publicTrips();
+  assert.equal(afterLeg1Withdraw[0].items.length, 2);
+  assert.deepEqual(afterLeg1Withdraw[0].items.map(i => i.kind), ["album", "flight"]);
+
+  // Withdrawing last public photo removes the album item.
+  await json(await owner("photos/" + frame.id, "PATCH", { published: false }), 200);
+  const afterAlbumWithdraw = await publicTrips();
+  assert.equal(afterAlbumWithdraw[0].items.length, 1);
+  assert.equal(afterAlbumWithdraw[0].items[0].kind, "flight");
+
+  // Withdrawing leg2 leaves 0 visible items -> entire trip is omitted from /api/trips.
+  await json(await owner("flights/" + leg2.id, "PUT", {
+    from: "SEA", to: "HND", date: "2025-04-01", flightNumber: "NH177", aircraft: "787-9", published: false,
+  }), 200);
+  assert.deepEqual(await publicTrips(), []);
+
+  // Re-publishing leg2 and frame restores visibility.
+  await json(await owner("flights/" + leg2.id, "PUT", {
+    from: "SEA", to: "HND", date: "2025-04-01", flightNumber: "NH177", aircraft: "787-9", published: true,
+  }), 200);
+  await json(await owner("photos/" + frame.id, "PATCH", { published: true }), 200);
+  assert.equal((await publicTrips())[0].items.length, 2);
+
+  // Deleting the trip does NOT delete source flights or albums.
+  await json(await owner("trips/" + created.id, "DELETE"), 200);
+  assert.equal((await owner("trips/" + created.id, "DELETE")).status, 404);
+  assert.deepEqual(await publicTrips(), []);
+  assert.equal((await json(await owner("flights"), 200)).flights.length, 2);
+  assert.equal((await json(await owner("albums"), 200)).albums.length, 2);
+});
+
 

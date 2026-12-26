@@ -509,3 +509,15 @@ a.editorial-photo { cursor:zoom-in; }
   .photo-filters label { flex:1 1 100%; justify-content:space-between; }
   .photo-filters select { width:65%; max-width:65%; }
 }
+#trips { scroll-margin-top:24px; }
+.trip-list { display:grid; gap:var(--space-6); }
+.trip-card { display:grid; gap:var(--space-2); padding-bottom:var(--space-5); border-bottom:1px solid var(--line); }
+.trip-card:last-child { border-bottom:0; padding-bottom:0; }
+.trip-card h3 { margin:0; font-size:clamp(17px,1.8vw,20px); font-weight:500; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.trip-items { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
+.trip-items li { padding-left:var(--space-4); border-left:1px solid var(--line); overflow-wrap:anywhere; }
+.trip-flight,.trip-album { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.trip-flight strong { font:13px/1.6 var(--font-mono),monospace; font-weight:500; }
+.trip-album a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
+.trip-album a:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); border-radius:2px; }
+

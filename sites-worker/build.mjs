@@ -42,7 +42,7 @@ await addAsset(assets, "/photo-admin/exifr.js", "node_modules/exifr/dist/full.es
 await addAsset(assets, "/photo-admin/heic-to.js", "node_modules/heic-to/dist/csp/heic-to.min.js");
 await addAsset(assets, "/photo-admin/heic-to-license.txt", "node_modules/heic-to/LICENSE", types[".txt"]);
 
-for (const file of ["shows.html", "shows.js", "clean-photo.js", "flights.html", "flights.js", "flights.css"]) {
+for (const file of ["shows.html", "shows.js", "trips.html", "trips.js", "clean-photo.js", "flights.html", "flights.js", "flights.css"]) {
   await addAsset(assets, "/photo-admin/" + file, "sites-worker/admin/" + file);
 }
 const airports = JSON.parse(await readFile("src/components/globe/airports.json", "utf8"));

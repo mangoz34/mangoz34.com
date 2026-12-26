@@ -113,4 +113,9 @@ dialog form{display:grid;gap:16px}
 .order-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
 #album-order-status { font-size:.875rem; color:var(--muted) }
 #album-order-status[data-error="true"] { color:var(--danger) }
+.trip-picker { display:flex; gap:8px; align-items:end; flex-wrap:wrap }
+.trip-picker label { flex:1 1 200px }
+#trip-items { display:grid; gap:8px; margin-top:8px }
+#trip-preview ol { margin:8px 0 0; padding-inline-start:20px; display:grid; gap:4px }
+
 

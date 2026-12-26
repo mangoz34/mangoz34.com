@@ -26,7 +26,7 @@ def respond(route, *, root=OUT):
     if url.netloc != "mango.test":
         return route.abort()
     if url.path.startswith("/api/"):
-        return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [],
+        return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [], "trips": [],
                                    "canManage": False, "name": "Sample album"})
     path = (root / url.path.lstrip("/")).resolve()
     if path.is_dir():
@@ -746,6 +746,53 @@ def check_album_presentation(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_journal_trips(page):
+    mode = {"state": "empty"}
+
+    def route_trips(route):
+        if mode["state"] == "fail":
+            return route.fulfill(status=500, body="")
+        if mode["state"] == "populated":
+            return route.fulfill(json={"trips": [{
+                "id": "trip-1",
+                "title": "Spring Tokyo",
+                "items": [
+                    {"kind": "flight", "from": {"id": "SEA", "city": "Seattle"}, "to": {"id": "HND", "city": "Tokyo"}},
+                    {"kind": "album", "album": ALBUM, "collection": "photography", "name": "Tokyo Walk", "count": 4},
+                    {"kind": "flight", "from": {"id": "HND", "city": "Tokyo"}, "to": {"id": "SEA", "city": "Seattle"}},
+                ],
+            }]})
+        return route.fulfill(json={"trips": []})
+
+    page.route("**/api/trips", route_trips)
+    page.set_viewport_size({"width": 375, "height": 812})
+
+    # Empty state hides the section completely.
+    page.goto(ORIGIN + "/journal/")
+    expect(page.locator("#flight-log")).to_be_visible()
+    expect(page.locator("#trips")).to_have_count(0)
+
+    # Failure degrades quietly without breaking FlightLog or LiveArchive.
+    mode["state"] = "fail"
+    page.reload()
+    expect(page.locator("#flight-log")).to_be_visible()
+    expect(page.locator("#oshikatsu")).to_be_visible()
+    expect(page.locator("#trips")).to_have_count(0)
+
+    # Populated state renders ordered flight legs and album link without overflow.
+    mode["state"] = "populated"
+    page.reload()
+    expect(page.locator("#trips-title")).to_have_text("Trips")
+    items = page.locator("#trips .trip-items li")
+    expect(items).to_have_count(3)
+    expect(items.nth(0)).to_contain_text("SEA → HND")
+    link = items.nth(1).locator("a")
+    expect(link).to_have_text("Tokyo Walk →")
+    expect(link).to_have_attribute("href", "/album/?collection=photography&id=" + ALBUM)
+    expect(items.nth(2)).to_contain_text("HND → SEA")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab-out", type=Path, help="Test only an isolated lab export")
@@ -792,6 +839,9 @@ def main():
         page.close()
         page = fixture_page(browser, errors)
         check_journal(page)
+        page.close()
+        page = fixture_page(browser, errors)
+        check_journal_trips(page)
         page.close()
         page = fixture_page(browser, errors)
         check_admin_shows(page)
