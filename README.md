@@ -98,18 +98,11 @@ Flight numbers and aircraft models are optional. Publishing a leg makes both fie
 
 The airline prefix selects the logo for each published leg. The local name index in `src/data/airlines.json` matches files in `public/airlines`. Unknown codes are shown as text. Marks come from [spydogenesis/airlines-logo, 200x200_v2](https://github.com/spydogenesis/airlines-logo/tree/8c5f1ae3d25538bd1b649a7ad85b902528c612b6/airlines-logo/200x200_v2). The marks belong to their respective airlines. Review the source notice and individual airline usage guidelines before publication.
 
-## Journal and annual drafts
+## Journal
 
 Journal statistics follow the active airport filter. Distance is a great-circle estimate
 rounded after summing individual legs. Airport visits do not add flight distance.
 Artist and year filters on Journal and 推し活 combine and can be reset individually.
-
-From the owner library, open **年度回顧** (`/photo-admin/review.html`). Select a year
-to preview public shows and counts of public photographs by collection. The page
-uses the public capture day shown by Contact Sheet. It skips undated items, empty
-categories and all flights. Reload after changing visibility. A failed request
-clears the preview. Nothing is saved or published. Review any proposed copy with
-Jerry before publishing through a separate process.
 
 The [isolated Design Lab](#mango-ui-browser-checks) includes a travel timeline at
 `/design/#trip-preview`. Add sample legs and an album in the desired order,
