@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { albumHref } from "../../components/photography/galleryNavigation";
+import Button from "../../components/ui/Button";
 import { shows } from "../../data/shows";
 import type { Show } from "../../data/shows";
 import {
@@ -19,15 +20,30 @@ interface LiveArchiveProps {
 export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
   const [artist, setArtist] = useState("");
   const [yearFilter, setYear] = useState("");
+  const [query, setQuery] = useState("");
   const groups = useMemo(() => groupShows(entries), [entries]);
-  const { artists, years, activeArtist, activeYear, visible, count } =
-    browseShows(groups, artist, yearFilter);
+  const { artists, years, activeArtist, activeYear, visible, count, total, hasActiveFilters } =
+    browseShows(groups, artist, yearFilter, query);
   if (!groups.length) return null;
+
+  function resetFilters() {
+    setArtist("");
+    setYear("");
+    setQuery("");
+  }
 
   return (
     <section className="live-archive" aria-label="Live archive">
-      {(artists.length > 1 || years.length > 1) && (
+      {(total > 1 || artists.length > 1 || years.length > 1) && (
         <div className="archive-filters">
+          <input
+            type="search"
+            className="ui-field archive-search"
+            aria-label="Search shows"
+            placeholder="Search artist, venue, city, or title"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+          />
           {artists.length > 1 && (
             <select className="ui-field" aria-label="Filter shows by artist" value={activeArtist}
               onChange={event => setArtist(event.target.value)}>
@@ -45,7 +61,15 @@ export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
           <span role="status" className="date muted">
             {count ? `${count} show${count === 1 ? "" : "s"}` : "No matches"}
           </span>
+          {hasActiveFilters && (
+            <Button onClick={resetFilters}>Reset filters</Button>
+          )}
         </div>
+      )}
+      {count === 0 && (
+        <p className="muted live-archive-empty">
+          No matching shows. Try another keyword or reset filters.
+        </p>
       )}
       {visible.map(({ year, entries: yearEntries }) => (
         <div key={year} className="live-archive-year">

@@ -540,7 +540,18 @@ def check_journal(page):
         expect(years).to_have_value("2026")
         acts.select_option("Other")
         expect(archive.get_by_role("status")).to_have_text("No matches")
+        expect(archive.locator(".live-archive-empty")).to_be_visible()
+        button(page, "Reset filters").click()
+        expect(rows).to_have_count(3)
+        search = page.get_by_label("Search shows")
+        search.fill("  STUDIO  ")
+        expect(rows).to_have_count(1)
+        expect(archive.get_by_role("status")).to_have_text("1 show")
+        button(page, "Reset filters").click()
+        expect(search).to_have_value("")
+        expect(rows).to_have_count(3)
         years.select_option("2025")
+        acts.select_option("Other")
         expect(rows).to_have_count(1)
         expect(rows.locator("a")).to_have_count(0)
         acts.select_option(artist)
@@ -561,6 +572,42 @@ def check_journal(page):
         expect(rows).to_have_count(1)
         expect(acts).to_have_value(artist)
         expect(years).to_have_value("2026")
+
+
+def check_admin_shows(page):
+    for asset in ("shows.html", "admin.css", "flights.css", "shows.js"):
+        path = Path("sites-worker/admin") / asset
+        page.route(ORIGIN + "/photo-admin/" + asset,
+                   lambda route, request=None, *, path=path: route.fulfill(path=path))
+    admin_shows = [
+        dict(id="s1", date="2026-03-15", artist="乃木坂46", venue="東京ドーム", city="Tokyo",
+             title="Spring Live", albumKey=None, album=None, count=0, instagram="", published=True),
+        dict(id="s2", date="2026-03-15", artist="櫻坂46", venue="横浜アリーナ", city="Yokohama",
+             title="Draft Night", albumKey=None, album=None, count=0, instagram="", published=False),
+    ]
+    page.route(ORIGIN + "/api/photo-admin/albums", lambda r: r.fulfill(json={"albums": []}))
+    page.route(ORIGIN + "/api/photo-admin/shows", lambda r: r.fulfill(json={"shows": admin_shows}))
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photo-admin/shows.html")
+    records = page.locator("#records .flight-row")
+    expect(records).to_have_count(2)
+    # Enter unsaved edit in the form, then filter by status and query: form input must survive!
+    artist_input = page.locator('#show input[name="artist"]')
+    artist_input.fill("Unsaved Artist")
+    page.locator("#filter-status").select_option("draft")
+    expect(records).to_have_count(1)
+    expect(records.first).to_contain_text("櫻坂46")
+    expect(artist_input).to_have_value("Unsaved Artist")
+    page.locator("#filter-status").select_option("published")
+    expect(records).to_have_count(1)
+    expect(records.first).to_contain_text("乃木坂46")
+    page.locator("#filter-query").fill("  yokohama ")
+    expect(records).to_have_count(0)
+    expect(page.locator("#records")).to_contain_text("沒有符合條件的場次")
+    page.locator("#filter-reset").click()
+    expect(records).to_have_count(2)
+    expect(artist_input).to_have_value("Unsaved Artist")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def check_flight_refresh(page):
@@ -710,6 +757,9 @@ def main():
         print("Sharing and Back checks passed", flush=True)
         page = fixture_page(browser, errors)
         check_journal(page)
+        page.close()
+        page = fixture_page(browser, errors)
+        check_admin_shows(page)
         page.close()
         print("Journal flight and archive checks passed", flush=True)
         page = fixture_page(browser, errors)

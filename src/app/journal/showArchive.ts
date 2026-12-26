@@ -219,18 +219,41 @@ export function groupShows(input: readonly Show[]): ShowYear[] {
   return groups;
 }
 
+export function matchesShowQuery(
+  show: Pick<Show, "artist" | "venue" | "city" | "title">,
+  normalizedQuery: string,
+): boolean {
+  if (!normalizedQuery) return true;
+  return [show.artist, show.venue, show.city, show.title].some(
+    (field) => typeof field === "string" && field.toLowerCase().includes(normalizedQuery),
+  );
+}
+
 // Build both menus from the complete public archive so either filter can be cleared first.
-export function browseShows(groups: readonly ShowYear[], artist: string, year: string) {
+export function browseShows(
+  groups: readonly ShowYear[],
+  artist: string,
+  year: string,
+  query = "",
+) {
   const artists = [...new Set(groups.flatMap(group => group.entries.map(show => show.artist)))]
     .sort((a, b) => a.localeCompare(b, "ja"));
   const years = groups.map(group => group.year);
   const activeArtist = artists.includes(artist) ? artist : "";
   const activeYear = years.includes(year) ? year : "";
+  const activeQuery = query.trim();
+  const normalizedQuery = activeQuery.toLowerCase();
   const visible = groups.flatMap(group => {
     if (activeYear && activeYear !== group.year) return [];
-    const entries = group.entries.filter(show => !activeArtist || activeArtist === show.artist);
+    const entries = group.entries.filter(
+      show =>
+        (!activeArtist || activeArtist === show.artist) &&
+        matchesShowQuery(show, normalizedQuery),
+    );
     return entries.length ? [{ year: group.year, entries }] : [];
   });
+  const total = groups.reduce((sum, group) => sum + group.entries.length, 0);
   const count = visible.reduce((sum, group) => sum + group.entries.length, 0);
-  return { artists, years, activeArtist, activeYear, visible, count };
+  const hasActiveFilters = Boolean(activeArtist || activeYear || activeQuery);
+  return { artists, years, activeArtist, activeYear, activeQuery, visible, count, total, hasActiveFilters };
 }

@@ -34,7 +34,20 @@
       </form>
       <p id="feedback" role="status"></p>
     </section>
-    <section><h2>場次紀錄</h2><div id="records"></div></section>
+    <section>
+      <h2>場次紀錄</h2>
+      <div class="actions" style="margin-bottom:12px;flex-wrap:wrap">
+        <input type="search" id="filter-query" aria-label="搜尋場次" placeholder="搜尋演出者、場地、城市或名稱" style="flex:1 1 180px">
+        <select id="filter-status" aria-label="篩選發布狀態">
+          <option value="all">全部狀態</option>
+          <option value="published">僅公開</option>
+          <option value="draft">僅草稿</option>
+        </select>
+        <button type="button" id="filter-reset" hidden>重設</button>
+      </div>
+      <p id="records-count" class="muted" role="status"></p>
+      <div id="records"></div>
+    </section>
   </main>
 </body>
 </html>
