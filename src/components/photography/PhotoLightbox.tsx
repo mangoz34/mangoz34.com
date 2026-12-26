@@ -279,7 +279,14 @@ export default function PhotoLightbox({
 
             <div className="lightbox-slot">
               <figure key={currentPhoto.id} ref={figureRef} className="lightbox-figure">
-                <FullPhoto photo={currentPhoto} />
+                <FullPhoto
+                  photo={currentPhoto}
+                  onRetrySuccess={() => {
+                    if (dialogRef.current?.open) {
+                      closeButtonRef.current?.focus({ preventScroll: true });
+                    }
+                  }}
+                />
                 {!photoOnly && (place || currentPhoto.takenAt || currentPhoto.caption || camera || exif?.lens || settings) && (
                   <figcaption className="lightbox-caption">
                     <div className="lightbox-details">

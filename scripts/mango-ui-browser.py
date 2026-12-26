@@ -240,6 +240,153 @@ def check_adjacent(page, save_data):
     page.keyboard.press("Escape")
 
 
+def check_full_photo_retry(page):
+    frames = [
+        dict(id=f"retry-{i}", title=f"Retry {i}", alt=f"Retry frame {i}",
+             width=400, height=600, src=f"/photo-media/{i}/display", thumbnailSrc=IMAGE)
+        for i in range(5)
+    ]
+    good_svg = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="teal"/></svg>'
+    mode = {"0": "corrupt", "1": "corrupt", "2": "corrupt", "3": "good", "4": "corrupt"}
+    requests = []
+    pending = []
+
+    def display(route):
+        photo_id = route.request.url.split("/")[-2]
+        requests.append(photo_id)
+        action = mode.get(photo_id, "good")
+        if action == "hold":
+            pending.append(route)
+        elif action == "corrupt":
+            route.fulfill(status=200, content_type="image/jpeg",
+                          headers={"Cache-Control": "no-store"}, body=b"corrupt-image-bytes")
+        else:
+            route.fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json=dict(photos=frames)))
+    page.route(ORIGIN + "/photo-media/**", display)
+    page.goto(ORIGIN + "/photography/")
+    triggers = page.locator(".photo-trigger")
+    expect(triggers).to_have_count(5)
+
+    # Scenario 1: Corrupt image -> Enter -> pause -> Enter again -> fail
+    opener0 = triggers.nth(0)
+    opener0.press("Enter")
+    dialog = page.get_by_role("dialog")
+    close_btn = button(page, "Close photograph viewer")
+    retry = button(page, "Try again")
+    expect(retry).to_be_visible()
+    expect(close_btn).to_be_focused()
+    assert requests == ["0"], f"Unexpected requests before retry: {requests}"
+    initial_url = page.url
+    initial_history = page.evaluate("history.length")
+
+    mode["0"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/0/display"):
+        retry.press("Enter")
+    expect(retry).to_be_focused()
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    expect(dialog.locator(".lightbox-error [role='status']")).to_contain_text("Loading")
+    page.keyboard.press("Enter")
+    assert len(pending) == 1, f"Duplicate Enter triggered extra request: {len(pending)}"
+    assert requests == ["0", "0"], f"Adjacent preload or duplicate request while retrying: {requests}"
+
+    pending.pop().fulfill(status=200, content_type="image/jpeg",
+                          headers={"Cache-Control": "no-store"}, body=b"corrupt-image-bytes")
+    expect(retry).to_be_visible()
+    expect(retry).to_be_focused()
+    expect(retry).to_be_enabled()
+    assert retry.get_attribute("aria-disabled") != "true"
+    expect(dialog.locator(".lightbox-error [role='status']")).to_contain_text("Couldn’t load")
+
+    # Scenario 2: Retry succeeds -> naturalWidth > 0, error gone, focus returns to Close, URL/history unchanged, Escape to opener
+    with page.expect_request(ORIGIN + "/photo-media/0/display"):
+        retry.press("Enter")
+    expect(retry).to_be_focused()
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    pending.pop().fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(retry).to_have_count(0)
+    image = dialog.locator(".lightbox-image")
+    expect(image).to_be_visible()
+    assert image.evaluate("el => el.naturalWidth > 0")
+    expect(close_btn).to_be_focused()
+    assert page.url == initial_url
+    assert page.evaluate("history.length") == initial_history
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    expect(opener0).to_be_focused()
+
+    # Scenario 3: Move focus to another control while waiting -> success preserves user's new focus
+    opener1 = triggers.nth(1)
+    opener1.press("Enter")
+    expect(retry).to_be_visible()
+    mode["1"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/1/display"):
+        retry.press("Enter")
+    next_btn = button(page, "Next photograph")
+    next_btn.focus()
+    expect(next_btn).to_be_focused()
+    pending.pop().fulfill(status=200, content_type="image/svg+xml",
+                          headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(retry).to_have_count(0)
+    expect(image).to_be_visible()
+    assert image.evaluate("el => el.naturalWidth > 0")
+    expect(next_btn).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(opener1).to_be_focused()
+
+    # Scenario 4a: Switch photo while waiting -> stale request completes without disrupting new photo or focus
+    opener2 = triggers.nth(2)
+    opener2.press("Enter")
+    expect(retry).to_be_visible()
+    mode["2"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/2/display"):
+        retry.press("Enter")
+    stale_route = pending.pop()
+    next_btn.click()
+    expect(dialog).to_have_accessible_name("Retry 3")
+    expect(image).to_be_visible()
+    assert image.evaluate("el => el.naturalWidth > 0")
+    assert "?photo=retry-3" in page.url
+    copy_btn = button(page, "Copy link")
+    copy_btn.focus()
+    expect(copy_btn).to_be_focused()
+    stale_route.fulfill(status=200, content_type="image/svg+xml",
+                        headers={"Cache-Control": "no-store"}, body=good_svg)
+    expect(dialog).to_have_accessible_name("Retry 3")
+    expect(dialog.locator(".lightbox-error")).to_have_count(0)
+    expect(copy_btn).to_be_focused()
+    assert "?photo=retry-3" in page.url
+    page.keyboard.press("Escape")
+    expect(opener2).to_be_focused()
+
+    # Scenario 4b: Close lightbox while waiting -> stale request aborts/settles without reopening or stealing focus
+    opener4 = triggers.nth(4)
+    opener4.press("Enter")
+    expect(retry).to_be_visible()
+    mode["4"] = "hold"
+    retry.focus()
+    with page.expect_request(ORIGIN + "/photo-media/4/display"):
+        retry.press("Enter")
+    stale_route = pending.pop()
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    expect(opener4).to_be_focused()
+    assert "?photo=" not in page.url
+    stale_route.abort()
+    expect(page.locator("dialog[open]")).to_have_count(0)
+    expect(opener4).to_be_focused()
+    assert "?photo=" not in page.url
+
+    page.unroute(ORIGIN + "/photo-media/**", display)
+    page.unroute(ORIGIN + "/api/gallery")
+
+
 def check_airport(page):
     endpoint = ORIGIN + "/api/flights?view=log"
     city = "Synthetic long city name " * 6
@@ -612,6 +759,7 @@ def main():
                     {"shows": [{"id": "1", "date": "2026-01-01", "venue": "Hall", "artist": "Test"}]})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []})
         check_retry(page, "/oshikatsu/", "/api/shows", "Retry", "#gallery", {"shows": []}, True)
+        check_full_photo_retry(page)
         assert not errors, errors
         print("Retry focus checks passed", flush=True)
         browser.close()
