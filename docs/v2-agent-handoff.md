@@ -4,7 +4,7 @@ Updated 2026-12-25 · Active integration branch `plan/personal-site-next` (histo
 
 Use the [implementation roadmap](v2-refactor-plan.md) for priorities, the [PR sequence](v2-design-system-plan.md#implementation-order) for scope and the [verification log](development-status.md) for evidence. Check [Photo Map decisions](photo-map-preview-plan.md) before changing either globe. The original visitor and concert proposals are historical.
 
-**Next branch** — `refactor/mango-feedback`. Begin with [copy and retry feedback](v2-design-system-plan.md#1-copy-and-retry-feedback). Keep public link generation and flight refresh logic in their features. Leave Open Graph changes to [Photography](v2-refactor-plan.md#phase-2-photography). Update this pointer when handing off the next PR.
+**Next branch** — `feat/photo-sharing`. Phase 1 is complete. Begin [Photography](v2-refactor-plan.md#phase-2-photography) with per-photo and per-album Open Graph previews in the Worker. Keep public URL generation in `galleryNavigation.ts` and verify the anonymous HTML with JavaScript disabled. Use the [visual regression procedure](../README.md#visual-regression) for changes to public pages.
 
 [Release checks](v2-refactor-plan.md#phase-5-release-readiness) can proceed in parallel. Never merge to `main`, deploy or touch production data without explicit approval.
 

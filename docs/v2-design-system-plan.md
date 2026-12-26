@@ -2,7 +2,7 @@
 
 Updated 2026-12-25 · [Site roadmap](v2-refactor-plan.md) · [Current UI contracts](design-system.md) · [Photo Map decisions](photo-map-preview-plan.md)
 
-Start with [copy and retry feedback](#1-copy-and-retry-feedback). Follow the Astryx layering used by Mango UI. Foundations define tokens, components own native behavior, and feature patterns own data, URLs and selection.
+Phase 1 is complete. Continue with [Photography](v2-refactor-plan.md#phase-2-photography). Follow the Astryx layering used by Mango UI. Foundations define tokens, components own native behavior, and feature patterns own data, URLs and selection.
 
 ## Working rules
 
@@ -19,51 +19,51 @@ Start with [copy and retry feedback](#1-copy-and-retry-feedback). Follow the Ast
 - [x] Live theme contrast readout and accessible panel Tabs prototype in `/design/` (kept out of public routes).
 - [x] Shared primitives in `src/components/ui/` include `SegmentedControl`, `PageIntro`, `Reveal`, and `SectionHead` (already adopted across `/projects/`, `PhotographyGallery`, `AlbumShelf`, `OshikatsuGallery`, `AlbumView`, and `/design/`).
 - [x] Native actions, `CountedLabel`, `EmptyState`, named switch variants and `useRetry` for the album shelf, album detail and show list. [Current behavior](design-system.md#shared-controls-and-verification) is the comparison point.
-- [x] [Chromium interaction tests](../scripts/mango-ui-browser.py) cover populated galleries, retry focus, themes, RTL dragging and synthetic touch. Screenshot comparisons and physical touch are separate work.
+- [x] [Chromium interaction tests](../scripts/mango-ui-browser.py) cover populated galleries, retry focus, themes, RTL dragging and synthetic touch. Run [screenshot comparisons](../README.md#visual-regression) separately. Physical touch remains open.
 
 ## Implementation order
 
-Follow [phase 1 of the site roadmap](v2-refactor-plan.md#phase-1-mango-ui) in the order below. These are proposed branches in sequence, independent of GitHub PR numbers. Branch from the latest `origin/plan/personal-site-next` and target that integration branch. Keep each diff reviewable and record the tested commit and any skips in the [verification log](development-status.md).
+The first five branches complete [Phase 1](v2-refactor-plan.md#phase-1-mango-ui). The sixth starts Phase 2. Branch from the latest `origin/plan/personal-site-next` and target that integration branch. Keep each diff reviewable and record the tested commit and any skips in the [verification log](development-status.md).
 
-| Order | Suggested branch | Review outcome |
+| PR | Branch | Review outcome |
 | --- | --- | --- |
-| 1 | `refactor/mango-feedback` | Photo and album copy actions agree. Flight retry retains focus. |
-| 2 | `refactor/mango-forms` | Native fields meet the same requirements wherever they recur. |
-| 3 | `refactor/mango-typography` | Shared type and spacing rules preserve the current layouts. |
-| 4 | `feat/mango-design-lab` | Every changed interaction is reproducible with isolated fixtures. |
-| 5 | `test/mango-visual-regression` | Reviewers can identify visual changes alongside interaction failures. |
-| 6 | `feat/photo-sharing` | [Photography](v2-refactor-plan.md#phase-2-photography) uses the verified URLs to serve public preview metadata. |
+| [#13](https://github.com/mangoz34/mangoz34.com/pull/13) | `refactor/mango-feedback` | Photo and album copy actions agree. Flight retry retains focus. |
+| [#14](https://github.com/mangoz34/mangoz34.com/pull/14) | `refactor/mango-forms` | Native fields meet the same requirements wherever they recur. |
+| [#15](https://github.com/mangoz34/mangoz34.com/pull/15) | `refactor/mango-typography` | Shared type and spacing rules preserve the current layouts. |
+| [#16](https://github.com/mangoz34/mangoz34.com/pull/16) | `feat/mango-design-lab` | Every changed interaction is reproducible with isolated fixtures. |
+| [#17](https://github.com/mangoz34/mangoz34.com/pull/17) | `test/mango-visual-regression` | Reviewers can identify visual changes alongside interaction failures. |
+| Next | `feat/photo-sharing` | [Photography](v2-refactor-plan.md#phase-2-photography) uses the verified URLs to serve public preview metadata. |
 
 ## 1. Copy and retry feedback
 
-- [ ] Compare [photo copy](../src/components/photography/CopyLink.tsx) with [album copy](../src/app/album/AlbumView.tsx). They have different timers and fallback controls. Extract shared clipboard state, success timing and failure behavior. Keep the icon and text actions distinct and URL construction in [galleryNavigation](../src/components/photography/galleryNavigation.ts).
-- [ ] Exercise successful copy, unavailable or denied clipboard, fast repeated activation and a delayed result after switching photos. Verify a selectable fallback, a single status announcement and no stale result. Check the clean public URL, album context, concert collection and Escape recovery.
-- [ ] In [FlightLog](../src/components/globe/FlightLog.tsx), the loading state replaces Try again. Adopt the [shared retry behavior](../src/components/ui/useRetry.tsx). The feature keeps its requests, cancellation, visibility refresh, airport filter and flight selection. Avoid duplicate announcements from nested status regions.
-- [ ] Test loading, confirmed empty, first failure, a slow retry, repeated failure and recovery. One activation starts one retry. Keep the busy button mounted, retain focus after failure and restore focus only if the visitor stayed on Retry. A background refresh must never steal focus. Cover the race between refresh and manual retry.
-- [ ] Extend [feedback tests](../scripts/gallery-feedback.test.mjs), [navigation tests](../scripts/gallery-navigation.test.mjs) and the browser script. Retain existing gallery results and selection during feed recovery. Avoid a new generic data-fetching layer.
+- [x] Compare [photo copy](../src/components/photography/CopyLink.tsx) with [album copy](../src/app/album/AlbumView.tsx). Both use [CopyAction](../src/components/ui/CopyAction.tsx) for clipboard state, success timing and failure behavior. Keep the icon and text actions distinct and URL construction in [galleryNavigation](../src/components/photography/galleryNavigation.ts).
+- [x] Exercise successful copy, unavailable or denied clipboard, fast repeated activation and a delayed result after switching photos. Verify a selectable fallback, a single status announcement and no stale result. Check the clean public URL, album context, concert collection and Escape recovery.
+- [x] In [FlightLog](../src/components/globe/FlightLog.tsx), keep Try again mounted using the [shared retry behavior](../src/components/ui/useRetry.tsx). The feature keeps its requests, cancellation, visibility refresh, airport filter and flight selection. Avoid duplicate announcements from nested status regions.
+- [x] Test loading, confirmed empty, first failure, a slow retry, repeated failure and recovery. One activation starts one retry. Keep the busy button mounted, retain focus after failure and restore focus only if the visitor stayed on Retry. A background refresh must never steal focus. Cover the race between refresh and manual retry.
+- [x] Extend [feedback tests](../scripts/gallery-feedback.test.mjs), [navigation tests](../scripts/gallery-navigation.test.mjs) and the browser script. Retain existing gallery results and selection during feed recovery. Avoid a new generic data-fetching layer.
 
 ## 2. Native form controls
 
-- [ ] Inventory real uses first. The public site currently has one airport select and two read-only copy fallbacks. After the feedback refactor, those fallbacks may be a single use. Reuse field tokens and native input/select elements. Introduce a shared Input or Select only when independent callers need the same behavior.
-- [ ] Check labels, long airport names, focus rings, keyboard selection, copy fallback selection, touch targets, disabled states and errors where applicable. Ensure a narrow viewport fits without scrolling sideways. Keep the owner editor separate. If no reusable behavior remains, record the finding and skip the wrapper.
+- [x] Inventory real uses first. The public site has one airport select and one read-only field implementation shared by both copy actions. Reuse field tokens and native input/select elements. Introduce a shared Input or Select only when independent callers need the same behavior.
+- [x] Check labels, long airport names, focus rings, keyboard selection, copy fallback selection, touch targets, disabled states and errors where applicable. Ensure a narrow viewport fits without scrolling sideways. Keep the owner editor separate. If no reusable behavior remains, record the finding and skip the wrapper.
 
 ## 3. Typography and CSS
 
-- [ ] Inventory heading, caption, metadata and date styles across Photography, Journal, Projects and About. Compare existing `PageIntro`, `SectionHead` and `CountedLabel` call sites before proposing another component.
-- [ ] Move repeated values from [globals.css](../src/app/globals.css) into [tokens](../src/styles/tokens.css) and [typography](../src/styles/typography.css) one group at a time. Leave unique layout decisions in the feature. Preserve font metrics, heading hierarchy, theme precedence and lightbox sizing.
-- [ ] Compare long Japanese artist names, missing camera metadata, long titles, dates and contact-sheet year breaks. Check the gallery around 420, 650 and 800 px as well as the standard widths.
+- [x] Inventory heading, caption, metadata and date styles across Photography, Journal, Projects and About. Compare existing `PageIntro`, `SectionHead` and `CountedLabel` call sites before proposing another component.
+- [x] Move repeated values from [globals.css](../src/app/globals.css) into [tokens](../src/styles/tokens.css) and [typography](../src/styles/typography.css) one group at a time. Leave unique layout decisions in the feature. Preserve font metrics, heading hierarchy, theme precedence and lightbox sizing.
+- [x] Compare long Japanese artist names, missing camera metadata, long titles, dates and contact-sheet year breaks. Check the gallery around 420, 650 and 800 px as well as the standard widths.
 
 ## 4. Design lab
 
-- [ ] Extend [the existing lab](../src/app/design/) with real controls and synthetic fixtures for delayed copy, denied clipboard, retry, empty results, long values and missing metadata. Describe when to use each control and which state belongs to the feature.
-- [ ] Preserve gallery selection when switching feedback states. Verify the release excludes `/design/` and the packaged Worker returns 404 for it. Exercise the lab separately from browser tests of the built export.
-- [ ] Keep Tabs in the lab until a real panel use case is verified with keyboard, physical touch and assistive technology. For optional help, try native disclosure first and compare a popover only when needed.
+- [x] Extend [the existing lab](../src/app/design/) with real controls and synthetic fixtures for delayed copy, denied clipboard, retry, empty results, long values and missing metadata. Describe when to use each control and which state belongs to the feature.
+- [x] Preserve gallery selection when switching feedback states. Verify the release excludes `/design/` and the packaged Worker returns 404 for it. Exercise the lab separately from browser tests of the built export.
+Keep Tabs in the lab until a real panel use case is verified with keyboard, physical touch and assistive technology. For optional help, try native disclosure first and compare a popover only when needed.
 
 ## 5. Visual regression
 
-- [ ] Build on the existing Playwright setup. Fix fonts, time, synthetic records, image dimensions and motion before capturing the public pages in the working rules. Keep the behavior assertions and ignore only known dynamic areas.
-- [ ] Start with a reviewed baseline and a comparison in the same browser environment. Run twice to check stability. Introduce a temporary spacing change locally to confirm the comparison detects it, then revert that change. Review expected, actual and difference images before updating a baseline.
-- [ ] Keep screenshots free of production records. Distinguish simulated touch from the [physical device and hosted checks](v2-refactor-plan.md#phase-5-release-readiness). Use the [project verification steps](../AGENTS.md#verify-and-hand-off) for each PR.
+- [x] Build on the existing Playwright setup. Fix fonts, time, synthetic records, image dimensions and motion before capturing the public pages in the working rules. Keep the behavior assertions and ignore only known dynamic areas.
+- [x] Start with a reviewed baseline and a comparison in the same browser environment. Run twice to check stability. Introduce a temporary spacing change locally to confirm the comparison detects it, then revert that change. Review expected, actual and difference images before updating a baseline.
+- [x] Keep screenshots free of production records. Distinguish simulated touch from the [physical device and hosted checks](v2-refactor-plan.md#phase-5-release-readiness). Use the [project verification steps](../AGENTS.md#verify-and-hand-off) for each PR.
 
 ## Integration history
 
