@@ -1,8 +1,8 @@
 # mangoz34.com implementation roadmap
 
-Updated 2026-12-25 · Integration branch `plan/personal-site-next` · Baseline `c6de618` (PRs #7–#11 merged)
+Updated 2026-12-25 · Integration branch `plan/personal-site-next` · Phase 1 complete
 
-**Start with [copy and retry feedback](v2-design-system-plan.md#1-copy-and-retry-feedback).** A visitor should be able to share a photo, recover from a failed request and return to the same place without losing context. Keep Home short, with Photography and Journal covers, Projects through Journal and the personal story on About.
+**Next up is [Photography sharing](#phase-2-photography).** A visitor should be able to share a photo, recover from a failed request and return to the same place without losing context. Keep Home short, with Photography and Journal covers, Projects through Journal and the personal story on About.
 
 This is the active backlog. The [PR sequence](v2-design-system-plan.md#implementation-order) covers five Mango UI changes and the first Photography feature. The [handoff](v2-agent-handoff.md) lists the code paths. Use the [verification log](development-status.md) for evidence. A checked item records work on the integration branch. Confirm the live Sites version separately.
 
@@ -10,8 +10,8 @@ This is the active backlog. The [PR sequence](v2-design-system-plan.md#implement
 
 | Phase | Outcome | When to start |
 | --- | --- | --- |
-| [1. Mango UI](#phase-1-mango-ui) | Consistent actions and predictable recovery | Next, using existing controls |
-| [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | Ship previews after the UI sequence. Collect performance baselines in parallel. |
+| [1. Mango UI](#phase-1-mango-ui) | Consistent actions and predictable recovery | Complete on the integration branch |
+| [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | Start with Open Graph previews. Collect performance baselines in parallel. |
 | [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Start with published records. New associations need owner input. |
 | [4. Admin](#phase-4-admin) | Safer edits and recoverable uploads | Reuse verified feedback rules. Test writes on isolated data. |
 | [5. Release readiness](#phase-5-release-readiness) | Reproducible release and rollback | Run alongside phases 1–4. Apply the checklist to each release candidate. |
@@ -43,8 +43,8 @@ The [original visitor plan](personal-site-next.md) and [concert handoff](oshikat
 
 ## Phase 1. Mango UI
 
-- [ ] **P1** Complete the [five-PR sequence](v2-design-system-plan.md#implementation-order). Start with photo and album copy feedback and Flight Log retry. Inventory actual callers before extracting controls or styles.
-- [ ] **P1** Verify the complete visitor path with synthetic data. Choose a city and album, change layout, open a photo, copy its URL and use Back. Confirm the original selection, scroll position and focus. Opening the URL in a fresh session should show the same public photo without local preferences.
+- [x] **P1** Completed the [five-PR sequence](v2-design-system-plan.md#implementation-order). Shared copy feedback, Flight Log retry, native field styles and typography are covered by the isolated lab and [browser checks](../README.md#mango-ui-browser-checks).
+- [x] **P1** Verified the complete visitor path with synthetic data. Choose a city and album, change layout, open a photo, copy its URL and use Back. Confirm the original selection, scroll position and focus. Opening the URL in a fresh session should show the same public photo without local preferences.
 
 ## Phase 2. Photography
 

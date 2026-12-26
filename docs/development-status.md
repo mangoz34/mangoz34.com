@@ -414,3 +414,9 @@ After [#14](https://github.com/mangoz34/mangoz34.com/pull/14), shared metadata, 
 Based on `3d9304d` ([#15](https://github.com/mangoz34/mangoz34.com/pull/15)). In a disposable checkout with the preview page enabled, Chromium at 375 px verified delayed copy and target changes, denied clipboard and manual selection, success, repeated retry and empty recovery. A long album name and Contact Sheet selection survived gallery failure and retry. The simulated writer leaves the system clipboard untouched.
 
 The ordinary build excluded the lab and the packaged Worker returned 404. Typecheck, lint, all 84 tests with rollback and the public browser suite passed. No hosted preview or production data was used.
+
+## Phase 1 · Visual regression and handoff · 2026-12-25
+
+Compared the pre-phase export (`4af131d`) with the application at `ced0173` ([#16](https://github.com/mangoz34/mangoz34.com/pull/16)) using [the visual runner](../README.md#visual-regression). Chromium 158.0.8127.0, a dark OS preference, reduced motion, fixed time and synthetic records produced 45 byte-identical PNGs on repeated comparisons. The baseline was also captured twice. Changing only the Home hero padding in a disposable export failed all nine Home comparisons. Reviewed the reference, current page and pixel diff, restored the test copy and confirmed it matched the original export. Missing inputs and existing output directories were rejected. No screenshots are committed.
+
+Local Node 24.24.0 passed typecheck, lint and all 84 release tests with the previous Worker from `1ad9c3f`. The public Chromium interactions and separate Design Lab checks passed. PRs #13–#16 passed their Node 22 CI checks. The local visual comparison is separate from CI. The workspace preview launcher was unavailable. Physical Safari/iOS, assistive technology, hosted identity and storage checks remain open. No deployment or production writes. Next is [Phase 2](v2-refactor-plan.md#phase-2-photography).

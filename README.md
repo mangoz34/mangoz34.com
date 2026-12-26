@@ -50,6 +50,28 @@ the same directory and run `npx next build`. From the normal checkout, run
 that temporary export. Discard the copy after testing. Keep the normal release
 build and its check for an absent `/design/` route separate.
 
+### Visual regression
+
+Build the reviewed base and candidate in separate checkouts. Use the same
+Playwright, Chromium build, OS and installed fonts for both passes. From the
+candidate checkout, choose fresh directories outside both exports.
+
+```sh
+python scripts/mango-visual.py --out ../reviewed-base/out --capture ../baseline
+# Inspect the baseline before comparing.
+python scripts/mango-visual.py --compare ../baseline --results ../actual
+python scripts/mango-visual.py --compare ../baseline --results ../repeat
+```
+
+The 45 full-page PNGs cover Home, Photography, Journal, Projects and About
+at 375, 768 and 1440 px with Light, Dark and System (dark OS preference).
+The runner fixes time, locale, motion and synthetic API responses, waits for
+fonts and images and blocks external requests. Use `--page home` on both
+commands to narrow a run. A missing reference or any changed pixel fails
+the comparison. Inspect the baseline, current PNG and pink `*.diff.png`
+together before accepting a new baseline. Keep these local outputs outside
+Git. CI runs the interaction suite independently of this manual comparison.
+
 ## Runtime
 
 - Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.
