@@ -74,19 +74,19 @@ Git. CI runs the interaction suite independently of this manual comparison.
 
 ## Runtime
 
-- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.
+- Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql`, `drizzle/0004_show_albums.sql` and `drizzle/0005_album_presentation.sql` in order. Never replay migrations blindly against existing data.
 - Configure `PHOTO_ADMIN_EMAIL` through the hosting environment. The owner check relies on authenticated Sites identity headers. Only run behind a trusted gateway that strips client-supplied identity headers and injects verified values.
 - Keep the Sites project configuration in the managed checkout. GitHub includes application source and schema. Uploaded images and database contents stay in storage.
 - The candidate retires the static Pages workflow. Keep it out of the release. Target `plan/personal-site-next` for review. Publication to Sites is a separate step.
 
 ## Albums and shows
 
-For an existing D1 database through 0003, back up the database, verify the migration journal and apply only [0004](drizzle/0004_show_albums.sql) before serving this Worker. Check an existing album and its public photos in both collections. The migration preserves original membership and adds columns and tables for album identifiers, covers and shows. The Worker assigns missing public identifiers in batches of up to 100 on album listing or owner import. Keep the added tables and columns if rolling back the Worker. Older builds cannot manage shows or enforce collection-specific album membership.
+For an existing D1 database through 0004, back up the database, verify the migration journal and apply only [0005](drizzle/0005_album_presentation.sql) before serving this Worker. The migration adds only the `album_presentation` table keyed by `(album_id, collection)` with cascading deletes so older Workers remain compatible on rollback. Check an existing album and its public photos in both collections.
 
-1. Open `/photo-admin/`, create a Photography or 推し活 album, then upload into it or move matching photos there. A star marks concert albums. The name becomes public with the first published photograph. Choose a published member in the inspector to set the album cover. Cancel that choice to return to automatic selection.
+1. Open `/photo-admin/`, create a Photography or 推し活 album, then upload into it or move matching photos there. A star marks concert albums. The name becomes public with the first published photograph. Choose a published member in the inspector to set the album cover. Cancel that choice to return to automatic selection. Use **相簿排序與說明** (`⇅`) to set per-collection display order and optional plain-text descriptions (up to 180 characters) or reset to the default order.
 2. Open `/photo-admin/shows.html`. Supply the local date, artist and venue. Optionally add a title, city, Instagram post and one concert album. Save a draft first or explicitly publish the date and show. An album can be linked from multiple shows. Deleting a show keeps its photos. Only empty, unlinked albums can be deleted.
 3. Check `/journal/#oshikatsu` and `/oshikatsu/` as a visitor. A published show without public photos remains readable. To withdraw photos, make them private separately. Removing a show does not hide public photos. Existing static records in `src/data/shows.ts` remain independent.
-4. Use **Copy album link** on the album page. Album names can change without breaking shared URLs. Both Photography and 推し活 list their own public albums. Existing mixed albums are filtered separately, including cover selection and counts.
+4. Use **Copy album link** on the album page. Album names can change without breaking shared URLs. Both Photography and 推し活 list their own public albums. Existing mixed albums are filtered separately, including cover selection, display order, descriptions and counts.
 
 ## Flight log
 
@@ -117,7 +117,7 @@ Inspect the initial HTML on a fresh request without JavaScript. Missing, withdra
 
 ### Private library recovery
 
-Use the owner photo editor's 匯出私人資料 section to download the JSON manifest. It includes private dates, drafts and internal IDs. Keep it in private storage outside Git. The export reads six D1 tables together, then inventories photo objects. Pause edits while taking a backup. A missing variant or orphan needs investigation. The local launcher's head-only inventory reports `scannedBucket=false` and cannot find orphans.
+Use the owner photo editor's 匯出私人資料 section to download the JSON manifest. It includes private dates, drafts and internal IDs. Keep it in private storage outside Git. The export reads seven D1 tables together, then inventories photo objects. Pause edits while taking a backup. A missing variant or orphan needs investigation. The local launcher's head-only inventory reports `scannedBucket=false` and cannot find orphans.
 
 Back up the actual R2 objects separately with their original keys and content types. To rehearse, use empty disposable bindings at the same migration level, restore albums before photographs, then photo settings, album covers, flights and live shows. Restore both image variants, compare the exported rows, keys and sizes, and check public and owner responses. The isolated test in `scripts/photo-release.test.mjs` demonstrates this sequence. There is no production restore endpoint. Worker rollback leaves the records and objects in place.
 

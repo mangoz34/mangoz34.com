@@ -10,6 +10,7 @@ interface Album {
   name: string;
   count: number;
   cover: string;
+  description?: string;
 }
 
 export default function AlbumShelf({ collection }: { collection: PhotoCollection }) {
@@ -43,6 +44,7 @@ export default function AlbumShelf({ collection }: { collection: PhotoCollection
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/photo-media/${album.cover}/thumb`} width="480" height="360" loading="lazy" alt="" />
             <span>{album.name}</span>
+            {album.description && <p className="album-shelf-desc">{album.description}</p>}
             <small className="date">{album.count} {album.count === 1 ? "photo" : "photos"} ↗</small>
           </a>
         ))}

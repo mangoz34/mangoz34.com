@@ -10,7 +10,7 @@ import SectionHead from "../../components/ui/SectionHead";
 import { useRetry } from "../../components/ui/useRetry";
 import CopyAction from "../../components/ui/CopyAction";
 
-interface AlbumData { name: string; photos: PhotoItem[] }
+interface AlbumData { name: string; description?: string; photos: PhotoItem[] }
 
 export default function AlbumView() {
   const query = useSearchParams();
@@ -55,6 +55,7 @@ function Album({ id, collection }: { id: string; collection: PhotoCollection }) 
       <section className="hero page-hero album-hero">
         <p className="eyebrow"><a href={`/${collection}/#albums`}>← {collection === "oshikatsu" ? "推し活" : "Photography"}</a></p>
         <h1 id="album-title" tabIndex={-1}>{album?.name ?? "Album"}</h1>
+        {album?.description && <p className="album-description">{album.description}</p>}
         {album ? <div className="about-links">
           <CopyAction label="Copy album link" fieldLabel="Album link" target={href}
             getText={() => new URL(href, location.origin).href} />

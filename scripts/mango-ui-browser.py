@@ -714,6 +714,38 @@ def check_lab(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_album_presentation(page):
+    second = "b" * 24
+    xss = "<img src=x onerror=alert(1)> Morning walk"
+
+    def route_albums(route):
+        url = route.request.url
+        if "id=" + ALBUM in url:
+            return route.fulfill(json={"name": "First Album", "description": xss, "photos": FRAMES})
+        return route.fulfill(json={"albums": [
+            {"id": ALBUM, "name": "First Album", "description": xss, "count": 2, "cover": "example"},
+            {"id": second, "name": "Second Album", "count": 1, "cover": "second"},
+        ]})
+
+    page.route("**/api/albums*", route_albums)
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photography/")
+    shelf = page.locator(".album-shelf a")
+    expect(shelf).to_have_count(2)
+    expect(shelf.nth(0).locator("span")).to_have_text("First Album")
+    expect(shelf.nth(0).locator(".album-shelf-desc")).to_have_text(xss)
+    assert shelf.nth(0).locator(".album-shelf-desc img").count() == 0
+    expect(shelf.nth(1).locator("span")).to_have_text("Second Album")
+    expect(shelf.nth(1).locator(".album-shelf-desc")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.goto(ORIGIN + f"/album/?collection=photography&id={ALBUM}")
+    expect(page.locator("#album-title")).to_have_text("First Album")
+    expect(page.locator(".album-description")).to_have_text(xss)
+    assert page.locator(".album-description img").count() == 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab-out", type=Path, help="Test only an isolated lab export")
@@ -755,6 +787,9 @@ def main():
         check_city_share(page, browser, errors)
         page.close()
         print("Sharing and Back checks passed", flush=True)
+        page = fixture_page(browser, errors)
+        check_album_presentation(page)
+        page.close()
         page = fixture_page(browser, errors)
         check_journal(page)
         page.close()

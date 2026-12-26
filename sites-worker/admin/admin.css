@@ -100,3 +100,17 @@ dialog form{display:grid;gap:16px}
   input:not([type=checkbox]),select,textarea { font-size:16px }
   .topbar { flex-wrap:wrap; gap:12px }
 }
+.album-header-actions { display:flex; align-items:center; gap:4px }
+#album-order-dialog { max-width:min(94vw,600px); max-height:90dvh; overflow:auto }
+#album-order-list { display:grid; gap:12px }
+.order-item { display:grid; gap:8px; padding:12px; border:1px solid var(--line); border-radius:8px; background:var(--bg) }
+.order-item-head { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap }
+.order-item-title { font-weight:600; overflow-wrap:anywhere }
+.order-item-controls { display:flex; gap:6px; flex-wrap:wrap }
+.order-item-controls button { padding:4px 10px; font-size:.85rem }
+.order-item-desc { display:flex; gap:8px; align-items:center }
+.order-item-desc input { flex:1; min-width:0 }
+.order-actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+#album-order-status { font-size:.875rem; color:var(--muted) }
+#album-order-status[data-error="true"] { color:var(--danger) }
+

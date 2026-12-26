@@ -9,7 +9,7 @@ import worker from "../dist/server/index.js";
 
 // Generated 2×2 solid-color WebP. No camera metadata or real photograph.
 const image = Buffer.from("UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQsnZ2p/+BiOh/AAA=", "base64");
-const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql", "0004_show_albums.sql"];
+const migrations = ["0000_photographs.sql", "0001_albums.sql", "0002_flights.sql", "0003_flight_details.sql", "0004_show_albums.sql", "0005_album_presentation.sql"];
 const origin = "https://release-test.invalid";
 const identity = {
   "oai-authenticated-user-email": "owner@example.invalid",
@@ -45,7 +45,21 @@ function fixture(t, beforeAlbumMigration) {
   const objects = new Map();
   const env = {
     PHOTO_ADMIN_EMAIL: identity["oai-authenticated-user-email"],
-    DB: { prepare, batch: statements => Promise.all(statements.map(statement => statement.all())) },
+    DB: {
+      prepare,
+      async batch(statements) {
+        sql.exec("BEGIN");
+        try {
+          const results = [];
+          for (const statement of statements) results.push(await statement.all());
+          sql.exec("COMMIT");
+          return results;
+        } catch (error) {
+          sql.exec("ROLLBACK");
+          throw error;
+        }
+      },
+    },
     BUCKET: {
       async list({ cursor }) {
         const offset = Number(cursor ?? 0);
@@ -582,6 +596,7 @@ test("owner inventory and separate media restore the library to fresh isolated b
   const draft = await json(await write("photos", uploadForm()), 201);
   await json(await write("cover", {photoId:photo.id}, "PUT"), 200);
   await json(await write("albums/" + album.id + "/cover", {photoId:photo.id, collection:"photography"}, "PUT"), 200);
+  await json(await write("albums/presentation", {collection:"photography", items:[{id:album.id, description:"Backup note"}]}, "PUT"), 200);
   source.sql.exec(`INSERT INTO flights (id, departure, arrival, flown_on) VALUES ('sample', 'SEA', 'SFO', '2025-01-01');
     INSERT INTO live_shows (id, show_date, artist, venue) VALUES ('show', '2025-01-01', 'Sample', 'Hall')`);
   const response = await source.send(path, {owner:true});
@@ -596,7 +611,7 @@ test("owner inventory and separate media restore the library to fresh isolated b
     assert.equal(item.body.byteLength, size);
     restored.objects.set(key, item);
   }
-  for (const table of ["albums", "photographs", "photo_settings", "album_covers", "flights", "live_shows"]) {
+  for (const table of ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows"]) {
     const columns = restored.sql.prepare("PRAGMA table_info(" + table + ")").all().map(col => col.name);
     const insert = restored.sql.prepare("INSERT INTO " + table + " VALUES (" + columns.map(() => "?").join() + ")");
     for (const row of records[table]) insert.run(...columns.map(name => row[name]));
@@ -606,7 +621,9 @@ test("owner inventory and separate media restore the library to fresh isolated b
   assert.deepEqual(copy.media, media);
   assert.equal((await restored.send(draft.src)).status, 404);
   assert.equal((await json(await restored.send("/api/home-cover"), 200)).photo.id, photo.id);
-  assert.equal((await json(await restored.send("/api/albums"), 200)).albums[0].cover, photo.id);
+  const restoredAlbums = (await json(await restored.send("/api/albums"), 200)).albums;
+  assert.equal(restoredAlbums[0].cover, photo.id);
+  assert.equal(restoredAlbums[0].description, "Backup note");
   assert.deepEqual(Buffer.from(await (await restored.send(photo.src)).arrayBuffer()), image);
   restored.objects.delete(photo.id + "/thumb");
   restored.objects.set(crypto.randomUUID() + "/display", source.objects.get(photo.id + "/display"));
@@ -614,3 +631,108 @@ test("owner inventory and separate media restore the library to fresh isolated b
   assert.deepEqual(drift.missing, [photo.id + "/thumb"]);
   assert.equal(drift.media.filter(item => item.orphan).length, 1);
 });
+
+test("album presentation stores per-collection order and plain-text descriptions atomically", async t => {
+  const { send, sql } = fixture(t, legacySql => {
+    legacySql.exec("INSERT INTO albums (id, name) VALUES ('00000000-0000-4000-8000-000000000001', 'Mixed Legacy')");
+    const insert = legacySql.prepare("INSERT INTO photographs (id, details, width, height, published, album_id, created_at) VALUES (?, ?, 2, 2, 1, '00000000-0000-4000-8000-000000000001', ?)");
+    insert.run("10000000-0000-4000-8000-000000000001", "{}", "2024-01-01 00:00:00");
+    insert.run("10000000-0000-4000-8000-000000000002", JSON.stringify({ collection: "oshikatsu" }), "2024-01-02 00:00:00");
+  });
+  const owner = (path, method = "GET", body) => send("/api/photo-admin/" + path, { owner: true, method, body });
+  const mixedId = "00000000-0000-4000-8000-000000000001";
+
+  // Anonymous writes are rejected.
+  assert.equal((await send("/api/photo-admin/albums/presentation", {
+    method: "PUT", body: { collection: "photography", items: [] },
+  })).status, 403);
+
+  const alpha = await json(await owner("albums", "POST", { name: "Alpha", collection: "photography" }), 201);
+  const beta = await json(await owner("albums", "POST", { name: "Beta", collection: "photography" }), 201);
+  const concert = await json(await owner("albums", "POST", { name: "Live Night", collection: "oshikatsu" }), 201);
+  const emptyAlbum = await json(await owner("albums", "POST", { name: "Temp Empty", collection: "photography" }), 201);
+
+  const pAlpha = await json(await owner("photos", "POST", uploadForm({ albumKey: alpha.id, published: true })), 201);
+  const pBeta = await json(await owner("photos", "POST", uploadForm({ albumKey: beta.id, published: true })), 201);
+  const pConcert = await json(await owner("photos", "POST", uploadForm({ albumKey: concert.id, collection: "oshikatsu", published: true })), 201);
+  // Ensure deterministic timestamps so default order is Beta > Alpha > Mixed Legacy.
+  sql.prepare("UPDATE photographs SET created_at = '2025-01-01 00:00:00' WHERE id = ?").run(pAlpha.id);
+  sql.prepare("UPDATE photographs SET created_at = '2025-02-01 00:00:00' WHERE id = ?").run(pBeta.id);
+
+  // Default order preserved when no presentation is configured.
+  const defaultPhoto = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(defaultPhoto.map(a => a.name), ["Beta", "Alpha", "Mixed Legacy"]);
+  assert.equal(defaultPhoto[0].description, undefined);
+
+  // Validation errors: invalid collection, duplicate IDs, >180 chars, unknown album, collection mismatch.
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "invalid", items: [] })).status, 400);
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [{ id: alpha.id }, { id: alpha.id }] })).status, 400);
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [{ id: alpha.id, description: "x".repeat(181) }] })).status, 400);
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [{ id: alpha.id, description: 42 }] })).status, 400);
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [{ id: crypto.randomUUID(), description: "Missing" }] })).status, 404);
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [{ id: concert.id, description: "Wrong collection" }] })).status, 409);
+
+  // Save order & plain-text descriptions for photography (leaving Beta unordered to test stable fallback).
+  const xss = "<script>alert(1)</script> & morning light";
+  await json(await owner("albums/presentation", "PUT", {
+    collection: "photography",
+    items: [
+      { id: mixedId, description: "  Photo side note  " },
+      { id: alpha.id, description: xss },
+      { id: emptyAlbum.id, description: "Will cascade on delete" },
+    ],
+  }), 200);
+
+  // Save independent order & description for oshikatsu on the same legacy mixed album.
+  await json(await owner("albums/presentation", "PUT", {
+    collection: "oshikatsu",
+    items: [
+      { id: concert.id, description: null },
+      { id: mixedId, description: "Concert side note" },
+    ],
+  }), 200);
+
+  const orderedPhoto = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(orderedPhoto.map(a => a.name), ["Mixed Legacy", "Alpha", "Beta"]);
+  assert.equal(orderedPhoto[0].description, "Photo side note");
+  assert.equal(orderedPhoto[1].description, xss);
+  assert.equal(orderedPhoto[1].id, alpha.publicId);
+  assert.equal(orderedPhoto[1].cover, pAlpha.id);
+  assert.equal(orderedPhoto[2].description, undefined);
+
+  const detailAlpha = await json(await send("/api/albums?collection=photography&id=" + alpha.publicId), 200);
+  assert.equal(detailAlpha.description, xss);
+  assert.deepEqual(detailAlpha.photos.map(p => p.id), [pAlpha.id]);
+
+  const orderedOshi = (await json(await send("/api/albums?collection=oshikatsu"), 200)).albums;
+  assert.deepEqual(orderedOshi.map(a => a.name), ["Live Night", "Mixed Legacy"]);
+  assert.equal(orderedOshi[0].description, undefined);
+  assert.equal(orderedOshi[1].description, "Concert side note");
+  assert.equal(orderedOshi[0].cover, pConcert.id);
+
+  // Deleting an empty album cascades its album_presentation row.
+  await json(await owner("albums/" + emptyAlbum.id, "DELETE"), 200);
+  const cascaded = sql.prepare("SELECT * FROM album_presentation WHERE album_id = ?").all(emptyAlbum.id);
+  assert.equal(cascaded.length, 0);
+
+  // Withdrawing last public photo hides album from public list and detail.
+  await json(await owner("photos/" + pAlpha.id, "PATCH", { published: false }), 200);
+  const afterWithdraw = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(afterWithdraw.map(a => a.name), ["Mixed Legacy", "Beta"]);
+  assert.equal((await send("/api/albums?collection=photography&id=" + alpha.publicId)).status, 404);
+
+  // Re-publishing restores it in its saved position with its description.
+  await json(await owner("photos/" + pAlpha.id, "PATCH", { published: true }), 200);
+  const afterRestore = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(afterRestore.map(a => a.name), ["Mixed Legacy", "Alpha", "Beta"]);
+  assert.equal(afterRestore[1].description, xss);
+
+  // Resetting photography does not touch oshikatsu.
+  await json(await owner("albums/presentation", "PUT", { collection: "photography", reset: true }), 200);
+  const afterReset = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(afterReset.map(a => a.name), ["Beta", "Alpha", "Mixed Legacy"]);
+  assert.equal(afterReset.some(a => a.description), false);
+  const oshiStillSet = (await json(await send("/api/albums?collection=oshikatsu"), 200)).albums;
+  assert.equal(oshiStillSet[1].description, "Concert side note");
+});
+

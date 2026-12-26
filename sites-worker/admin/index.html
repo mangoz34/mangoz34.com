@@ -25,7 +25,7 @@
       <p class="section-label"><a href="/photo-admin/shows.html">推し活場次 · Shows</a></p>
       <p class="section-label">LIBRARY</p>
       <nav id="library" aria-label="照片總覽"></nav>
-      <div class="album-header"><p class="section-label">ALBUMS</p><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div>
+      <div class="album-header"><p class="section-label">ALBUMS</p><div class="album-header-actions"><button id="album-order-open" class="subtle icon-button" type="button" aria-label="相簿排序與說明" title="相簿排序與說明">⇅</button><button id="album-new" class="subtle icon-button" type="button" aria-label="新增相簿" title="新增相簿">＋</button></div></div>
       <nav id="albums" aria-label="相簿列表"></nav>
       <div class="cover-panel">
         <p class="section-label">HOMEPAGE COVER</p>
@@ -146,6 +146,19 @@
       <div class="dialog-head"><h2 id="location-dialog-title">批次修改地點</h2><button id="location-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
       <label>地點<input name="location" maxlength="120"></label><small>留空會清除所選照片的地點。</small>
       <button class="primary" type="submit">套用</button>
+    </form>
+  </dialog>
+  <dialog id="album-order-dialog" aria-labelledby="album-order-title">
+    <form id="album-order-form">
+      <div class="dialog-head"><h2 id="album-order-title">相簿排序與說明</h2><button id="album-order-close" class="subtle" type="button" aria-label="關閉">✕</button></div>
+      <label>分類<select id="album-order-collection"><option value="photography">攝影集 · Photography</option><option value="oshikatsu">推し活 · Concert photos</option></select></label>
+      <small>每個分類獨立儲存公開相簿的顯示順序與簡短純文字說明（最多 180 字）。未排序相簿將接續於後，依最新公開照片排序。</small>
+      <div id="album-order-list" aria-label="相簿順序清單"></div>
+      <p id="album-order-status" role="status" aria-live="polite"></p>
+      <div class="order-actions">
+        <button id="album-order-save" class="primary" type="submit">儲存排序與說明</button>
+        <button id="album-order-reset" class="subtle" type="button">重設為預設順序</button>
+      </div>
     </form>
   </dialog>
 </body>

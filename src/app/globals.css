@@ -484,8 +484,10 @@ a.editorial-photo { cursor:zoom-in; }
 .album-shelf a { display:grid; align-content:start; gap:5px; overflow-wrap:anywhere; }
 .album-shelf img { width:100%; aspect-ratio:4/3; height:auto; object-fit:cover; margin-bottom:8px; background:var(--surface); }
 .album-shelf span { font-size:clamp(16px,1.4vw,20px); font-weight:500; letter-spacing:-.025em; }
+.album-shelf-desc { margin:0; color:var(--muted); font-size:var(--type-small); line-height:1.45; }
 .album-shelf a:focus-visible,.show-album:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .album-hero { overflow-wrap:anywhere; }
+.album-description { margin:0 0 var(--space-3); max-width:58ch; color:var(--muted); font-size:var(--type-body); line-height:1.6; overflow-wrap:anywhere; }
 .album-hero input { max-width:100%; border-bottom:1px solid var(--line); }
 .live-archive .show-album { display:grid; gap:4px; width:fit-content; max-width:100%; text-decoration:none; }
 .live-archive .show-album span,.live-archive .show-album + a { font:13px/1.6 var(--font-mono),monospace; }

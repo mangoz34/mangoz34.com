@@ -221,26 +221,42 @@ async function publicAlbums(env, params) {
   const key = params.get("id");
   if (key !== null) {
     if (!/^[a-f0-9]{24}$/.test(key)) throw new RequestError("Album not found.", 404);
-    const { results } = await env.DB.prepare(`SELECT p.*, a.name AS album_name
+    const { results } = await env.DB.prepare(`SELECT p.*, a.name AS album_name,
+      COALESCE(ap.description, '') AS album_description
       FROM albums a JOIN photographs p ON p.album_id = a.id
+      LEFT JOIN album_presentation ap ON ap.album_id = a.id AND ap.collection = ?
       WHERE a.public_id = ? AND p.published = 1 AND ${photoCollection} = ?
-      ORDER BY p.created_at DESC, p.id DESC`).bind(key, collection).all();
+      ORDER BY p.created_at DESC, p.id DESC`).bind(collection, key, collection).all();
     if (!results.length) throw new RequestError("Album not found.", 404);
-    return json({ name: results[0].album_name, photos: results.map(row => dto(row)) });
+    const description = results[0].album_description;
+    return json({
+      name: results[0].album_name,
+      ...(description ? { description } : {}),
+      photos: results.map(row => dto(row)),
+    });
   }
   await initializeAlbumLinks(env);
   // Only published members participate, including when the chosen cover moves or goes private.
   const { results } = await env.DB.prepare(`WITH visible AS (
     SELECT a.public_id AS id, a.name, p.id AS cover,
+      COALESCE(ap.description, '') AS description,
+      ap.position AS position,
       count(*) OVER (PARTITION BY a.id) AS count,
       max(p.created_at) OVER (PARTITION BY a.id) AS latest,
       row_number() OVER (PARTITION BY a.id ORDER BY (c.photo_id = p.id) DESC, p.created_at DESC, p.id DESC) AS rank
     FROM albums a JOIN photographs p ON p.album_id = a.id
     LEFT JOIN album_covers c ON c.album_id = a.id AND c.collection = ?
+    LEFT JOIN album_presentation ap ON ap.album_id = a.id AND ap.collection = ?
     WHERE a.public_id IS NOT NULL AND p.published = 1 AND ${photoCollection} = ?
-  ) SELECT id, name, cover, count FROM visible WHERE rank = 1 ORDER BY latest DESC, name`)
-    .bind(collection, collection).all();
-  return json({ albums: results });
+  ) SELECT id, name, cover, count, description FROM visible WHERE rank = 1
+    ORDER BY (position IS NULL), position ASC, latest DESC, name`)
+    .bind(collection, collection, collection).all();
+  return json({
+    albums: results.map(({ description, ...row }) => ({
+      ...row,
+      ...(description ? { description } : {}),
+    })),
+  });
 }
 
 async function setAlbumCover(request, env, id) {
@@ -325,9 +341,62 @@ function albumName(value) {
 async function listAlbums(env) {
   const { results } = await env.DB.prepare(`SELECT a.id, a.name, a.collection, a.public_id AS publicId,
     (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='photography') AS photographyCover,
-    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuCover
+    (SELECT photo_id FROM album_covers WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuCover,
+    (SELECT position FROM album_presentation WHERE album_id=a.id AND collection='photography') AS photographyPosition,
+    COALESCE((SELECT description FROM album_presentation WHERE album_id=a.id AND collection='photography'), '') AS photographyDescription,
+    (SELECT position FROM album_presentation WHERE album_id=a.id AND collection='oshikatsu') AS oshikatsuPosition,
+    COALESCE((SELECT description FROM album_presentation WHERE album_id=a.id AND collection='oshikatsu'), '') AS oshikatsuDescription
     FROM albums a ORDER BY a.name COLLATE NOCASE, a.id`).all();
   return json({ albums: results });
+}
+
+async function writeAlbumPresentation(request, env) {
+  const input = await bodyJson(request, 65536);
+  const collection = parseCollection(input.collection, "");
+  if (!collection) throw new RequestError("Invalid collection.");
+  if (input.reset === true) {
+    await env.DB.prepare("DELETE FROM album_presentation WHERE collection = ?").bind(collection).all();
+    return json({ collection, reset: true });
+  }
+  if (!Array.isArray(input.items) || input.items.length > 500) {
+    throw new RequestError("Invalid album presentation list.");
+  }
+  const seen = new Set();
+  const entries = [];
+  for (const raw of input.items) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new RequestError("Invalid album entry.");
+    const id = raw.id;
+    if (typeof id !== "string" || !/^[0-9a-f-]{32,36}$/.test(id)) throw new RequestError("Invalid album.");
+    if (seen.has(id)) throw new RequestError("相簿順序中包含重複項目。");
+    seen.add(id);
+    const descRaw = raw.description == null ? "" : raw.description;
+    if (typeof descRaw !== "string") throw new RequestError("相簿說明必須為純文字。");
+    const description = descRaw.trim();
+    if (description.length > 180) throw new RequestError("相簿說明上限為 180 字。");
+    entries.push({ id, description });
+  }
+  if (entries.length) {
+    const placeholders = entries.map(() => "?").join(",");
+    const { results } = await env.DB.prepare(
+      `SELECT id, collection FROM albums WHERE id IN (${placeholders})`,
+    ).bind(...entries.map(item => item.id)).all();
+    const byId = new Map(results.map(row => [row.id, row]));
+    for (const item of entries) {
+      const album = byId.get(item.id);
+      if (!album) throw new RequestError("找不到指定的相簿。", 404);
+      checkAlbum(album, collection);
+    }
+  }
+  const statements = [
+    env.DB.prepare("DELETE FROM album_presentation WHERE collection = ?").bind(collection),
+    ...entries.map((item, position) =>
+      env.DB.prepare(
+        "INSERT INTO album_presentation (album_id, collection, position, description) VALUES (?, ?, ?, ?)",
+      ).bind(item.id, collection, position, item.description),
+    ),
+  ];
+  await env.DB.batch(statements);
+  return json({ collection, count: entries.length });
 }
 
 // Idempotent data backfill, explicitly executed only by the owner after the schema migration.
@@ -649,7 +718,7 @@ async function sharePage(url, env, filename) {
 
 // D1 rows and media inventory are private. Media bytes require a separate backup.
 async function exportLibrary(env) {
-  const tables = ["albums", "photographs", "photo_settings", "album_covers", "flights", "live_shows"];
+  const tables = ["albums", "photographs", "photo_settings", "album_covers", "album_presentation", "flights", "live_shows"];
   const batches = await env.DB.batch(tables.map(name => env.DB.prepare("SELECT * FROM " + name)));
   const records = Object.fromEntries(tables.map((name, i) => [name, batches[i].results]));
   const expected = new Set(records.photographs.flatMap(({ id }) => [id + "/display", id + "/thumb"]));
@@ -674,7 +743,7 @@ async function exportLibrary(env) {
       }
     }
   }
-  const response = json({ format: 1, schema: "0004", created: new Date().toISOString(),
+  const response = json({ format: 1, schema: "0005", created: new Date().toISOString(),
     records, media, missing: [...expected], scannedBucket: Boolean(env.BUCKET.list) });
   response.headers.set("Content-Disposition", 'attachment; filename="private-library.json"');
   return response;
@@ -738,6 +807,7 @@ async function handle(request, env) {
       if (request.method === "GET") return listAlbums(env);
       if (request.method === "POST") return writeAlbum(request, env);
     }
+    if (path === "/api/photo-admin/albums/presentation" && request.method === "PUT") return writeAlbumPresentation(request, env);
     if (path === "/api/photo-admin/albums/import" && request.method === "POST") return importLegacyAlbums(env);
     const album = path.match(albumPath);
     if (album && ["PATCH", "DELETE"].includes(request.method)) return writeAlbum(request, env, album[1]);
