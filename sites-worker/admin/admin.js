@@ -66,8 +66,8 @@ function jsonRequest(path, method, body = {}) {
 function confirmDiscard() {
   return !dirty || confirm("尚有未儲存的照片資訊，確定捨棄變更？");
 }
-function albumLabel(key) {
-  return albums.find(album => album.id === key)?.name ?? "未分類";
+function albumLabel(key, list = albums) {
+  return list.find(album => album.id === key)?.name ?? "未分類";
 }
 function currentPhoto() { return photos.find(photo => photo.id === activeId); }
 
@@ -309,9 +309,9 @@ $("#cover-clear").addEventListener("click",()=>void changeCover(null));
 $("#select-all").addEventListener("click",()=>{selected = new Set(viewPhotos().map(photo=>photo.id)); renderGrid();});
 $("#clear-selection").addEventListener("click",()=>{selected.clear();renderGrid();});
 for (const id of ["#sort","#visibility-filter"]) $(id).addEventListener("change",()=>{renderGrid();});
-function bulkChange(action, values) {
+function bulkChange(action, values, list = albums) {
   switch (action) {
-    case "move": return "移至「" + albumLabel(values.albumKey) + "」";
+    case "move": return "移至「" + albumLabel(values.albumKey, list) + "」";
     case "visibility": return values.published ? "設為公開" : "設為不公開";
     case "location": return values.location ? "地點改為「" + values.location + "」" : "清除地點";
     case "delete": return "永久刪除照片與檔案，此操作無法復原";
@@ -326,21 +326,68 @@ function applied(action, values, photo) {
   return (photo.location || "") === values.location;
 }
 
-async function bulk(action, values = {}, ids = [...selected]) {
+async function bulk(action, values = {}, ids = [...selected], retrying = false) {
   if (processing || !ids.length) return;
   ids = [...new Set(ids)];
-  const before = new Map(photos.map(photo => [photo.id, photo]));
-  const target = action === "move" && albums.find(a => a.id === values.albumKey);
-  if (action === "move" && values.albumKey && !target) return message("目標相簿已不存在。", true);
+  let latestPhotos = photos, latestAlbums = albums;
+  const report = $("#batch-report");
+  const retryButton = $("#retry-failed");
+  if (retrying) {
+    setBusy(true);
+    message("正在核對最新照片狀態…");
+    try {
+      const [p, a] = await Promise.all([
+        request("/photos"),
+        action === "move" ? request("/albums") : null,
+      ]);
+      latestPhotos = p.photos;
+      if (a) latestAlbums = a.albums;
+    } catch {
+      setBusy(false);
+      return message("無法核對最新照片狀態，請稍後重試。", true);
+    }
+  }
+  const before = new Map(latestPhotos.map(photo => [photo.id, photo]));
+  if (retrying) {
+    ids = ids.filter(id => before.has(id) && !applied(action, values, before.get(id)));
+    if (!ids.length) {
+      report.hidden = true;
+      $("#batch-errors").replaceChildren();
+      retryButton.hidden = true;
+      retryButton.onclick = null;
+      if (!dirty) {
+        photos = latestPhotos;
+        albums = latestAlbums;
+        if (cover && !photos.some(photo => photo.id === cover.id)) cover = null;
+        if (!["all", "photography", "oshikatsu", "unsorted"].includes(view) && !albums.some(album => album.id === view)) view = "all";
+        if (!currentPhoto() || !viewPhotos().some(photo => photo.id === activeId)) activeId = null;
+        selected = new Set([...selected].filter(id => photos.some(photo => photo.id === id)));
+      }
+      setBusy(false);
+      if (!dirty) render();
+      return message("沒有待重試的項目，原失敗照片已完成或已不存在。");
+    }
+  }
+  const target = action === "move" && latestAlbums.find(a => a.id === values.albumKey);
+  if (action === "move" && values.albumKey && !target) {
+    if (retrying) setBusy(false);
+    return message("目標相簿已不存在。", true);
+  }
   if (target?.collection && ids.some(id => before.get(id)?.collection !== target.collection)) {
+    if (retrying) setBusy(false);
     return message("選取的照片與相簿分類不同，請先調整照片分類。", true);
   }
-  const change = bulkChange(action, values);
-  if (!confirmDiscard() || !confirm(`將對 ${ids.length} 張照片執行「${change}」。確定繼續？`)) return;
-  const report = $("#batch-report");
+  const change = bulkChange(action, values, latestAlbums);
+  if (!confirmDiscard() || !confirm(`將對 ${ids.length} 張照片執行「${change}」。確定繼續？`)) {
+    if (retrying) {
+      setBusy(false);
+      message("已取消重試。");
+    }
+    return;
+  }
   report.hidden = true;
   dirty = false;
-  setBusy(true);
+  if (!processing) setBusy(true);
   const errors = new Map();
   try {
     for (let offset = 0; offset < ids.length; offset += 50) {
@@ -369,11 +416,14 @@ async function bulk(action, values = {}, ids = [...selected]) {
         entry.textContent = `${before.get(id)?.title || "未命名"} · ${id} — ${reason}`;
         list.append(entry);
       }
-      const button = $("#retry-failed");
-      button.hidden = !retry.length;
-      button.textContent = `只重試失敗的 ${retry.length} 張 · ${change}`;
-      button.onclick = () => void bulk(action, values, retry);
+      retryButton.hidden = !retry.length;
+      retryButton.textContent = `只重試失敗的 ${retry.length} 張 · ${change}`;
+      retryButton.onclick = () => void bulk(action, values, retry, true);
       report.hidden = false;
+    } else {
+      $("#batch-errors").replaceChildren();
+      retryButton.hidden = true;
+      retryButton.onclick = null;
     }
   } catch {
     message("無法核對更新結果，請重新整理並檢查照片後再操作。", true);

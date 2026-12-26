@@ -65,7 +65,17 @@ def check(page):
     assert len(photos) == 1 and not photos[0]["published"]
     assert api.get(VISITOR + photos[0]["src"]).status == 404
     assert api.get(API + "/export").json()["missing"] == []
-    page.on("dialog", lambda dialog: dialog.accept())
+    dialogs = []
+    accept_dialog = [True]
+
+    def handle_dialog(dialog):
+        dialogs.append(dialog.message)
+        if accept_dialog[0]:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    page.on("dialog", handle_dialog)
     page.locator("#select-all").click()
     page.locator("#make-public").click()
     expect(page.locator("#status")).to_contain_text("完成 1 / 1")
@@ -104,6 +114,60 @@ def check(page):
     page.locator("#retry-failed").press("Enter")
     expect(page.locator("#status")).to_contain_text("完成 1 / 1")
     assert batches[1] == batches[0][1:] and len(batches) == 2
+    page.unroute(API + "/bulk")
+    page.locator("#select-all").click()
+    page.locator("#make-private").click()
+    expect(page.locator("#status")).to_contain_text("完成 2 / 2")
+    # Simulate another tab finishing failed items: verify count update, cancel, read failure, and stale retry.
+    stale_posts = []
+    failed_ids = []
+
+    def fail_once(route):
+        data = route.request.post_data_json
+        if not failed_ids:
+            failed_ids.extend(data["ids"])
+            assert len(failed_ids) == 2
+            route.abort()
+        else:
+            stale_posts.append(data["ids"])
+            route.continue_()
+
+    page.route(API + "/bulk", fail_once)
+    page.locator("#select-all").click()
+    page.locator("#make-public").click()
+    expect(page.locator("#batch-errors li")).to_have_count(2)
+    assert api.post(API + "/bulk", data={"action": "visibility", "ids": failed_ids[:1], "published": True}).ok
+    dialogs.clear()
+    accept_dialog[0] = False
+    page.locator("#retry-failed").click()
+    expect(page.locator("#status")).to_contain_text("已取消重試")
+    assert dialogs and "將對 1 張照片" in dialogs[-1]
+    assert stale_posts == []
+    expect(page.locator("#retry-failed")).to_be_visible()
+    expect(page.locator("#retry-failed")).to_be_enabled()
+    accept_dialog[0] = True
+    assert api.post(API + "/bulk", data={"action": "visibility", "ids": failed_ids[1:], "published": True}).ok
+
+    def fail_read(route):
+        if route.request.method == "GET":
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route(API + "/photos", fail_read)
+    page.locator("#retry-failed").click()
+    expect(page.locator("#status")).to_contain_text("無法核對最新照片狀態")
+    expect(page.locator("#status")).to_have_attribute("data-error", "true")
+    expect(page.locator("#retry-failed")).to_be_visible()
+    expect(page.locator("#retry-failed")).to_be_enabled()
+    assert stale_posts == []
+    page.unroute(API + "/photos")
+    dialogs.clear()
+    page.locator("#retry-failed").click()
+    expect(page.locator("#batch-report")).to_be_hidden()
+    expect(page.locator("#status")).to_contain_text("沒有待重試的項目")
+    expect(page.locator("#status")).to_have_attribute("data-error", "false")
+    assert stale_posts == [] and dialogs == []
     page.unroute(API + "/bulk")
     page.locator("#select-all").click()
     page.locator("#make-private").click()
