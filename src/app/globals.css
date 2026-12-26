@@ -253,6 +253,7 @@ nav,.links { display:flex; align-items:center; gap:20px; flex-wrap:wrap; } nav {
   margin:0;
   cursor:default;
 }
+.lightbox-image[hidden] { display:none; }
 .lightbox-caption {
   flex:none;
   max-height:50cqh;

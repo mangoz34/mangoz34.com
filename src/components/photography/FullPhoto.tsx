@@ -13,6 +13,7 @@ interface FullPhotoProps {
 export default function FullPhoto({ photo, onRetrySuccess }: FullPhotoProps) {
   const [status, setStatus] = useState<"ready" | "error" | "retrying">("ready");
   const [attempt, setAttempt] = useState(0);
+  const attemptRef = useRef(0);
   const retryRef = useRef<HTMLButtonElement>(null);
   const mountedRef = useRef(true);
 
@@ -25,12 +26,14 @@ export default function FullPhoto({ photo, onRetrySuccess }: FullPhotoProps) {
 
   function handleRetry() {
     if (status !== "error") return;
-    setAttempt((value) => value + 1);
+    const next = attemptRef.current + 1;
+    attemptRef.current = next;
+    setAttempt(next);
     setStatus("retrying");
   }
 
   function handleLoad(eventAttempt: number) {
-    if (!mountedRef.current || eventAttempt !== attempt) return;
+    if (!mountedRef.current || eventAttempt !== attemptRef.current) return;
     if (status === "retrying") {
       const keepFocusInside = document.activeElement === retryRef.current;
       setStatus("ready");
@@ -39,7 +42,7 @@ export default function FullPhoto({ photo, onRetrySuccess }: FullPhotoProps) {
   }
 
   function handleError(eventAttempt: number) {
-    if (!mountedRef.current || eventAttempt !== attempt) return;
+    if (!mountedRef.current || eventAttempt !== attemptRef.current) return;
     setStatus("error");
   }
 

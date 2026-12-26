@@ -240,6 +240,27 @@ def check_adjacent(page, save_data):
     page.keyboard.press("Escape")
 
 
+def wait_image_loaded(page, expected_src):
+    state = page.wait_for_function(
+        """(expectedSrc) => {
+            const dialog = document.querySelector('dialog[open]');
+            if (!dialog) return false;
+            const err = dialog.querySelector('.lightbox-error');
+            if (err && !dialog.querySelector('.lightbox-image[hidden]')) return { error: true };
+            const img = dialog.querySelector('.lightbox-image');
+            if (!img || img.hidden) return false;
+            const src = img.getAttribute('src') || '';
+            if (!src.endsWith(expectedSrc)) return false;
+            if (!img.complete) return false;
+            return { error: false, naturalWidth: img.naturalWidth, src };
+        }""",
+        arg=expected_src,
+        timeout=5000,
+    ).json_value()
+    assert not state["error"], f"Image {expected_src} failed instead of loading: {state}"
+    assert state["naturalWidth"] > 0, f"Image {expected_src} decoded with naturalWidth=0: {state}"
+
+
 def check_full_photo_retry(page):
     frames = [
         dict(id=f"retry-{i}", title=f"Retry {i}", alt=f"Retry frame {i}",
@@ -289,6 +310,11 @@ def check_full_photo_retry(page):
     expect(retry).to_be_focused()
     expect(retry).to_have_attribute("aria-disabled", "true")
     expect(dialog.locator(".lightbox-error [role='status']")).to_contain_text("Loading")
+    # Retrying hidden image must not take layout space (display: none overrides display: block).
+    hidden_box = dialog.locator(".lightbox-image").evaluate(
+        "el => ({ hidden: el.hidden, display: getComputedStyle(el).display, height: el.getBoundingClientRect().height, width: el.getBoundingClientRect().width })"
+    )
+    assert hidden_box == {"hidden": True, "display": "none", "height": 0, "width": 0}, hidden_box
     page.keyboard.press("Enter")
     assert len(pending) == 1, f"Duplicate Enter triggered extra request: {len(pending)}"
     assert requests == ["0", "0"], f"Adjacent preload or duplicate request while retrying: {requests}"
@@ -309,9 +335,7 @@ def check_full_photo_retry(page):
     pending.pop().fulfill(status=200, content_type="image/svg+xml",
                           headers={"Cache-Control": "no-store"}, body=good_svg)
     expect(retry).to_have_count(0)
-    image = dialog.locator(".lightbox-image")
-    expect(image).to_be_visible()
-    assert image.evaluate("el => el.naturalWidth > 0")
+    wait_image_loaded(page, "/photo-media/0/display")
     expect(close_btn).to_be_focused()
     assert page.url == initial_url
     assert page.evaluate("history.length") == initial_history
@@ -333,8 +357,7 @@ def check_full_photo_retry(page):
     pending.pop().fulfill(status=200, content_type="image/svg+xml",
                           headers={"Cache-Control": "no-store"}, body=good_svg)
     expect(retry).to_have_count(0)
-    expect(image).to_be_visible()
-    assert image.evaluate("el => el.naturalWidth > 0")
+    wait_image_loaded(page, "/photo-media/1/display")
     expect(next_btn).to_be_focused()
     page.keyboard.press("Escape")
     expect(opener1).to_be_focused()
@@ -350,8 +373,7 @@ def check_full_photo_retry(page):
     stale_route = pending.pop()
     next_btn.click()
     expect(dialog).to_have_accessible_name("Retry 3")
-    expect(image).to_be_visible()
-    assert image.evaluate("el => el.naturalWidth > 0")
+    wait_image_loaded(page, "/photo-media/3/display")
     assert "?photo=retry-3" in page.url
     copy_btn = button(page, "Copy link")
     copy_btn.focus()
