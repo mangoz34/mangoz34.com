@@ -158,20 +158,137 @@ def check_retry(page, path, endpoint, label, target, data, move_away=False):
     page.unroute(ORIGIN + endpoint, delay)
 
 
+def check_copy(page):
+    # Real controls, isolated clipboard. Complete the pending write after switching frames.
+    page.add_init_script("""Object.defineProperty(navigator, "clipboard", {value: {
+      writeText: text => {
+        window.copies.push(text);
+        return new Promise((resolve, reject) => {window.finish = ok => ok ? resolve() : reject()});
+      }
+    }}); window.copies = []""")
+    album = ORIGIN + "/album/?collection=oshikatsu&id=" + ALBUM
+    page.goto(album)
+    trigger = button(page, "Copy album link")
+    trigger.press("Enter")
+    expect(trigger).to_have_attribute("aria-disabled", "true")
+    page.keyboard.press("Enter")
+    assert page.evaluate("copies") == [album]
+    page.evaluate("finish(false)")
+    field = page.get_by_label("Album link", exact=True)
+    expect(field).to_be_focused()
+    expect(field).to_have_value(album)
+    assert field.evaluate("el => el.selectionEnd - el.selectionStart === el.value.length")
+    trigger.press("Enter")
+    page.evaluate("finish(true)")
+    expect(page.get_by_text("Copied", exact=True)).to_have_count(1)
+    expect(field).to_have_count(0)
+    page.locator(".photo-trigger").first.press("Enter")
+    copy = button(page, "Copy link")
+    copy.press("Enter")
+    expect(copy).to_have_attribute("aria-disabled", "true")
+    page.keyboard.press("ArrowRight")
+    expect(page.get_by_role("dialog")).to_have_accessible_name("Frame 2")
+    page.evaluate("finish(false)")
+    photo_field = page.get_by_label("Photo link", exact=True)
+    expect(photo_field).to_have_count(0)
+    copy.press("Enter")
+    page.evaluate("finish(false)")
+    expect(photo_field).to_have_value(album + "&photo=fixture-2")
+    expect(photo_field).to_be_focused()
+    page.keyboard.press("ArrowLeft")
+    expect(page.get_by_role("dialog")).to_have_accessible_name("Frame 2")
+    page.keyboard.press("Escape")
+    expect(page.locator(".photo-trigger").first).to_be_focused()
+
+
+def check_city_share(page, browser, errors):
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(
+        json={"photos": [dict(f, location="Tokyo, JP") for f in FRAMES]}))
+    page.goto(ORIGIN + "/photography/")
+    page.locator(".map-index button").first.press("Enter")
+    expect(button(page, "Clear location filter")).to_be_visible()
+    button(page, "Masonry").press("ArrowRight")
+    page.locator(".album-tab").nth(1).press("Space")
+    opener = page.locator(".photo-trigger").first
+    opener.focus()
+    scroll = page.evaluate("scrollY")
+    opener.press("Enter")
+    button(page, "Copy link").press("Enter")
+    url = ORIGIN + "/photography/?photo=fixture-1"
+    assert page.evaluate("copies") == [url]
+    page.evaluate("finish(true)")
+    expect(page.locator(".photo-share [role=status]")).to_have_text("Copied")
+    page.go_back()
+    expect(opener).to_be_focused()
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+    expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
+    assert "place=1850147" in page.url
+    assert abs(page.evaluate("scrollY") - scroll) < 2
+    fresh = fixture_page(browser, errors)
+    fresh.goto(url)
+    expect(fresh.get_by_role("dialog")).to_have_accessible_name("Frame 1")
+    expect(fresh.get_by_role("dialog")).to_have_accessible_description("Photograph 1 of 3")
+    fresh.close()
+
+
+def check_flight_refresh(page):
+    pending = []
+    endpoint = ORIGIN + "/api/flights?view=log"
+    page.route(endpoint, lambda route: pending.append(route))
+    with page.expect_request(endpoint):
+        page.goto(ORIGIN + "/journal/")
+    expect(page.get_by_text("Loading flights…")).to_be_visible()
+    pending.pop().fulfill(status=500, body="")
+    retry = button(page, "Try again")
+    with page.expect_request(endpoint):
+        retry.press("Enter")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    pending.pop().fulfill(status=500, body="")
+    expect(retry).to_be_enabled()
+    expect(retry).to_be_focused()
+    assert not pending
+    button(page, "System theme").focus()
+    page.unroute(endpoint)
+    page.route(endpoint, lambda route: route.fulfill(json={"routes": [], "entries": []}))
+    with page.expect_response(endpoint):
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    expect(page.get_by_text("No flights to show yet.")).to_be_visible()
+    expect(button(page, "System theme")).to_be_focused()
+    page.unroute(endpoint)
+
+
+def fixture_page(browser, errors):
+    page = browser.new_page(has_touch=True, reduced_motion="reduce", service_workers="block")
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(7000)
+    page.route("**/*", respond)
+    return page
+
+
 def main():
     assert (OUT / "photography/index.html").exists(), "Run npm run build first"
     assert not (OUT / "design").exists()
     with sync_playwright() as pw:
         options = {"executable_path": os.environ["CHROMIUM_PATH"]} if os.getenv("CHROMIUM_PATH") else {}
         browser = pw.chromium.launch(**options)
-        page = browser.new_page(has_touch=True, reduced_motion="reduce", service_workers="block")
         errors = []
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        page.set_default_timeout(7000)
-        page.route("**/*", respond)
+        # Same-URL navigation can restore the previous filter from history.state.
         for width in (375, 768, 1440):
+            page = fixture_page(browser, errors)
             check_gallery(page, width)
+            page.close()
             print(f"Gallery interaction checks passed at {width}px", flush=True)
+        page = fixture_page(browser, errors)
+        check_copy(page)
+        check_city_share(page, browser, errors)
+        page.close()
+        print("Sharing and Back checks passed", flush=True)
+        page = fixture_page(browser, errors)
+        check_flight_refresh(page)
+        for moved in (False, True):
+            check_retry(page, "/journal/", "/api/flights?view=log", "Try again",
+                        "#flight-log-title", {"routes": [], "entries": []}, moved)
         check_retry(page, "/photography/", "/api/albums?collection=photography",
                     "Retry albums", "#albums", {"albums": [
                         {"id": ALBUM, "name": "Test", "count": 1, "cover": "example"}]})

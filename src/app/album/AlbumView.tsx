@@ -8,7 +8,7 @@ import GalleryLayoutSwitch from "../../components/photography/GalleryLayoutSwitc
 import { albumHref, type PhotoCollection } from "../../components/photography/galleryNavigation";
 import SectionHead from "../../components/ui/SectionHead";
 import { useRetry } from "../../components/ui/useRetry";
-import Button from "../../components/ui/Button";
+import CopyAction from "../../components/ui/CopyAction";
 
 interface AlbumData { name: string; photos: PhotoItem[] }
 
@@ -24,7 +24,6 @@ function Album({ id, collection }: { id: string; collection: PhotoCollection }) 
   const [album, setAlbum] = useState<AlbumData>();
   const { attempt, feedback, fail, succeed } = useRetry({ headingId: "album-title" });
   const [contact, setContact] = useState(false);
-  const [copy, setCopy] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -51,27 +50,14 @@ function Album({ id, collection }: { id: string; collection: PhotoCollection }) 
     return () => { document.title = previous; };
   }, [album]);
 
-  useEffect(() => {
-    if (copy !== "Copied") return;
-    const timer = setTimeout(() => setCopy(""), 2000);
-    return () => clearTimeout(timer);
-  }, [copy]);
-
-  async function share() {
-    const url = new URL(href, location.origin).href;
-    try { await navigator.clipboard.writeText(url); setCopy("Copied"); }
-    catch { setCopy(url); }
-  }
-
   return (
     <>
       <section className="hero page-hero album-hero">
         <p className="eyebrow"><a href={`/${collection}/#albums`}>← {collection === "oshikatsu" ? "推し活" : "Photography"}</a></p>
         <h1 id="album-title" tabIndex={-1}>{album?.name ?? "Album"}</h1>
         {album ? <div className="about-links">
-          <Button onClick={share}>Copy album link</Button>
-          <span role="status">{copy === "Copied" ? copy : ""}</span>
-          {copy && copy !== "Copied" && <input aria-label="Album link" readOnly value={copy} onFocus={e => e.target.select()} />}
+          <CopyAction label="Copy album link" fieldLabel="Album link" target={href}
+            getText={() => new URL(href, location.origin).href} />
         </div> : feedback ?? <p role="status">Loading album…</p>}
       </section>
       {album && <section className="section" aria-label="Album photos">

@@ -22,8 +22,8 @@ export function useRetry({ headingId, fallbackId, label = "Retry" }: RetryOption
     setError(message);
     setPending(false);
   }, []);
-  const succeed = useCallback(() => {
-    restore.current = !!button.current && document.activeElement === button.current;
+  const succeed = useCallback(({ restoreFocus = true } = {}) => {
+    restore.current = restoreFocus && !!button.current && document.activeElement === button.current;
     setError("");
     setPending(false);
   }, []);

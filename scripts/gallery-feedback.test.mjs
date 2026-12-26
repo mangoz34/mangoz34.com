@@ -265,3 +265,18 @@ test("EmptyState renders confirmed empty copy and preserves distinct unavailable
   assert.match(unavailableHtml, /<p role="status">Photo unavailable\.<\/p>/);
   assert.doesNotMatch(unavailableHtml, /No photos yet\./);
 });
+
+test("copy actions share a single status and keep native icon and text triggers", () => {
+  const CopyAction = transpileTsx("src/components/ui/CopyAction.tsx", {
+    "./Button": buttonMod, "./IconButton": iconButtonMod,
+  }).default;
+  for (const icon of [true, false]) {
+    const html = renderToStaticMarkup(React.createElement(CopyAction, {
+      label: "Copy link", fieldLabel: "Link", target: "abc", icon,
+      getText: () => { throw new Error("URL resolved before activation"); },
+    }));
+    assert.equal(html.match(/role="status"/g)?.length, 1);
+    assert.match(html, icon ? /aria-label="Copy link"/ : />Copy link<\/button>/);
+    assert.doesNotMatch(html, /<input|Copied/);
+  }
+});

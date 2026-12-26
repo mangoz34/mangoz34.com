@@ -70,3 +70,8 @@ test("copied album photos keep the stable album and collection only", () => {
   const base = "https://example.org/album/?collection=oshikatsu&id=0123456789abcdef12345678";
   assert.equal(photoLink(base + "&place=abc&photo=old#gallery", "frame"), base + "&photo=frame");
 });
+
+test("an invalid album context cannot introduce a private key into copied photo links", () => {
+  const url = "https://example.org/album/?collection=oshikatsu&id=private&albumKey=secret#gallery";
+  assert.equal(photoLink(url, "photo 1"), "https://example.org/photography/?photo=photo+1");
+});
