@@ -109,7 +109,7 @@ export default function PreviewGallery() {
       >
         <GalleryLayoutSwitch contact={contact} onChange={setContact} />
       </SectionHead>
-      <p className="muted">These are local test illustrations, not portfolio photographs.</p>
+      <p className="muted">Mixed omits camera and date fields. Long metadata tests wrapping. Switch from Error to Recovered to keep the same album and layout.</p>
       <SegmentedControl
         label="Fixture size"
         className={styles.fixtures}
