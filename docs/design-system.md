@@ -183,3 +183,7 @@ Flight Log retains its loaded routes on refresh errors. Its retry action uses th
 ### Native fields
 
 Use the native airport select and one read-only field inside CopyAction. Apply `ui-field` for minimum size, palette, keyboard outline and disabled treatment. Keep width constraints in the consuming layout. The overlay overrides the focus color. Neither control currently needs a wrapper. The separate owner editor keeps its own assets.
+
+### Editorial type
+
+Use the shared metadata size for dates, indexes, label counts and the viewer counter. Live Archive and Contact Sheet share a monospaced year treatment with distinct sizes. Keep the smaller contact captions and viewer fit rules in the gallery. The Journal intro and About portrait have different content structures from PageIntro. Reuse SectionHead when headings have adjacent controls.

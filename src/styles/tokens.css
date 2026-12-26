@@ -16,6 +16,13 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-10: 40px;
+  --type-meta: 12px;
+  --type-detail: 13px;
+  --type-small: 14px;
+  --type-body-small: 15px;
+  --type-subheading: 18px;
+  --tracking-label: .04em;
+  --tracking-heading: -.035em;
   --motion-control: 220ms;
   --motion-reveal: 780ms;
   --ease-reveal: cubic-bezier(.22,1,.36,1);

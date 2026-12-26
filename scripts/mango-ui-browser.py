@@ -158,6 +158,28 @@ def check_retry(page, path, endpoint, label, target, data, move_away=False):
     page.unroute(ORIGIN + endpoint, delay)
 
 
+def check_gallery_breakpoints(page):
+    photos = [dict(f, takenAt=date, title="Long title " * 9) for f, date in
+              zip(FRAMES, ("2026-05-12", "2025-05-11", None))]
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json={"photos": photos}))
+    page.goto(ORIGIN + "/photography/")
+    grid = page.locator(".photo-grid")
+    expect(page.locator(".photo-trigger")).to_have_count(3)
+    for width in (419, 420, 421, 649, 650, 651, 799, 800, 801):
+        page.set_viewport_size({"width": width, "height": 812})
+        button(page, "Masonry").press("Enter")
+        columns = grid.evaluate("el => getComputedStyle(el).getPropertyValue('--columns')")
+        assert int(columns) == (1 if width <= 420 else 2 if width <= 800 else 3)
+        button(page, "Contact Sheet").press("Enter")
+        expect(page.locator(".sheet-year")).to_have_count(3)
+        years = page.locator(".sheet-year").all_text_contents()
+        assert all(s.startswith(year) for s, year in zip(years, ("2026", "2025", "Undated")))
+        tracks = grid.evaluate("el => getComputedStyle(el).gridTemplateColumns.split(' ').length")
+        assert tracks == (3 if width <= 650 else 5)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.unroute(ORIGIN + "/api/gallery")
+
+
 def check_field(field):
     assert field.evaluate("""el => {
         const bounds = el.getBoundingClientRect();
@@ -309,6 +331,7 @@ def main():
             page.close()
             print(f"Gallery interaction checks passed at {width}px", flush=True)
         page = fixture_page(browser, errors)
+        check_gallery_breakpoints(page)
         page.set_viewport_size({"width": 375, "height": 812})
         check_airport(page)
         check_copy(page)
