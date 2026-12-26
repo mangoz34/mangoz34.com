@@ -33,6 +33,7 @@ export default function PhotoLightbox({
   const figureRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const swipe = useRef(0);
   const touchStart = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < photos.length;
@@ -69,8 +70,48 @@ export default function PhotoLightbox({
     }
   }, [isOpen]);
 
+  // Do not compete with the current image or predict a new shuffle round.
+  useLayoutEffect(() => {
+    const figure = figureRef.current;
+    if (!figure || activeIndex === null || photos.length < 2) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    const adjacent = new Set<string>();
+    for (const index of [activeIndex + 1, activeIndex - 1]) {
+      if (shuffled && !photos[index]) continue;
+      const src = photos[(index + photos.length) % photos.length].src;
+      if (src !== currentPhoto?.src && src.startsWith("/")) adjacent.add(src);
+    }
+    const pending: HTMLImageElement[] = [];
+    function warm() {
+      if (pending.length || connection?.saveData) return;
+      for (const url of adjacent) {
+        const image = new window.Image();
+        image.fetchPriority = "low";
+        image.src = url;
+        pending.push(image);
+      }
+    }
+    function loaded(event: Event) {
+      if (event.target instanceof HTMLImageElement && event.target.matches(".lightbox-image")) warm();
+    }
+    figure.addEventListener("load", loaded, true);
+    const image = figure.querySelector<HTMLImageElement>(".lightbox-image");
+    if (image?.complete && image.naturalWidth) warm();
+    return () => {
+      figure.removeEventListener("load", loaded, true);
+      for (const image of pending) if (!image.complete) image.removeAttribute("src");
+    };
+  }, [activeIndex, photos, shuffled, currentPhoto]);
+
   useLayoutEffect(() => {
     touchStart.current = null;
+    const direction = swipe.current;
+    swipe.current = 0;
+    if (direction && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      figureRef.current?.animate([{ transform: `translateX(${direction * 12}px)` }, { transform: "none" }],
+        { duration: 140, easing: "ease-out" });
+    }
     // A new print can replace the focused caption or its map link.
     const dialog = dialogRef.current;
     if (dialog?.open && !dialog.contains(document.activeElement)) {
@@ -151,6 +192,7 @@ export default function PhotoLightbox({
     const dx = event.changedTouches[0].clientX - start.x;
     const dy = event.changedTouches[0].clientY - start.y;
     if (Math.abs(dx) < 48 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+    swipe.current = dx > 0 ? -1 : 1;
     if (dx > 0) handlePrev();
     else handleNext();
   }

@@ -1,6 +1,7 @@
 """Test the real static export in Chromium with all requests intercepted, no server."""
 import argparse
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -190,6 +191,31 @@ def check_field(field):
     }""")
 
 
+def check_photo_filters(page):
+    frames = [dict(FRAMES[0], id=str(i), title=f"Frame {i}", takenAt="2025-01-01",
+                   exif={"camera": "A", "lens": "Prime"}) for i in range(2)]
+    frames += [dict(FRAMES[1], takenAt="2024-02-01", exif={"camera": "B", "lens": "Zoom"}), FRAMES[2]]
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json={"photos": frames}))
+    page.goto(ORIGIN + "/photography/")
+    fields = page.locator(".photo-filters")
+    for label, value in (("Year", "=2025"), ("Camera", "=A"), ("Lens", "=Prime")):
+        fields.get_by_label(label).select_option(value)
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+    button(page, "Shuffle").click()
+    for _ in range(4):
+        expect(page.locator("dialog[open]")).to_be_visible()
+        assert "?photo=0" in page.url or "?photo=1" in page.url
+        page.keyboard.press("ArrowRight")
+    page.keyboard.press("Escape")
+    fields.get_by_label("Lens").select_option("=Zoom")
+    expect(fields).to_contain_text("No matches")
+    button(page, "Clear filters").click()
+    expect(page.locator(".photo-trigger")).to_have_count(4)
+    fields.get_by_label("Camera").select_option("=")
+    expect(page.locator(".photo-trigger")).to_have_count(1)
+    page.unroute(ORIGIN + "/api/gallery")
+
+
 def check_airport(page):
     endpoint = ORIGIN + "/api/flights?view=log"
     city = "Synthetic long city name " * 6
@@ -199,11 +225,15 @@ def check_airport(page):
     page.route(endpoint, lambda route: route.fulfill(json=data))
     page.goto(ORIGIN + "/journal/")
     field = page.get_by_label("Filter flights by airport")
-    field.press("ArrowDown")
+    # macOS opens a native picker on ArrowDown. Keyboard typeahead commits directly.
+    field.press("a" if sys.platform == "darwin" else "ArrowDown")
     expect(field).to_have_value("AAA")
     check_field(field)
     assert "airport=AAA" in page.url
-    field.press("Home")
+    if sys.platform == "darwin":
+        field.select_option("")
+    else:
+        field.press("Home")
     expect(field).to_have_value("")
     page.unroute(endpoint)
 
@@ -313,7 +343,7 @@ def check_journal(page):
         expect(rows).to_have_count(3)
         acts = page.get_by_label("Filter shows by artist")
         years = page.get_by_label("Filter shows by year")
-        years.press("ArrowDown")
+        years.press("2" if sys.platform == "darwin" else "ArrowDown")
         expect(years).to_have_value("2026")
         acts.select_option("Other")
         expect(archive.get_by_role("status")).to_have_text("No matches")
@@ -379,7 +409,7 @@ def check_year_review(page):
     # Exercise the editor in isolation. The packaged Worker tests enforce owner access.
     for asset in ("review.html", "admin.css", "review.js"):
         path = Path("sites-worker/admin") / asset
-        page.route(ORIGIN + "/photo-admin/" + asset, lambda route, *, path=path: route.fulfill(path=path))
+        page.route(ORIGIN + "/photo-admin/" + asset, lambda route, request=None, *, path=path: route.fulfill(path=path))
     observed = []
     page.on("request", lambda request: observed.append((request.method, request.url)))
     shows = [dict(date="2026-02-01", artist="Sample <strong>Act</strong>", venue="Hall"),
@@ -390,7 +420,7 @@ def check_year_review(page):
     feeds = {"/api/shows": dict(shows=shows), "/api/gallery?collection=photography": dict(photos=photos),
              "/api/gallery?collection=oshikatsu": dict(photos=concerts)}
     for url, data in feeds.items():
-        page.route(ORIGIN + url, lambda route, *, data=data: route.fulfill(json=data))
+        page.route(ORIGIN + url, lambda route, request=None, *, data=data: route.fulfill(json=data))
     page.set_viewport_size({"width": 375, "height": 812})
     page.goto(ORIGIN + "/photo-admin/review.html")
     draft = page.locator("#draft")
@@ -463,6 +493,15 @@ def check_lab(page):
     expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".photo-trigger")).to_have_count(2)
 
+    shelf = page.get_by_role("list", name="Sample albums")
+    description = shelf.get_by_label("Description for Sample A")
+    expect(description).to_have_value("")
+    description.fill("Sample <b>text</b>")
+    button(page, "Move up Sample B").press("Enter")
+    expect(shelf.locator("a").first).to_have_attribute("href", "/album/?collection=photography&id=" + "c"*24)
+    expect(shelf.locator("p").last).to_have_text("Sample <b>text</b>")
+    button(page, "Reset sample albums").click()
+    expect(description).to_have_value("")
     trip = page.get_by_role("list", name="Sample trip")
     city = page.get_by_role("link", name="Photos in Tokyo →")
     expect(trip).to_have_count(0)
@@ -507,6 +546,10 @@ def main():
         for width in (375, 768, 1440):
             page = fixture_page(browser, errors)
             check_gallery(page, width)
+            page.close()
+            page = fixture_page(browser, errors)
+            page.set_viewport_size({"width": width, "height": 812})
+            check_photo_filters(page)
             page.close()
             print(f"Gallery interaction checks passed at {width}px", flush=True)
         page = fixture_page(browser, errors)

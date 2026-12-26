@@ -1,3 +1,4 @@
+import AlbumOrder from "./_lab/album-order";
 import type { Metadata } from "next";
 import ContrastCheck from "./_lab/contrast-check";
 import ContentTabs from "./_lab/content-tabs";
@@ -98,6 +99,7 @@ export default function DesignPreview() {
         <FeedbackExamples />
       </section>
       <PreviewGallery />
+      <AlbumOrder />
       <TripPreview />
     </>
   );

@@ -2,6 +2,7 @@
 import argparse
 import base64
 import os
+import sys
 import runpy
 from pathlib import Path
 
@@ -137,7 +138,9 @@ def main():
     output.mkdir(parents=True)
     failures = total = 0
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        # Keep text antialiasing reproducible between separate macOS Chrome processes.
+        flags = ["--disable-gpu", "--disable-lcd-text", "--font-render-hinting=none"] if sys.platform == "darwin" else []
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"), args=flags)
         print("Chromium", browser.version, flush=True)
         comparer = browser.new_page() if args.compare else None
         for path in capture(browser, root, output, WIDTHS, THEMES, pages):

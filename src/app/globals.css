@@ -493,3 +493,12 @@ a.editorial-photo { cursor:zoom-in; }
 .journal-cover canvas { position:absolute; width:102%; max-width:none; top:1%; left:-1%; }
 .journal-intro .about-links { gap:var(--space-3) var(--space-6); }
 #flight-log,#oshikatsu { scroll-margin-top:24px; }
+
+.photo-filters { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; }
+.photo-filters label { display:flex; gap:8px; align-items:center; font-size:14px; min-width:0; }
+.photo-filters select { max-width:min(240px,55vw); border-bottom:1px solid var(--line); font-size:16px; }
+.photo-filters button:disabled { color:var(--muted); cursor:default; }
+@media (max-width:600px) {
+  .photo-filters label { flex:1 1 100%; justify-content:space-between; }
+  .photo-filters select { width:65%; max-width:65%; }
+}
