@@ -339,13 +339,19 @@ def check_full_photo_retry(page):
     expect(close_btn).to_be_focused()
     assert page.url == initial_url
     assert page.evaluate("history.length") == initial_history
-    page.keyboard.press("Escape")
-    expect(page.locator("dialog[open]")).to_have_count(0)
-    expect(opener0).to_be_focused()
+    def close_and_wait(opener):
+        page.keyboard.press("Escape")
+        expect(page.locator("dialog[open]")).to_have_count(0)
+        expect(page).to_have_url(ORIGIN + "/photography/")
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+        expect(opener).to_be_focused()
+
+    close_and_wait(opener0)
 
     # Scenario 3: Move focus to another control while waiting -> success preserves user's new focus
     opener1 = triggers.nth(1)
     opener1.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 1")
     expect(retry).to_be_visible()
     mode["1"] = "hold"
     retry.focus()
@@ -359,12 +365,12 @@ def check_full_photo_retry(page):
     expect(retry).to_have_count(0)
     wait_image_loaded(page, "/photo-media/1/display")
     expect(next_btn).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(opener1).to_be_focused()
+    close_and_wait(opener1)
 
     # Scenario 4a: Switch photo while waiting -> stale request completes without disrupting new photo or focus
     opener2 = triggers.nth(2)
     opener2.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 2")
     expect(retry).to_be_visible()
     mode["2"] = "hold"
     retry.focus()
@@ -384,22 +390,19 @@ def check_full_photo_retry(page):
     expect(dialog.locator(".lightbox-error")).to_have_count(0)
     expect(copy_btn).to_be_focused()
     assert "?photo=retry-3" in page.url
-    page.keyboard.press("Escape")
-    expect(opener2).to_be_focused()
+    close_and_wait(opener2)
 
     # Scenario 4b: Close lightbox while waiting -> stale request aborts/settles without reopening or stealing focus
     opener4 = triggers.nth(4)
     opener4.press("Enter")
+    expect(dialog).to_have_accessible_name("Retry 4")
     expect(retry).to_be_visible()
     mode["4"] = "hold"
     retry.focus()
     with page.expect_request(ORIGIN + "/photo-media/4/display"):
         retry.press("Enter")
     stale_route = pending.pop()
-    page.keyboard.press("Escape")
-    expect(page.locator("dialog[open]")).to_have_count(0)
-    expect(opener4).to_be_focused()
-    assert "?photo=" not in page.url
+    close_and_wait(opener4)
     stale_route.abort()
     expect(page.locator("dialog[open]")).to_have_count(0)
     expect(opener4).to_be_focused()
@@ -572,6 +575,26 @@ def check_journal(page):
         expect(rows).to_have_count(1)
         expect(acts).to_have_value(artist)
         expect(years).to_have_value("2026")
+        # Regression: searching when a visibilitychange refresh shrinks shows to 1 must keep Reset filters usable.
+        button(page, "Reset filters").click()
+        hall = dict(id="hall-1", date="2026-04-01", artist="Band A", venue="Hall")
+        stage = dict(id="stage-1", date="2026-04-02", artist="Band A", venue="Stage")
+        page.route(site, lambda route: route.fulfill(json=dict(shows=[hall, stage])), times=1)
+        with page.expect_response(site):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(rows).to_have_count(2)
+        search.fill("Stage")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Stage")
+        page.route(site, lambda route: route.fulfill(json=dict(shows=[hall])), times=1)
+        with page.expect_response(site):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(rows).to_have_count(0)
+        expect(archive.locator(".live-archive-empty")).to_be_visible()
+        expect(button(page, "Reset filters")).to_be_visible()
+        button(page, "Reset filters").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Hall")
 
 
 def check_admin_shows(page):

@@ -34,7 +34,7 @@ export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
 
   return (
     <section className="live-archive" aria-label="Live archive">
-      {(total > 1 || artists.length > 1 || years.length > 1) && (
+      {(total > 1 || artists.length > 1 || years.length > 1 || hasActiveFilters || Boolean(query)) && (
         <div className="archive-filters">
           <input
             type="search"
