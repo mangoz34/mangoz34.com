@@ -20,6 +20,7 @@
   --motion-reveal: 780ms;
   --ease-reveal: cubic-bezier(.22,1,.36,1);
   --motion-fast: 180ms;
+  --field-height: 42px;
   --switch-size: 36px;
   --switch-pad: 3px;
   --switch-focus-offset: 2px;

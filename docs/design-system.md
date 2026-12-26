@@ -179,3 +179,7 @@ Photography and 推し活 use the same AlbumShelf before their complete gallerie
 `CopyAction` receives a stable target and a function that builds the public URL at activation. The feature chooses the text or icon action. A busy trigger stays mounted. Successful writes announce Copied for two seconds. If writing fails, offer a read-only field and select its text on focus. A delayed result cannot replace another photo's feedback. Keep focus where the visitor moved it.
 
 Flight Log retains its loaded routes on refresh errors. Its retry action uses the same focus contract as albums. A visibility refresh yields to an in-flight retry and never moves focus to the heading. The flight feature owns cancellation, airport filters and selection.
+
+### Native fields
+
+Use the native airport select and one read-only field inside CopyAction. Apply `ui-field` for minimum size, palette, keyboard outline and disabled treatment. Keep width constraints in the consuming layout. The overlay overrides the focus color. Neither control currently needs a wrapper. The separate owner editor keeps its own assets.
