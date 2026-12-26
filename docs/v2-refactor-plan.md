@@ -1,19 +1,19 @@
 # mangoz34.com implementation roadmap
 
-Updated 2026-12-25 · Integration branch `plan/personal-site-next` · Phase 1 and Phase 3 implementation complete
+Updated 2026-12-26 · Integration branch `plan/personal-site-next` · Candidate `feat/photo-sharing`
 
-**Next up is [Photography sharing](#phase-2-photography).** A visitor should be able to share a photo, recover from a failed request and return to the same place without losing context. Keep Home short, with Photography and Journal covers, Projects through Journal and the personal story on About.
+**Next up is [release review](#phase-5-release-readiness).** A visitor should be able to share a photo, recover from a failed request and return to the same place without losing context. Keep Home short, with Photography and Journal covers, Projects through Journal and the personal story on About.
 
-This is the active backlog. The [PR sequence](v2-design-system-plan.md#implementation-order) covers five Mango UI changes and the first Photography feature. The [handoff](v2-agent-handoff.md) lists the code paths. Use the [verification log](development-status.md) for evidence. A checked item records work on the integration branch. Confirm the live Sites version separately.
+This is the active backlog. The [PR sequence](v2-design-system-plan.md#implementation-order) covers five Mango UI changes and the first Photography feature. The [handoff](v2-agent-handoff.md) lists the code paths. Use the [verification log](development-status.md) for evidence. Phases 1 and 3 are integrated. Checked work in phases 2, 4 and 5 was verified locally on the candidate branch. Confirm the live Sites version separately.
 
 ## Delivery order
 
 | Phase | Outcome | When to start |
 | --- | --- | --- |
 | [1. Mango UI](#phase-1-mango-ui) | Consistent actions and predictable recovery | Complete on the integration branch |
-| [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | Start with Open Graph previews. Collect performance baselines in parallel. |
+| [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | See the [before and after measurements](gallery-benchmark.md). |
 | [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Implemented ahead of Phase 2. Trips stay in the lab and annual drafts stay owner-only. |
-| [4. Admin](#phase-4-admin) | Safer edits and recoverable uploads | Reuse verified feedback rules. Test writes on isolated data. |
+| [4. Admin](#phase-4-admin) | Safer edits and recoverable uploads | Local owner and recovery checks passed on disposable data. |
 | [5. Release readiness](#phase-5-release-readiness) | Reproducible release and rollback | Run alongside phases 1–4. Apply the checklist to each release candidate. |
 
 P0 covers release prerequisites. P1 is the next implementation work, P2 covers follow-ups and P3 covers experiments. A release can ship a verified subset. Future features do not block publication.
@@ -48,13 +48,13 @@ The [original visitor plan](personal-site-next.md) and [concert handoff](oshikat
 
 ## Phase 2. Photography
 
-- [ ] **P1 · `feat/photo-sharing`** Add per-photo and per-album Open Graph previews. Reuse [the existing URL rules](../src/components/photography/galleryNavigation.ts). Resolve published records in the [Worker](../sites-worker/index.mjs) before returning HTML so previews work without JavaScript. Keep the current site metadata as fallback.
+- [x] **P1 · `feat/photo-sharing`** Add per-photo and per-album Open Graph previews. Reuse [the existing URL rules](../src/components/photography/galleryNavigation.ts). Resolve published records in the [Worker](../sites-worker/index.mjs) before returning HTML so previews work without JavaScript. Keep the current site metadata as fallback.
   - Verify the initial HTML for Photography, 推し活, an album and a photo inside an album. Use escaped titles, absolute public URLs and a public image. Test rename, missing ID, wrong collection, removed membership, draft and unpublish. A new anonymous request must never reveal a private title or image, even after an owner view. Document third-party cache limits.
-- [ ] **P1 · Gallery performance** Compare 100 and 1,000 synthetic photos under identical mobile and desktop conditions. Record response bytes, request count, first visible thumbnail, first full photo and next-photo latency. Measure cold and warm opens in Masonry and Contact Sheet before changing loading behavior.
-- [ ] **P1 · Viewer preload** Trial loading only adjacent photos in the current filtered or shuffled order. Stop on close or selection changes, respect data-saving preferences and avoid duplicate downloads. Keep the change only if measured navigation improves without delaying the first image. Consider pagination only if the measurements justify it.
-- [ ] **P2** Start with year, then camera and lens filters using public metadata. Missing values must leave photos discoverable. Test combined filters, zero matches, clearing and Shuffle. Keep capture-date order as the default.
-- [ ] **P2** Explore custom album ordering and descriptions with stable links and defaults for old records. Trial mobile swipe transitions separately. Retain caption scrolling, zoom, gesture thresholds and reduced motion.
-- [ ] **P3** Prototype camera and lens statistics only if public EXIF coverage supports useful counts. Report missing values and exclude GPS.
+- [x] **P1 · Gallery performance** Compare 100 and 1,000 synthetic photos under identical mobile and desktop conditions. Record response bytes, request count, first visible thumbnail, first full photo and next-photo latency. Measure cold and warm opens in Masonry and Contact Sheet before changing loading behavior.
+- [x] **P1 · Viewer preload** Trial loading only adjacent photos in the current filtered or shuffled order. Stop on close or selection changes, respect data-saving preferences and avoid duplicate downloads. Keep the change only if measured navigation improves without delaying the first image. Consider pagination only if the measurements justify it.
+- [x] **P2** Start with year, then camera and lens filters using public metadata. Missing values must leave photos discoverable. Test combined filters, zero matches, clearing and Shuffle. Keep capture-date order as the default.
+- [x] **P2** Explore custom album ordering and descriptions with stable links and defaults for old records. Trial mobile swipe transitions separately. Retain caption scrolling, zoom, gesture thresholds and reduced motion.
+- [x] **P3** Prototype camera and lens statistics only if public EXIF coverage supports useful counts. Report missing values and exclude GPS.
 
 ## Phase 3. Journal
 
@@ -68,10 +68,10 @@ The [original visitor plan](personal-site-next.md) and [concert handoff](oshikat
 
 The [photo editor](../sites-worker/admin/admin.js) already supports multi-select, bulk moves, visibility and location changes, single-file drop, upload status and Home and album covers. Keep single-photo upload, editable titles and optional EXIF.
 
-- [ ] **P2 · Batch editing** Show selected count, destination and changed fields before applying updates. Extend metadata editing only to agreed fields. Preserve untouched values, distinguish clear from unchanged and report partial failures by item. Retry only failed items.
-- [ ] **P2 · Upload and covers** Distinguish preparation, upload, completion and failure. Show recovery steps for interrupted uploads. Test a 36 MB image without EXIF, unsupported inputs and a lost response without duplicating a photo. Verify separate Home and album cover fallbacks after moving or withdrawing a cover.
-- [ ] **P2 · Owner UI** Reuse proven spacing, field and feedback conventions in the separate Worker admin assets. Keep owner code and data out of the public export. Check keyboard and narrow layouts for photos, flights and shows.
-- [ ] **P2 · Export and recovery** Design an owner-only export of D1 records and an R2 media inventory. Rehearse restoration on disposable bindings and reconcile IDs, media variants, covers and visibility. A manifest alone cannot restore image bytes. Keep real backups outside Git.
+- [x] **P2 · Batch editing** Show selected count, destination and changed fields before applying updates. Extend metadata editing only to agreed fields. Preserve untouched values, distinguish clear from unchanged and report partial failures by item. Retry only failed items.
+- [x] **P2 · Upload and covers** Distinguish preparation, upload, completion and failure. Show recovery steps for interrupted uploads. Test a 36 MB image without EXIF, unsupported inputs and a lost response without duplicating a photo. Verify separate Home and album cover fallbacks after moving or withdrawing a cover.
+- [x] **P2 · Owner UI** Reuse proven spacing, field and feedback conventions in the separate Worker admin assets. Keep owner code and data out of the public export. Check keyboard and narrow layouts for photos, flights and shows.
+- [x] **P2 · Export and recovery** Design an owner-only export of D1 records and an R2 media inventory. Rehearse restoration on disposable bindings and reconcile IDs, media variants, covers and visibility. A manifest alone cannot restore image bytes. Keep real backups outside Git.
 
 ### Scope and storage
 
@@ -81,9 +81,9 @@ Use fixtures for proposals that need new fields. Document compatibility, migrati
 
 Follow the [P0 release checklist](photo-release-checkpoint.md). Record each check against the candidate SHA.
 
-- [ ] Build from a clean checkout and run [the project checks](../AGENTS.md#verify-and-hand-off). Repeat the isolated local preview, previous-Worker test and relevant browser journeys. Record the environment and any skips.
+- [x] Build from a clean checkout and run [the project checks](../AGENTS.md#verify-and-hand-off). Repeat the isolated local preview, previous-Worker test and relevant browser journeys. Record the environment and any skips.
 - [ ] Check Safari and iOS on physical devices. Exercise touch gestures, trackpad input where available, clipboard fallback and large-image decoding.
-- [ ] Resolve or retire the legacy GitHub Pages workflow (`.github/workflows/deploy.yml`, still targeting `main` and uploading only `./out`) before merging to `main`.
+- [x] Removed the legacy static Pages workflow on the candidate branch. The workflow on `main` remains untouched until integration.
 - [ ] Provision an isolated hosted preview with non-production D1 and R2 bindings, apply migrations `0000`–`0004` in order, and verify gateway owner identity and anonymous boundaries (`/photo-admin/` 404, `/api/photo-admin/photos` 403, `/api/photo-admin/session` 200 `canManage=false`).
 - [ ] Rehearse full owner lifecycles (disposable photo upload/publish/album/Home cover & per-collection album cover/unpublish, flight log, and shows) plus hosted Worker rollback on the preview bindings. Back up production data separately before schema changes.
 - [ ] Review project links, dates, résumé, contact links, concert entries, alt text and public location precision with Jerry. Compare the candidate with the live Sites version and document any divergence.

@@ -77,7 +77,7 @@ Git. CI runs the interaction suite independently of this manual comparison.
 - Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.
 - Configure `PHOTO_ADMIN_EMAIL` through the hosting environment. The owner check relies on authenticated Sites identity headers. Only run behind a trusted gateway that strips client-supplied identity headers and injects verified values.
 - Keep the Sites project configuration in the managed checkout. GitHub includes application source and schema. Uploaded images and database contents stay in storage.
-- The existing Pages workflow publishes only static files. Review it before any merge to main. Target `plan/personal-site-next` for review. Publication to Sites is a separate step.
+- The candidate retires the static Pages workflow. Keep it out of the release. Target `plan/personal-site-next` for review. Publication to Sites is a separate step.
 
 ## Albums and shows
 
@@ -121,3 +121,11 @@ associations exist in the public API or database.
 The Worker resolves public Photography and 推し活 photo links, album links and photos inside albums before sending HTML. The gallery and Worker use the same URL builders in `src/components/photography/galleryLinks.mjs`. Album links use a stable public ID. Renaming an album changes its preview title without changing its URL. Album previews use the selected published cover or the newest remaining public member in that collection.
 
 Inspect the initial HTML on a fresh request without JavaScript. Missing, withdrawn, mismatched or moved records should give the ordinary page metadata, including for an owner opening a draft link. Check both the preview image and the page anonymously. Third-party services may retain previously fetched titles and images after withdrawal. Their caches cannot be cleared by this Worker.
+
+### Private library recovery
+
+Use the owner photo editor's 匯出私人資料 section to download the JSON manifest. It includes private dates, drafts and internal IDs. Keep it in private storage outside Git. The export reads six D1 tables together, then inventories photo objects. Pause edits while taking a backup. A missing variant or orphan needs investigation. The local launcher's head-only inventory reports `scannedBucket=false` and cannot find orphans.
+
+Back up the actual R2 objects separately with their original keys and content types. To rehearse, use empty disposable bindings at the same migration level, restore albums before photographs, then photo settings, album covers, flights and live shows. Restore both image variants, compare the exported rows, keys and sizes, and check public and owner responses. The isolated test in `scripts/photo-release.test.mjs` demonstrates this sequence. There is no production restore endpoint. Worker rollback leaves the records and objects in place.
+
+For local tests, use the workspace launcher from the parent directory and run `python scripts/owner-browser.py` here with Playwright, Pillow and Chrome. This test requires a fresh empty local photo library. It writes only synthetic photos on the isolated preview. Run `python scripts/gallery-benchmark.py` after building to reproduce the [gallery measurements](docs/gallery-benchmark.md).

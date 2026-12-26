@@ -32,7 +32,7 @@ The first five branches complete [Phase 1](v2-refactor-plan.md#phase-1-mango-ui)
 | [#15](https://github.com/mangoz34/mangoz34.com/pull/15) | `refactor/mango-typography` | Shared type and spacing rules preserve the current layouts. |
 | [#16](https://github.com/mangoz34/mangoz34.com/pull/16) | `feat/mango-design-lab` | Every changed interaction is reproducible with isolated fixtures. |
 | [#17](https://github.com/mangoz34/mangoz34.com/pull/17) | `test/mango-visual-regression` | Reviewers can identify visual changes alongside interaction failures. |
-| Next | `feat/photo-sharing` | [Photography](v2-refactor-plan.md#phase-2-photography) uses the verified URLs to serve public preview metadata. |
+| Local candidate | `feat/photo-sharing` | [Photography](v2-refactor-plan.md#phase-2-photography) uses the verified URLs to serve public preview metadata. |
 
 ## 1. Copy and retry feedback
 

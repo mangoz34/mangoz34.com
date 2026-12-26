@@ -29,7 +29,7 @@ The optional test switches from candidate to previous and back against the same 
 
 ## 3. Release decision
 
-Record the exact commit, Sites version, migration state (`0000`–`0004`), and observed rollback outcome before asking for release approval. Do not use the legacy GitHub Pages workflow (`.github/workflows/deploy.yml`) for a photo release: it uploads only `./out` and cannot serve Worker APIs. Resolve or retire `deploy.yml` before merging to `main`. This checkpoint does not change workflows, merge anything, or deploy.
+Record the exact commit, Sites version, migration state (`0000`–`0004`), and observed rollback outcome before asking for release approval. The candidate removes the legacy Pages workflow. Keep it absent when integrating because Pages cannot serve Worker APIs. The existing workflow on main is unaffected until that separate merge.
 
 ## Upload failure recovery
 
