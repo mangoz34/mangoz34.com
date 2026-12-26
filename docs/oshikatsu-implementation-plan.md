@@ -1,8 +1,6 @@
 # mangoz34.com · 推し活實作交接
 
-> **Jerry 指定的開發起點是 [plan/personal-site-next](https://github.com/mangoz34/mangoz34.com/tree/plan/personal-site-next) 最新遠端提交。** 請先依第 2 節建立獨立功能分支 `feat/oshikatsu-live-archive`，再開始修改。這次只做第 1 至 9 節，第 10 節留待後續。
->
-> 訪客入口為 `/about/#oshikatsu`。[正式站](https://mangoz34.com/about/#oshikatsu) 可能落後於開發分支，請用原始碼和本次建置驗收。
+> **第一版歷史交接。** 以下分支、About 入口和待辦保留供回顧。整合分支已提供 `/journal/#oshikatsu`、`/oshikatsu/`、場次管理和公開相簿連結。新工作請依[現行 Journal 計畫](v2-refactor-plan.md#phase-3-journal)與[協作規範](../AGENTS.md)進行。
 
 ## 1. 要做出的體驗
 

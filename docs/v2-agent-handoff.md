@@ -2,7 +2,11 @@
 
 Updated 2026-12-25 · Active integration branch `plan/personal-site-next` (historical v2 baseline on `refactor/v2`).
 
-Read [Photo Map P0 plan](photo-map-preview-plan.md), [current priorities](v2-refactor-plan.md), and [verification notes](development-status.md) before editing. Keep Sites publication separate from GitHub review branches, and never merge to `main` or deploy without explicit approval.
+Use the [implementation roadmap](v2-refactor-plan.md) for priorities, the [PR sequence](v2-design-system-plan.md#implementation-order) for scope and the [verification log](development-status.md) for evidence. Check [Photo Map decisions](photo-map-preview-plan.md) before changing either globe. The original visitor and concert proposals are historical.
+
+**Next branch** — `refactor/mango-feedback`. Begin with [copy and retry feedback](v2-design-system-plan.md#1-copy-and-retry-feedback). Keep public link generation and flight refresh logic in their features. Leave Open Graph changes to [Photography](v2-refactor-plan.md#phase-2-photography). Update this pointer when handing off the next PR.
+
+[Release checks](v2-refactor-plan.md#phase-5-release-readiness) can proceed in parallel. Never merge to `main`, deploy or touch production data without explicit approval.
 
 - Start with `npx tsc --noEmit`, `npm run lint`, and `npm run verify:release`. See [README](../README.md) for runtime boundaries and migrations (`drizzle/0000`–`0004`). Always use isolated storage for local write or preview tests.
 - Navigation is Photography (`/photography/`), Journal (`/journal/`, hosting Flight Log, concert Live Archive, and Projects shortcut), and About (`/about/`). Projects live at `/projects/` (Worker 308 redirects `/coding/` to `/projects/`; `/work/` uses a Next.js static redirect); standalone concert photos live at `/oshikatsu/` and standalone albums at `/album/`.

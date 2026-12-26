@@ -9,6 +9,8 @@
 
 ## P0 工作單
 
+> [PR #7](https://github.com/mangoz34/mangoz34.com/pull/7) 已合併。以下是當時的驗收步驟，無須重建分支。上方地圖行為仍適用。實機與託管環境的待驗項目請見[發布前驗收](v2-refactor-plan.md#phase-5-release-readiness)。
+
 從最新 origin/plan/personal-site-next 建立 test/p0-map-release，開 PR 回原分支。保留既有改動，不部署、不改 main、正式資料、依賴、工作流程或產品設計。
 
 1. 在 scripts/globe.test.mjs 補齊群組標題與成員照片順序、密集圖釘標籤碰撞和邊緣點選的回歸測試。測試實際函式，包含無空間放標籤的圖釘。若發現錯誤先記錄可重現案例。
