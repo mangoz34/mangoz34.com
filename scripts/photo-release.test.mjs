@@ -25,6 +25,7 @@ function fixture(t, beforeAlbumMigration) {
   }
 
   function prepare(query, params = []) {
+    if (params.length > 100) throw new Error("D1 parameter limit exceeded: " + params.length);
     const statement = sql.prepare(query);
     return {
       bind: (...values) => prepare(query, values),
@@ -871,4 +872,47 @@ test("trips enforce foreign keys, privacy, repeated routes, source withdrawal an
   assert.equal((await json(await owner("albums"), 200)).albums.length, 2);
 });
 
+test("album presentation rejects empty lists, preserves omitted descriptions, and handles >100 albums within D1 param limits", async t => {
+  const { send, sql } = fixture(t);
+  const owner = (path, method = "GET", body) => send("/api/photo-admin/" + path, { owner: true, method, body });
 
+  const first = await json(await owner("albums", "POST", { name: "First", collection: "photography" }), 201);
+  const second = await json(await owner("albums", "POST", { name: "Second", collection: "photography" }), 201);
+  await json(await owner("photos", "POST", uploadForm({ albumKey: first.id, published: true })), 201);
+  await json(await owner("photos", "POST", uploadForm({ albumKey: second.id, published: true })), 201);
+
+  await json(await owner("albums/presentation", "PUT", {
+    collection: "photography",
+    items: [
+      { id: first.id, description: "First note" },
+      { id: second.id, description: "Second note" },
+    ],
+  }), 200);
+
+  // Empty items list must be rejected and must NOT act as reset.
+  assert.equal((await owner("albums/presentation", "PUT", { collection: "photography", items: [] })).status, 400);
+  const afterEmpty = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(afterEmpty.map(a => [a.name, a.description]), [["First", "First note"], ["Second", "Second note"]]);
+
+  // A stale/partial list omitting `first` must preserve `first`'s description and place it after ordered items.
+  await json(await owner("albums/presentation", "PUT", {
+    collection: "photography",
+    items: [{ id: second.id, description: "Second updated" }],
+  }), 200);
+  const afterPartial = (await json(await send("/api/albums?collection=photography"), 200)).albums;
+  assert.deepEqual(afterPartial.map(a => [a.name, a.description]), [["Second", "Second updated"], ["First", "First note"]]);
+
+  // Saving >100 albums stays under D1's 100-parameter limit per statement.
+  const bulkIds = [];
+  const insertAlbum = sql.prepare("INSERT INTO albums (id, name, collection, public_id) VALUES (?, ?, 'photography', lower(hex(randomblob(12))))");
+  for (let i = 0; i < 105; i++) {
+    const id = crypto.randomUUID();
+    insertAlbum.run(id, `Bulk ${String(i).padStart(3, "0")}`);
+    bulkIds.push(id);
+  }
+  const saved = await json(await owner("albums/presentation", "PUT", {
+    collection: "photography",
+    items: bulkIds.map((id, i) => ({ id, description: i === 0 ? "Lead bulk" : "" })),
+  }), 200);
+  assert.equal(saved.count, 105);
+});

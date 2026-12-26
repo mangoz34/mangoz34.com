@@ -117,5 +117,3 @@ dialog form{display:grid;gap:16px}
 .trip-picker label { flex:1 1 200px }
 #trip-items { display:grid; gap:8px; margin-top:8px }
 #trip-preview ol { margin:8px 0 0; padding-inline-start:20px; display:grid; gap:4px }
-
-

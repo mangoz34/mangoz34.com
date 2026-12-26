@@ -520,4 +520,3 @@ a.editorial-photo { cursor:zoom-in; }
 .trip-flight strong { font:13px/1.6 var(--font-mono),monospace; font-weight:500; }
 .trip-album a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:4px; }
 .trip-album a:focus-visible { outline:var(--focus-width) solid var(--focus-color); outline-offset:var(--focus-offset); border-radius:2px; }
-

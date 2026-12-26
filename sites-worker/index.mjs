@@ -438,17 +438,13 @@ async function writeTrip(request, env, id = null) {
   }
   if (seenFlights.size) {
     const flightIds = [...seenFlights];
-    const { results } = await env.DB.prepare(
-      `SELECT id FROM flights WHERE id IN (${flightIds.map(() => "?").join(",")})`,
-    ).bind(...flightIds).all();
-    if (results.length !== flightIds.length) throw new RequestError("找不到指定的航段。", 404);
+    const found = await selectByIds(env, "flights", "id", flightIds);
+    if (found.length !== flightIds.length) throw new RequestError("找不到指定的航段。", 404);
   }
   if (seenAlbums.size) {
     const albumIds = [...new Set(items.filter(i => i.kind === "album").map(i => i.albumKey))];
-    const { results } = await env.DB.prepare(
-      `SELECT id, collection FROM albums WHERE id IN (${albumIds.map(() => "?").join(",")})`,
-    ).bind(...albumIds).all();
-    const byId = new Map(results.map(row => [row.id, row]));
+    const found = await selectByIds(env, "albums", "id, collection", albumIds);
+    const byId = new Map(found.map(row => [row.id, row]));
     for (const item of items) {
       if (item.kind !== "album") continue;
       const album = byId.get(item.albumKey);
@@ -512,6 +508,19 @@ async function listAlbums(env) {
   return json({ albums: results });
 }
 
+async function selectByIds(env, table, columns, ids) {
+  const rows = [];
+  for (let offset = 0; offset < ids.length; offset += 80) {
+    const chunk = ids.slice(offset, offset + 80);
+    const placeholders = chunk.map(() => "?").join(",");
+    const { results } = await env.DB.prepare(
+      `SELECT ${columns} FROM ${table} WHERE id IN (${placeholders})`,
+    ).bind(...chunk).all();
+    rows.push(...results);
+  }
+  return rows;
+}
+
 async function writeAlbumPresentation(request, env) {
   const input = await bodyJson(request, 65536);
   const collection = parseCollection(input.collection, "");
@@ -520,7 +529,7 @@ async function writeAlbumPresentation(request, env) {
     await env.DB.prepare("DELETE FROM album_presentation WHERE collection = ?").bind(collection).all();
     return json({ collection, reset: true });
   }
-  if (!Array.isArray(input.items) || input.items.length > 500) {
+  if (!Array.isArray(input.items) || !input.items.length || input.items.length > 500) {
     throw new RequestError("Invalid album presentation list.");
   }
   const seen = new Set();
@@ -537,23 +546,20 @@ async function writeAlbumPresentation(request, env) {
     if (description.length > 180) throw new RequestError("相簿說明上限為 180 字。");
     entries.push({ id, description });
   }
-  if (entries.length) {
-    const placeholders = entries.map(() => "?").join(",");
-    const { results } = await env.DB.prepare(
-      `SELECT id, collection FROM albums WHERE id IN (${placeholders})`,
-    ).bind(...entries.map(item => item.id)).all();
-    const byId = new Map(results.map(row => [row.id, row]));
-    for (const item of entries) {
-      const album = byId.get(item.id);
-      if (!album) throw new RequestError("找不到指定的相簿。", 404);
-      checkAlbum(album, collection);
-    }
+  const rows = await selectByIds(env, "albums", "id, collection", entries.map(item => item.id));
+  const byId = new Map(rows.map(row => [row.id, row]));
+  for (const item of entries) {
+    const album = byId.get(item.id);
+    if (!album) throw new RequestError("找不到指定的相簿。", 404);
+    checkAlbum(album, collection);
   }
+  // Preserve descriptions of omitted albums (e.g. from a stale tab) while placing them stably after ordered items.
   const statements = [
-    env.DB.prepare("DELETE FROM album_presentation WHERE collection = ?").bind(collection),
+    env.DB.prepare("UPDATE album_presentation SET position = NULL WHERE collection = ?").bind(collection),
     ...entries.map((item, position) =>
       env.DB.prepare(
-        "INSERT INTO album_presentation (album_id, collection, position, description) VALUES (?, ?, ?, ?)",
+        `INSERT INTO album_presentation (album_id, collection, position, description) VALUES (?, ?, ?, ?)
+         ON CONFLICT(album_id, collection) DO UPDATE SET position = excluded.position, description = excluded.description`,
       ).bind(item.id, collection, position, item.description),
     ),
   ];

@@ -485,6 +485,8 @@ const orderCollection = $("#album-order-collection");
 const orderList = $("#album-order-list");
 const orderStatus = $("#album-order-status");
 let orderDraft = [];
+let orderDirty = false;
+let activeOrderCollection = "photography";
 
 function setOrderStatus(text = "", error = false) {
   orderStatus.textContent = text;
@@ -492,6 +494,8 @@ function setOrderStatus(text = "", error = false) {
 }
 
 function loadOrderDraft(collection) {
+  activeOrderCollection = collection;
+  orderCollection.value = collection;
   const posKey = collection + "Position";
   const descKey = collection + "Description";
   orderDraft = albums
@@ -504,11 +508,14 @@ function loadOrderDraft(collection) {
       return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
     })
     .map(album => ({ id: album.id, name: album.name, description: album[descKey] ?? "" }));
+  orderDirty = false;
 }
 
-function renderOrderList() {
+function renderOrderList(focusTarget = null) {
   orderList.replaceChildren();
   const hasItems = orderDraft.length > 0;
+  orderCollection.disabled = processing;
+  $("#album-order-close").disabled = processing;
   $("#album-order-save").disabled = processing || !hasItems;
   $("#album-order-reset").disabled = processing;
   if (!hasItems) {
@@ -518,6 +525,7 @@ function renderOrderList() {
     orderList.append(empty);
     return;
   }
+  const controlsByIndex = [];
   orderDraft.forEach((item, index) => {
     const card = document.createElement("div");
     card.className = "order-item";
@@ -534,9 +542,10 @@ function renderOrderList() {
     up.disabled = processing || index === 0;
     up.setAttribute("aria-label", `上移 ${item.name}`);
     up.addEventListener("click", () => {
-      if (index === 0) return;
+      if (processing || index === 0) return;
       [orderDraft[index - 1], orderDraft[index]] = [orderDraft[index], orderDraft[index - 1]];
-      renderOrderList();
+      orderDirty = true;
+      renderOrderList({ index: index - 1, dir: "up" });
     });
     const down = document.createElement("button");
     down.type = "button";
@@ -544,10 +553,12 @@ function renderOrderList() {
     down.disabled = processing || index === orderDraft.length - 1;
     down.setAttribute("aria-label", `下移 ${item.name}`);
     down.addEventListener("click", () => {
-      if (index === orderDraft.length - 1) return;
+      if (processing || index === orderDraft.length - 1) return;
       [orderDraft[index], orderDraft[index + 1]] = [orderDraft[index + 1], orderDraft[index]];
-      renderOrderList();
+      orderDirty = true;
+      renderOrderList({ index: index + 1, dir: "down" });
     });
+    controlsByIndex.push({ up, down });
     controls.append(up, down);
     head.append(title, controls);
 
@@ -560,7 +571,10 @@ function renderOrderList() {
     descInput.placeholder = "相簿簡短說明（選填，最多 180 字）";
     descInput.setAttribute("aria-label", `${item.name} 說明`);
     descInput.disabled = processing;
-    descInput.addEventListener("input", () => { item.description = descInput.value; });
+    descInput.addEventListener("input", () => {
+      item.description = descInput.value;
+      orderDirty = true;
+    });
     const clear = document.createElement("button");
     clear.type = "button";
     clear.className = "subtle";
@@ -568,6 +582,8 @@ function renderOrderList() {
     clear.disabled = processing;
     clear.setAttribute("aria-label", `清除 ${item.name} 說明`);
     clear.addEventListener("click", () => {
+      if (processing) return;
+      if (item.description !== "") orderDirty = true;
       item.description = "";
       descInput.value = "";
       descInput.focus();
@@ -576,27 +592,56 @@ function renderOrderList() {
     card.append(head, descRow);
     orderList.append(card);
   });
+  if (focusTarget && controlsByIndex[focusTarget.index]) {
+    const pair = controlsByIndex[focusTarget.index];
+    const preferred = focusTarget.dir === "up" ? pair.up : pair.down;
+    const fallback = focusTarget.dir === "up" ? pair.down : pair.up;
+    (!preferred.disabled ? preferred : fallback).focus();
+  }
 }
 
 $("#album-order-open").addEventListener("click", () => {
   if (processing || !confirmDiscard()) return;
   const active = view === "oshikatsu" || albums.find(a => a.id === view)?.collection === "oshikatsu" ? "oshikatsu" : "photography";
-  orderCollection.value = active;
   loadOrderDraft(active);
   setOrderStatus("");
   renderOrderList();
   orderDialog.showModal();
 });
-$("#album-order-close").addEventListener("click", () => orderDialog.close());
+$("#album-order-close").addEventListener("click", () => {
+  if (processing) return;
+  if (orderDirty && !confirm("尚有未儲存的相簿排序或說明變更，確定關閉並捨棄？")) return;
+  orderDirty = false;
+  orderDialog.close();
+});
+orderDialog.addEventListener("cancel", event => {
+  if (processing) {
+    event.preventDefault();
+    return;
+  }
+  if (orderDirty && !confirm("尚有未儲存的相簿排序或說明變更，確定關閉並捨棄？")) {
+    event.preventDefault();
+    return;
+  }
+  orderDirty = false;
+});
 orderCollection.addEventListener("change", () => {
+  if (processing) {
+    orderCollection.value = activeOrderCollection;
+    return;
+  }
+  if (orderDirty && !confirm("尚有未儲存的相簿排序或說明變更，確定切換分類並捨棄？")) {
+    orderCollection.value = activeOrderCollection;
+    return;
+  }
   loadOrderDraft(orderCollection.value);
   setOrderStatus("");
   renderOrderList();
 });
 orderForm.addEventListener("submit", async event => {
   event.preventDefault();
-  if (processing) return;
-  const collection = orderCollection.value;
+  if (processing || !orderDraft.length) return;
+  const collection = activeOrderCollection;
   setBusy(true);
   setOrderStatus("正在儲存相簿順序與說明…");
   renderOrderList();
@@ -618,7 +663,7 @@ orderForm.addEventListener("submit", async event => {
 });
 $("#album-order-reset").addEventListener("click", async () => {
   if (processing) return;
-  const collection = orderCollection.value;
+  const collection = activeOrderCollection;
   if (!confirm("確定重設此分類的相簿順序並清除說明？")) return;
   setBusy(true);
   setOrderStatus("正在重設相簿順序與說明…");

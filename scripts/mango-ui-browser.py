@@ -816,6 +816,84 @@ def check_journal_trips(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def check_admin_album_order(page):
+    for asset in ("index.html", "admin.css", "admin.js", "clean-photo.js"):
+        path = Path("sites-worker/admin") / asset
+        page.route(ORIGIN + "/photo-admin/" + asset,
+                   lambda route, request=None, *, path=path: route.fulfill(path=path))
+    page.route(ORIGIN + "/photo-admin/exifr.js",
+               lambda route: route.fulfill(content_type="text/javascript", body="export async function parse(){return {}}"))
+    page.route(ORIGIN + "/photo-places.js",
+               lambda route: route.fulfill(content_type="text/javascript", body="export async function loadPlaces(){return () => null}"))
+
+    state = {
+        "albums": [
+            {"id": "00000000-0000-4000-8000-0000000000a1", "name": "Alpha", "collection": "photography",
+             "publicId": "a" * 24, "photographyPosition": 0, "photographyDescription": "First",
+             "oshikatsuPosition": None, "oshikatsuDescription": ""},
+            {"id": "00000000-0000-4000-8000-0000000000a2", "name": "Beta", "collection": "photography",
+             "publicId": "b" * 24, "photographyPosition": 1, "photographyDescription": "",
+             "oshikatsuPosition": None, "oshikatsuDescription": ""},
+            {"id": "00000000-0000-4000-8000-0000000000a3", "name": "Concert", "collection": "oshikatsu",
+             "publicId": "c" * 24, "photographyPosition": None, "photographyDescription": "",
+             "oshikatsuPosition": 0, "oshikatsuDescription": "Live"},
+        ],
+    }
+    pending_save = []
+
+    page.route(ORIGIN + "/api/photo-admin/albums/import", lambda r: r.fulfill(json={"albums": state["albums"]}))
+    page.route(ORIGIN + "/api/photo-admin/albums", lambda r: r.fulfill(json={"albums": state["albums"]}))
+    page.route(ORIGIN + "/api/photo-admin/photos", lambda r: r.fulfill(json={"photos": []}))
+    page.route(ORIGIN + "/api/photo-admin/cover", lambda r: r.fulfill(json={"photo": None}))
+    page.route(ORIGIN + "/api/photo-admin/albums/presentation", lambda r: pending_save.append(r))
+
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/photo-admin/index.html")
+    page.locator("#album-order-open").click()
+    dialog = page.locator("#album-order-dialog")
+    expect(dialog).to_be_visible()
+
+    # Move up Beta -> focus stays on Beta's fallback Down button (since Up is now disabled at index 0).
+    up_beta = dialog.get_by_role("button", name="上移 Beta")
+    up_beta.focus()
+    up_beta.press("Enter")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+    expect(dialog.get_by_role("button", name="下移 Beta")).to_be_focused()
+
+    # Dismissing confirm on collection switch keeps photography and unsaved order.
+    page.once("dialog", lambda d: d.dismiss())
+    col = dialog.locator("#album-order-collection")
+    col.select_option("oshikatsu")
+    expect(col).to_have_value("photography")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+
+    # Dismissing confirm on close keeps dialog open with unsaved edits.
+    page.once("dialog", lambda d: d.dismiss())
+    dialog.locator("#album-order-close").click()
+    expect(dialog).to_be_visible()
+
+    # While save is in flight, collection selector is locked (disabled).
+    dialog.locator("#album-order-save").click()
+    expect(col).to_be_disabled()
+    assert len(pending_save) == 1
+    pending_save.pop().fulfill(status=500, json={"error": "模擬儲存失敗"})
+    expect(dialog.locator("#album-order-status")).to_contain_text("模擬儲存失敗")
+    expect(col).to_be_enabled()
+    # Unsaved order is still intact after failure.
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Beta")
+
+    # Succeed on retry: dirty clears and switching collection no longer prompts.
+    dialog.locator("#album-order-save").click()
+    expect(col).to_be_disabled()
+    pending_save.pop().fulfill(status=200, json={"collection": "photography", "count": 2})
+    expect(dialog.locator("#album-order-status")).to_contain_text("已儲存")
+    expect(col).to_be_enabled()
+    col.select_option("oshikatsu")
+    expect(dialog.locator(".order-item-title").first).to_have_text("1. Concert")
+    dialog.locator("#album-order-close").click()
+    expect(dialog).not_to_be_visible()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--lab-out", type=Path, help="Test only an isolated lab export")
@@ -859,6 +937,9 @@ def main():
         print("Sharing and Back checks passed", flush=True)
         page = fixture_page(browser, errors)
         check_album_presentation(page)
+        page.close()
+        page = fixture_page(browser, errors)
+        check_admin_album_order(page)
         page.close()
         page = fixture_page(browser, errors)
         check_journal(page)
