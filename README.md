@@ -43,6 +43,13 @@ The script intercepts requests and serves synthetic fixtures and files from
 `out/` in the browser. It opens no server and needs no owner session.
 See the [interaction contracts](docs/design-system.md#shared-controls-and-verification).
 
+To exercise the Design Lab, use a disposable checkout with the same dependencies.
+In that copy only, rename `src/app/design/page.preview.tsx` to `page.tsx` in
+the same directory and run `npx next build`. From the normal checkout, run
+`python scripts/mango-ui-browser.py --lab-out ../lab-check/out` with the path to
+that temporary export. Discard the copy after testing. Keep the normal release
+build and its check for an absent `/design/` route separate.
+
 ## Runtime
 
 - Bind D1 as `DB` and R2 as `BUCKET`. For a fresh database apply `drizzle/0000_photographs.sql`, `drizzle/0001_albums.sql`, `drizzle/0002_flights.sql`, `drizzle/0003_flight_details.sql` and `drizzle/0004_show_albums.sql` in order. Never replay migrations blindly against existing data.

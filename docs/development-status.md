@@ -408,3 +408,9 @@ After [#13](https://github.com/mangoz34/mangoz34.com/pull/13), the only public f
 ## Phase 1 · Typography · 2026-12-25
 
 After [#14](https://github.com/mangoz34/mangoz34.com/pull/14), shared metadata, tracking, spacing and year rules replaced repeated values. Compared the isolated export to the pre-phase build in the same Chromium 158 environment. The 45 PNGs matched byte for byte across five pages, three themes and three widths. Fixtures included a long Japanese act name and synthetic images. Contact Sheet checks cover year breaks, undated frames and missing EXIF. Tested 419–421, 649–651 and 799–801 px. Local typecheck, lint, build and 84 tests including rollback passed.
+
+## Phase 1 · Design Lab · 2026-12-25
+
+Based on `3d9304d` ([#15](https://github.com/mangoz34/mangoz34.com/pull/15)). In a disposable checkout with the preview page enabled, Chromium at 375 px verified delayed copy and target changes, denied clipboard and manual selection, success, repeated retry and empty recovery. A long album name and Contact Sheet selection survived gallery failure and retry. The simulated writer leaves the system clipboard untouched.
+
+The ordinary build excluded the lab and the packaged Worker returned 404. Typecheck, lint, all 84 tests with rollback and the public browser suite passed. No hosted preview or production data was used.

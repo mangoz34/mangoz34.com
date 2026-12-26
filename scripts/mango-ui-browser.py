@@ -1,4 +1,5 @@
 """Test the real static export in Chromium with all requests intercepted, no server."""
+import argparse
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -19,17 +20,17 @@ FRAMES = [
 ]
 
 
-def respond(route):
+def respond(route, *, root=OUT):
     url = urlsplit(route.request.url)
     if url.netloc != "mango.test":
         return route.abort()
     if url.path.startswith("/api/"):
         return route.fulfill(json={"photos": FRAMES, "albums": [], "shows": [],
                                    "canManage": False, "name": "Sample album"})
-    path = (OUT / url.path.lstrip("/")).resolve()
+    path = (root / url.path.lstrip("/")).resolve()
     if path.is_dir():
         path = path / "index.html"
-    if OUT not in path.parents or not path.is_file():
+    if root not in path.parents or not path.is_file():
         return route.fulfill(status=404, body="")
     route.fulfill(path=path)
 
@@ -309,21 +310,73 @@ def check_flight_refresh(page):
     page.unroute(endpoint)
 
 
-def fixture_page(browser, errors):
+def fixture_page(browser, errors, root=OUT):
     page = browser.new_page(has_touch=True, reduced_motion="reduce", service_workers="block")
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_default_timeout(7000)
-    page.route("**/*", respond)
+    page.route("**/*", lambda route: respond(route, root=root))
     return page
 
 
+def check_lab(page):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(ORIGIN + "/design/")
+    button(page, "Delayed").press("Enter")
+    copy = button(page, "Copy sample")
+    copy.press("Enter")
+    expect(copy).to_have_attribute("aria-disabled", "true")
+    button(page, "Next sample").press("Enter")
+    expect(copy).to_be_enabled()
+    button(page, "Denied").press("Enter")
+    copy.press("Enter")
+    link = page.get_by_label("Sample link", exact=True)
+    expect(link).to_have_value("https://example.invalid/album/?id=2")
+    expect(link).to_be_focused()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    button(page, "Success").press("Enter")
+    expect(link).to_have_count(0)
+    copy.press("Enter")
+    expect(page.get_by_text("Copied", exact=True)).to_be_visible()
+    retry = button(page, "Retry sample")
+    retry.press("Enter")
+    expect(retry).to_have_attribute("aria-disabled", "true")
+    expect(retry).to_be_enabled()
+    expect(retry).to_be_focused()
+    retry.press("Enter")
+    expect(page.locator("#sample-results")).to_be_focused()
+    expect(page.get_by_text("No sample results.")).to_be_visible()
+    button(page, "Long metadata").press("Enter")
+    button(page, "Contact Sheet").press("Enter")
+    album = page.locator(".album-tab").nth(1)
+    album.press("Space")
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+    button(page.get_by_role("group", name="Gallery feedback state"), "Error").press("Enter")
+    button(page, "Retry gallery").press("Enter")
+    expect(page.locator("#mango-patterns")).to_be_focused()
+    expect(album).to_have_attribute("aria-pressed", "true")
+    expect(button(page, "Contact Sheet")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".photo-trigger")).to_have_count(2)
+
+
 def main():
-    assert (OUT / "photography/index.html").exists(), "Run npm run build first"
-    assert not (OUT / "design").exists()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--lab-out", type=Path, help="Test only an isolated lab export")
+    lab = parser.parse_args().lab_out
+    if lab:
+        assert (lab / "design/index.html").is_file()
+    else:
+        assert (OUT / "photography/index.html").exists(), "Run npm run build first"
+        assert not (OUT / "design").exists()
     with sync_playwright() as pw:
         options = {"executable_path": os.environ["CHROMIUM_PATH"]} if os.getenv("CHROMIUM_PATH") else {}
         browser = pw.chromium.launch(**options)
         errors = []
+        if lab:
+            check_lab(fixture_page(browser, errors, lab.resolve()))
+            assert not errors, errors
+            print("Design Lab checks passed")
+            browser.close()
+            return
         # Same-URL navigation can restore the previous filter from history.state.
         for width in (375, 768, 1440):
             page = fixture_page(browser, errors)
