@@ -216,6 +216,30 @@ def check_photo_filters(page):
     page.unroute(ORIGIN + "/api/gallery")
 
 
+def check_adjacent(page, save_data):
+    page.add_init_script("Object.defineProperty(navigator, 'connection', {value:{saveData:" +
+                         str(save_data).lower() + "}})")
+    frames = [dict(id=str(i), src=f"/photo-media/{i}/display", thumbnailSrc=IMAGE,
+                   width=400, height=600, alt="Frame", exif=dict(camera="B" if i % 2 else "A"))
+              for i in range(8)]
+    requests = []
+
+    def display(route):
+        requests.append(route.request.url.split("/")[-2])
+        route.fulfill(content_type="image/svg+xml",
+                      body='<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"/>')
+
+    page.route(ORIGIN + "/api/gallery", lambda route: route.fulfill(json=dict(photos=frames)))
+    page.route(ORIGIN + "/photo-media/**", display)
+    page.goto(ORIGIN + "/photography/")
+    page.locator(".photo-filters").get_by_label("Camera").select_option("=A")
+    page.locator(".photo-trigger").first.click()
+    expect(page.locator(".lightbox-image")).to_be_visible()
+    page.wait_for_load_state("networkidle")
+    assert sorted(requests) == (["0"] if save_data else ["0", "2", "6"]), requests
+    page.keyboard.press("Escape")
+
+
 def check_airport(page):
     endpoint = ORIGIN + "/api/flights?view=log"
     city = "Synthetic long city name " * 6
@@ -542,6 +566,10 @@ def main():
             print("Design Lab checks passed")
             browser.close()
             return
+        for save_data in (True, False):
+            page = fixture_page(browser, errors)
+            check_adjacent(page, save_data)
+            page.close()
         # Same-URL navigation can restore the previous filter from history.state.
         for width in (375, 768, 1440):
             page = fixture_page(browser, errors)
