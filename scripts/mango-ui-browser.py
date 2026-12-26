@@ -283,6 +283,63 @@ def check_city_share(page, browser, errors):
     fresh.close()
 
 
+def check_journal(page):
+    page.set_viewport_size({"width": 375, "height": 812})
+    a = dict(id="AAA", city="Sample", label="AAA", lat=0, lon=179)
+    b = dict(id="BBB", city="Other", label="BBB", lat=0, lon=-179)
+    c = dict(id="CCC", city="Visit", label="CCC", lat=5, lon=160)
+    flights = dict(routes=[dict({"from": a}, to=b), {"from": c}],
+                   entries=[dict(route=0, carrier="ZZ", aircraft="A320"), dict(route=0), dict(route=1)])
+    page.route(ORIGIN + "/api/flights?view=log", lambda route: route.fulfill(json=flights))
+    artist = "長いグループ名の表示テスト" * 5
+    shows = [dict(id="a", artist=artist, date="2026-01-05", venue="Hall", album=ALBUM, count=2),
+             dict(id="b", artist="Other", date="2025-03-01", venue="Stage"),
+             dict(id="c", artist=artist, date="2025-01-05", venue="Studio",
+                  instagram="https://www.instagram.com/p/Sample/")]
+    page.route(ORIGIN + "/api/shows", lambda route: route.fulfill(json=dict(shows=shows)))
+    for path in ("/journal/#oshikatsu", "/oshikatsu/"):
+        page.goto(ORIGIN + path)
+        if path.startswith("/journal"):
+            stats = page.get_by_role("status", name="Flight statistics")
+            for label in ("445 km", "3 airports", "1 visit", "1 carrier", "1 aircraft model"):
+                expect(stats).to_contain_text(label)
+            airport = page.get_by_label("Filter flights by airport")
+            airport.select_option("CCC")
+            expect(stats).to_have_text("1 airport1 visit")
+            expect(page.get_by_text("0 flights", exact=True)).to_be_visible()
+            airport.select_option("")
+        archive = page.locator(".live-archive")
+        rows = archive.locator("li")
+        expect(rows).to_have_count(3)
+        acts = page.get_by_label("Filter shows by artist")
+        years = page.get_by_label("Filter shows by year")
+        years.press("ArrowDown")
+        expect(years).to_have_value("2026")
+        acts.select_option("Other")
+        expect(archive.get_by_role("status")).to_have_text("No matches")
+        years.select_option("2025")
+        expect(rows).to_have_count(1)
+        expect(rows.locator("a")).to_have_count(0)
+        acts.select_option(artist)
+        expect(rows.locator("a")).to_have_attribute("href", shows[2]["instagram"])
+        years.select_option("2026")
+        expect(rows.locator("a")).to_have_attribute("href", "/album/?collection=oshikatsu&id=" + ALBUM)
+        for width in (375, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 812})
+            assert archive.evaluate("el => el.scrollWidth <= el.clientWidth")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width": 375, "height": 812})
+        site = ORIGIN + "/api/shows"
+        withdrawn = [dict(shows[0], count=0), *shows[1:]]
+        page.route(site, lambda route: route.fulfill(json=dict(shows=withdrawn)), times=1)
+        with page.expect_response(site):
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(rows.locator("a")).to_have_count(0)
+        expect(rows).to_have_count(1)
+        expect(acts).to_have_value(artist)
+        expect(years).to_have_value("2026")
+
+
 def check_flight_refresh(page):
     pending = []
     endpoint = ORIGIN + "/api/flights?view=log"
@@ -391,6 +448,10 @@ def main():
         check_city_share(page, browser, errors)
         page.close()
         print("Sharing and Back checks passed", flush=True)
+        page = fixture_page(browser, errors)
+        check_journal(page)
+        page.close()
+        print("Journal flight and archive checks passed", flush=True)
         page = fixture_page(browser, errors)
         check_flight_refresh(page)
         for moved in (False, True):

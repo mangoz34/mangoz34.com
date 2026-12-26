@@ -1,7 +1,11 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import { albumHref } from "../../components/photography/galleryNavigation";
 import { shows } from "../../data/shows";
 import type { Show } from "../../data/shows";
 import {
+  browseShows,
   formatShowDate,
   formatShowLinkLabel,
   groupShows,
@@ -13,12 +17,37 @@ interface LiveArchiveProps {
 }
 
 export default function LiveArchive({ entries = shows }: LiveArchiveProps) {
-  const groups = groupShows(entries);
+  const [artist, setArtist] = useState("");
+  const [yearFilter, setYear] = useState("");
+  const groups = useMemo(() => groupShows(entries), [entries]);
+  const { artists, years, activeArtist, activeYear, visible, count } =
+    browseShows(groups, artist, yearFilter);
   if (!groups.length) return null;
 
   return (
     <section className="live-archive" aria-label="Live archive">
-      {groups.map(({ year, entries: yearEntries }) => (
+      {(artists.length > 1 || years.length > 1) && (
+        <div className="archive-filters">
+          {artists.length > 1 && (
+            <select className="ui-field" aria-label="Filter shows by artist" value={activeArtist}
+              onChange={event => setArtist(event.target.value)}>
+              <option value="">All artists</option>
+              {artists.map(name => <option key={name} value={name}>{name}</option>)}
+            </select>
+          )}
+          {years.length > 1 && (
+            <select className="ui-field" aria-label="Filter shows by year" value={activeYear}
+              onChange={event => setYear(event.target.value)}>
+              <option value="">All years</option>
+              {years.map(year => <option key={year} value={year}>{year}</option>)}
+            </select>
+          )}
+          <span role="status" className="date muted">
+            {count ? `${count} show${count === 1 ? "" : "s"}` : "No matches"}
+          </span>
+        </div>
+      )}
+      {visible.map(({ year, entries: yearEntries }) => (
         <div key={year} className="live-archive-year">
           <h3>{year}</h3>
           <ul>

@@ -1,3 +1,5 @@
+import { distanceKm } from "../globe/distance.mjs";
+
 export interface PlaceGroup<T = unknown> {
   id: string;
   name: string;
@@ -27,9 +29,6 @@ export const REGIONAL_TARGET_ZOOM = 3.5;
 export const CITY_TARGET_ZOOM = 5.5;
 export const OVERVIEW_CLUSTER_KM = 200;
 
-const EARTH_RADIUS_KM = 6371;
-const RAD = Math.PI / 180;
-
 // Countries whose GeoNames admin1 level (e.g. Japanese prefectures) sits between
 // the overview cluster and individual municipalities at intermediate zoom.
 const REGIONAL_TIER_COUNTRIES = new Set(["JP"]);
@@ -57,15 +56,6 @@ export function createTierTracker(
       return true;
     },
   };
-}
-
-export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const dLat = (lat2 - lat1) * RAD;
-  const dLon = (lon2 - lon1) * RAD;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * RAD) * Math.cos(lat2 * RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
 function toLeaf<T>(city: PlaceGroup<T>): MapCluster<T> {

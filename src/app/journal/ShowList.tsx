@@ -12,17 +12,36 @@ export default function ShowList({ standalone = false }: { standalone?: boolean 
   });
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/shows", { signal: controller.signal })
-      .then(response => response.ok ? response.json() : Promise.reject())
-      .then(data => {
+    let pending = false;
+    async function refresh(background = false) {
+      if (pending) return;
+      pending = true;
+      try {
+        const response = await fetch("/api/shows", { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
         if (!Array.isArray(data.shows)) throw new Error();
         if (controller.signal.aborted) return;
         setRecords(data.shows.map((row: Show & { instagram: string }) =>
           ({ ...row, id: "live-" + row.id, href: row.instagram || undefined })));
-        succeed();
-      })
-      .catch(() => { if (!controller.signal.aborted) fail("Couldn’t load shows."); });
-    return () => controller.abort();
+        succeed({ restoreFocus: !background });
+      } catch {
+        if (controller.signal.aborted) return;
+        setRecords([]);
+        fail("Couldn’t load shows.");
+      } finally {
+        pending = false;
+      }
+    }
+    function resume() {
+      if (!document.hidden) void refresh(true);
+    }
+    void refresh();
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      controller.abort();
+      document.removeEventListener("visibilitychange", resume);
+    };
   }, [attempt, fail, succeed]);
 
   const entries = [...shows, ...records];
