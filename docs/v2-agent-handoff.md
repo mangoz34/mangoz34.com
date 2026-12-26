@@ -6,7 +6,7 @@ Use the [implementation roadmap](v2-refactor-plan.md) for priorities, the [PR se
 
 **Candidate** — `feat/photo-sharing` includes the Photography, admin and local release work. Compare against `plan/personal-site-next` and use the [verification notes](development-status.md) and [gallery benchmark](gallery-benchmark.md). Check actual Safari and iOS hardware, confirm owner content and rehearse on isolated hosted bindings before publication. Keep sample album descriptions and ordering in the lab.
 
-See [Journal and annual drafts](../README.md#journal-and-annual-drafts) for the public filters, owner-only year preview and lab-only trips. Do not use the position of a flight row as a persistent trip reference.
+Follow the [current assignments](agy-plan.md) for Journal, trip editing and album curation. Do not use the position of a flight row as a persistent trip reference.
 
 [Release checks](v2-refactor-plan.md#phase-5-release-readiness) can proceed in parallel. Never merge to `main`, deploy or touch production data without explicit approval.
 

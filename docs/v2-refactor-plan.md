@@ -12,7 +12,7 @@ This is the active backlog. The [PR sequence](v2-design-system-plan.md#implement
 | --- | --- | --- |
 | [1. Mango UI](#phase-1-mango-ui) | Consistent actions and predictable recovery | Complete on the integration branch |
 | [2. Photography](#phase-2-photography) | Reliable share previews and measured loading improvements | See the [before and after measurements](gallery-benchmark.md). |
-| [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Implemented ahead of Phase 2. Trips stay in the lab and annual drafts stay owner-only. |
+| [3. Journal](#phase-3-journal) | Browse flights, shows and trips while keeping flight dates private | Implemented ahead of Phase 2. See the [current delivery plan](agy-plan.md) for trips and concert records. |
 | [4. Admin](#phase-4-admin) | Safer edits and recoverable uploads | Local owner and recovery checks passed on disposable data. |
 | [5. Release readiness](#phase-5-release-readiness) | Reproducible release and rollback | Run alongside phases 1–4. Apply the checklist to each release candidate. |
 
@@ -61,8 +61,10 @@ The [original visitor plan](personal-site-next.md) and [concert handoff](oshikat
 - [x] **P2 · Flight statistics** [#18](https://github.com/mangoz34/mangoz34.com/pull/18) adds filtered distance estimates, unique airports, known carriers and models. Count repeated legs separately and airport-only visits as visits. Dates remain private.
 - [x] **P2 · Live Archive** Both `/journal/#oshikatsu` and `/oshikatsu/` filter published shows by artist and year. Shows without photos or Instagram remain visible. Returning to a visible tab refreshes public associations.
 - [x] **P2 · Travel timeline prototype** [Design Lab](../src/app/design/_lab/trip-preview.tsx) demonstrates manual ordering and withdrawal of sample legs and albums. City links work independently. Nothing infers a trip from connections, timestamps or EXIF.
-- [x] **P3 · Year in Review generator** [Owner preview](../README.md#journal-and-annual-drafts) groups public shows and dated photographs. No flight dates, empty categories, writes or automatic publication.
-- [ ] **Owner review before release** Confirm actual trip membership and review any annual copy with Jerry. Real trip storage needs a separate design for stable leg references, migration, backup and withdrawal. Keep the public flight response free of private IDs.
+- [ ] **Owner review before release** Confirm actual trip membership with Jerry. Real trip storage needs a separate design for stable leg references, migration, backup and withdrawal. Keep the public flight response free of private IDs.
+
+- [ ] Extend concert browsing and owner search, then verify album withdrawal on both public surfaces.
+- [ ] Move album curation and trip editing from fixtures to isolated persistence per [B3–B4](agy-plan.md). No real trip assignments without owner review.
 
 ## Phase 4. Admin
 
